@@ -42,6 +42,7 @@ import {
   type School,
 } from '@/data/brightstart'
 import { WidgetCardsShowcase } from '@/components/brightstart/WidgetCardsShowcase'
+import { FoundationsShowcase } from '@/components/brightstart/FoundationsShowcase'
 
 const PILLAR_ICONS = {
   users: Users,
@@ -50,7 +51,7 @@ const PILLAR_ICONS = {
 }
 
 export function App() {
-  const [view, setView] = useState<'landing' | 'widgets'>('landing')
+  const [view, setView] = useState<'landing' | 'foundations' | 'widgets'>('landing')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeDistrictKey, setActiveDistrictKey] = useState('stma')
   const [loginOpen, setLoginOpen] = useState(false)
@@ -123,6 +124,15 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setView('foundations')}
+                className={`rounded-full px-3 py-1 font-[Montserrat] text-xs font-semibold transition-colors ${
+                  view === 'foundations' ? 'bg-[#17243a] text-white' : 'text-[#64748b] hover:text-[#17243a]'
+                }`}
+              >
+                Foundations
+              </button>
+              <button
+                type="button"
                 onClick={() => setView('widgets')}
                 className={`rounded-full px-3 py-1 font-[Montserrat] text-xs font-semibold transition-colors ${
                   view === 'widgets' ? 'bg-[#17243a] text-white' : 'text-[#64748b] hover:text-[#17243a]'
@@ -186,6 +196,8 @@ export function App() {
 
       {view === 'widgets' ? (
         <WidgetCardsShowcase />
+      ) : view === 'foundations' ? (
+        <FoundationsShowcase />
       ) : (
         <>
       {/* Hero */}

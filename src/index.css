@@ -46,9 +46,44 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* Bright Start Figma Design System Tokens */
+    --color-bs-blue-900: #17243a;
+    --color-bs-blue-800: #1a2f52;
+    --color-bs-blue-700: #203a78;
+    --color-bs-blue-600: #28458b;
+    --color-bs-blue-500: #3254a0;
+    --color-bs-blue-100: #e8edf8;
+    --color-bs-blue-50: #f1f5fb;
+    --color-bs-amber-600: #e58d0b;
+    --color-bs-amber-500: #f9a21a;
+    --color-bs-amber-100: #fef3dc;
+    --color-bs-ten-red: #cc2222;
+    --color-bs-ten-green: #1a5e2a;
+    --color-bs-ten-yellow: #e8c800;
 }
 
 :root {
+    /* Bright Start Semantic Tokens (synced with Figma) */
+    --bs-bg-page: #28458b;
+    --bs-bg-subtle: #f6f8fc;
+    --bs-bg-surface: #f1f5f9;
+    --bs-bg-content: #ffffff;
+    --bs-bg-primary: #28458b;
+    --bs-bg-primary-hover: #203a78;
+    --bs-bg-accent: #f9a21a;
+    --bs-bg-accent-hover: #e58d0b;
+    --bs-bg-overlay: #17243a;
+    --bs-text-primary: #17243a;
+    --bs-text-heading: #28458b;
+    --bs-text-body: #1f2937;
+    --bs-text-secondary: #475569;
+    --bs-text-muted: #94a3b8;
+    --bs-border-default: #e2e8f0;
+    --bs-border-focus: #3254a0;
+    --bs-status-success: #22c55e;
+    --bs-status-error: #ef4444;
+    --bs-status-warning: #eab308;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
