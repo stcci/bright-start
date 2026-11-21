@@ -41,6 +41,7 @@ import {
   PILLARS,
   type School,
 } from '@/data/brightstart'
+import { WidgetCardsShowcase } from '@/components/brightstart/WidgetCardsShowcase'
 
 const PILLAR_ICONS = {
   users: Users,
@@ -49,6 +50,7 @@ const PILLAR_ICONS = {
 }
 
 export function App() {
+  const [view, setView] = useState<'landing' | 'widgets'>('landing')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeDistrictKey, setActiveDistrictKey] = useState('stma')
   const [loginOpen, setLoginOpen] = useState(false)
@@ -109,6 +111,26 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-3">
+            <div className="hidden rounded-full border border-[#e2e8f0] bg-[#f6f8fc] p-0.5 sm:flex">
+              <button
+                type="button"
+                onClick={() => setView('landing')}
+                className={`rounded-full px-3 py-1 font-[Montserrat] text-xs font-semibold transition-colors ${
+                  view === 'landing' ? 'bg-[#17243a] text-white' : 'text-[#64748b] hover:text-[#17243a]'
+                }`}
+              >
+                Landing
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('widgets')}
+                className={`rounded-full px-3 py-1 font-[Montserrat] text-xs font-semibold transition-colors ${
+                  view === 'widgets' ? 'bg-[#17243a] text-white' : 'text-[#64748b] hover:text-[#17243a]'
+                }`}
+              >
+                Widget Kit
+              </button>
+            </div>
             <Button
               onClick={() => {
                 setLoginStatus(null)
@@ -162,6 +184,10 @@ export function App() {
         )}
       </header>
 
+      {view === 'widgets' ? (
+        <WidgetCardsShowcase />
+      ) : (
+        <>
       {/* Hero */}
       <section
         id="hero"
@@ -619,6 +645,8 @@ export function App() {
           </p>
         </div>
       </footer>
+        </>
+      )}
 
       {/* Portal Login Dialog */}
       <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
