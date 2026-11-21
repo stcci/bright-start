@@ -2,12 +2,17 @@ import { useState } from 'react'
 import {
   ArrowUpRight,
   Check,
+  Flame,
   GraduationCap,
+  Heart,
   Home,
   MessageSquare,
   Plus,
+  Smile,
   Sparkles,
+  ThumbsUp,
   Trash2,
+  Zap,
 } from 'lucide-react'
 import {
   AvatarCircle,
@@ -83,15 +88,22 @@ export function MessageThreadCard() {
           placeholder="Type a reply…"
           className="flex-1 bg-transparent text-[13px] text-[#1f2937] placeholder:text-[#64748b] focus:outline-none"
         />
-        <div className="flex items-center gap-1.5 text-base">
-          {['😂', '❤️', '🔥', '⚡', '👍'].map((emoji) => (
+        <div className="flex items-center gap-1.5 text-[#64748b]">
+          {[
+            { label: 'Smile', Icon: Smile },
+            { label: 'Heart', Icon: Heart },
+            { label: 'Flame', Icon: Flame },
+            { label: 'Zap', Icon: Zap },
+            { label: 'ThumbsUp', Icon: ThumbsUp },
+          ].map(({ label, Icon }) => (
             <button
-              key={emoji}
+              key={label}
               type="button"
-              onClick={() => setReply((r) => `${r}${emoji}`)}
-              className="transition-transform hover:scale-110"
+              aria-label={label}
+              onClick={() => setReply((r) => `${r}${r ? ' ' : ''}[${label}]`)}
+              className="rounded-full p-1 transition-colors hover:bg-[#f6f8fc] hover:text-[#28458b]"
             >
-              {emoji}
+              <Icon className="h-4 w-4" />
             </button>
           ))}
           <IconCircleButton variant="dark" label="Send reply" className="ml-1 h-7 w-7" onClick={() => {}}>
