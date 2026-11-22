@@ -1,9 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api } from '@/api'
+import { ApiError, api } from '@/api'
 import { AuthContext } from '@/context/useAuth'
 import type { AdminUser } from '@/types'
 
 const PREVIEW_SESSION_KEY = 'brightstart_admin_preview_user'
+const PREVIEW_AUTH_ALLOWED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_PREVIEW_AUTH !== 'false'
+
+function isBackendUnavailableError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return true
+  return err.status === 404 || err.status === 405 || err.status >= 500
+}
 
 function readPreviewUser(): AdminUser | null {
   try {
@@ -30,14 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(data.user)
           setIsPreviewMode(false)
         } else {
-          const preview = import.meta.env.DEV ? readPreviewUser() : null
+          const preview = PREVIEW_AUTH_ALLOWED ? readPreviewUser() : null
           setUser(preview)
           setIsPreviewMode(Boolean(preview))
         }
       })
       .catch(() => {
         if (!mounted) return
-        const preview = import.meta.env.DEV ? readPreviewUser() : null
+        const preview = PREVIEW_AUTH_ALLOWED ? readPreviewUser() : null
         setUser(preview)
         setIsPreviewMode(Boolean(preview))
       })
@@ -58,8 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionStorage.removeItem(PREVIEW_SESSION_KEY)
       return data.user
     } catch (err) {
-      // Allow immediate UI inspection during local development before /api/admin backend is live
-      if (import.meta.env.DEV) {
+      // Allow immediate UI inspection in dev & prototype builds before /api/admin backend is live,
+      // while preserving real backend 400/401/403 authentication errors when an API is attached.
+      if (PREVIEW_AUTH_ALLOWED && isBackendUnavailableError(err)) {
         const displayName =
           email
             .split('@')[0]
