@@ -14,6 +14,8 @@ export interface SearchTopbarShellProps {
   onCloseFilter: () => void
   /** Body rendered inside the elevated filter popover card when open. */
   filterPopoverContent: ReactNode
+  /** Optional leading action controls rendered to the left of the pill search bar. */
+  leadingActions?: ReactNode
   /** Trailing action buttons rendered to the right of the circular filter button. */
   trailingActions?: ReactNode
   /** Elevate header stacking context (z-50) when a trailing action popover is open. */
@@ -39,6 +41,7 @@ export function SearchTopbarShell({
   onToggleFilter,
   onCloseFilter,
   filterPopoverContent,
+  leadingActions,
   trailingActions,
   elevated = false,
   activeChips,
@@ -79,6 +82,9 @@ export function SearchTopbarShell({
       }`}
     >
       <div className="flex items-center gap-2.5 sm:gap-3.5">
+        {/* Optional Leading Action Controls */}
+        {leadingActions}
+
         {/* Long Prominent Elevated Pill Search Bar */}
         <div className="relative flex flex-1 items-center">
           <Search className="pointer-events-none absolute left-4.5 h-5 w-5 text-[#475569]" />

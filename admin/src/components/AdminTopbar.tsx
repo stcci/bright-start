@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Calendar, Check, Loader2, Plus, Tag, X } from 'lucide-react'
+import { BarChart3, Calendar, Check, Loader2, Plus, Tag, X } from 'lucide-react'
 import { SearchTopbarShell, SmartPopover } from '@brightstart/ui'
 import {
   CATEGORY_ACCENT_PALETTE,
@@ -29,7 +29,9 @@ interface AdminTopbarProps {
   userInitials: string
   userLabel: string
   isPreviewMode: boolean
+  statsOpen: boolean
   addCategoryConfig?: AddCategoryPopoverConfig
+  onToggleStats: () => void
   onSearchChange: (q: string) => void
   onApplyFilters: (next: AdminFilterState) => void
   onQuickPatchFilters: (next: AdminFilterState) => void
@@ -82,7 +84,9 @@ export function AdminTopbar({
   userInitials,
   userLabel,
   isPreviewMode,
+  statsOpen,
   addCategoryConfig,
+  onToggleStats,
   onSearchChange,
   onApplyFilters,
   onQuickPatchFilters,
@@ -222,6 +226,23 @@ export function AdminTopbar({
       filterDialogLabel="Admin filters"
       onToggleFilter={() => (filterOpen ? setFilterOpen(false) : openFilterPopover())}
       onCloseFilter={() => setFilterOpen(false)}
+      leadingActions={
+        <button
+          type="button"
+          aria-pressed={statsOpen}
+          aria-label={statsOpen ? 'Hide stats' : 'Show stats'}
+          title={statsOpen ? 'Hide stats' : 'Show stats'}
+          onClick={onToggleStats}
+          className={`bs-tactile inline-flex h-[50px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors ${
+            statsOpen
+              ? 'border-[#28458b]/30 bg-[#eff4fb] text-[#28458b] hover:bg-[#e3ecfa]'
+              : 'border-[#d9e1ec] bg-white text-[#17243a] shadow-[0_6px_22px_-10px_rgba(23,36,58,0.16),0_1px_3px_rgba(23,36,58,0.06)] hover:border-[#28458b] hover:text-[#28458b]'
+          }`}
+        >
+          <BarChart3 className="h-[18px] w-[18px] shrink-0" />
+          <span className="hidden sm:inline">{statsOpen ? 'Hide Stats' : 'Show Stats'}</span>
+        </button>
+      }
       filterPopoverContent={
         <>
           <div className="flex items-center justify-between">

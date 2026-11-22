@@ -31,6 +31,7 @@ export interface UploadedMediaSubmission {
 export interface AdminOutletContext {
   searchQuery: string
   filters: AdminFilterState
+  statsOpen: boolean
   setFilters: (next: AdminFilterState) => void
   resetFilters: () => void
   categoryScope: CategoryScope
@@ -75,6 +76,7 @@ export function AdminLayout() {
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [filters, setFilters] = useState<AdminFilterState>(DEFAULT_ADMIN_FILTERS)
+  const [statsOpen, setStatsOpen] = useState(false)
   const [comingSoonNotice, setComingSoonNotice] = useState<ComingSoonNoticeState | null>(null)
   const noticeRef = useRef<HTMLDivElement>(null)
 
@@ -571,6 +573,7 @@ export function AdminLayout() {
             userInitials={initials}
             userLabel={user?.email ?? user?.name ?? 'Administrator'}
             isPreviewMode={isPreviewMode}
+            statsOpen={statsOpen}
             addCategoryConfig={
               isCategoriesRoute
                 ? {
@@ -581,6 +584,7 @@ export function AdminLayout() {
                   }
                 : undefined
             }
+            onToggleStats={() => setStatsOpen((prev) => !prev)}
             onSearchChange={setSearchQuery}
             onApplyFilters={setFilters}
             onQuickPatchFilters={setFilters}
@@ -601,6 +605,7 @@ export function AdminLayout() {
               {
                 searchQuery,
                 filters,
+                statsOpen,
                 setFilters,
                 resetFilters: () => {
                   setSearchQuery('')

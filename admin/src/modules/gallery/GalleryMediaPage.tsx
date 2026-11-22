@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { SelectDropdown } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
+import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
 import { MediaDetailOverlay } from '@/modules/gallery/MediaDetailOverlay'
 import {
@@ -38,6 +39,7 @@ export function GalleryMediaPage() {
   const {
     searchQuery,
     filters,
+    statsOpen,
     mediaLibrary,
     updateMediaItem,
     batchUpdateMediaVisibility,
@@ -274,8 +276,9 @@ export function GalleryMediaPage() {
         </div>
       )}
 
-      {/* 4-Card Compact Visual Stat Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 4-Card Compact Visual Stat Strip (Hidden by default; toggled via Show Stats) */}
+      <CollapsibleStatsPanel open={statsOpen}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card 1: Total Media — Individual Blue Strokes (Photos) + Orange Strokes (Videos) */}
         <div className="flex flex-col justify-between rounded-[22px] border border-[#e6e9ef] bg-white p-5 shadow-[0_14px_34px_-24px_rgba(23,36,58,0.22)]">
           <div>
@@ -481,7 +484,8 @@ export function GalleryMediaPage() {
             Synced live with Gallery Categories &amp; public sidebar filters.
           </p>
         </div>
-      </div>
+        </div>
+      </CollapsibleStatsPanel>
 
       {/* Scope Tabs + Category Filter + Bulk Select Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">

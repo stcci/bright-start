@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { SelectDropdown } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
+import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
 import { BRIGHTSTART_DISTRICTS } from '@/modules/gallery/galleryCategoriesData'
 import type { StoryVisibility } from '@/modules/gallery/galleryStoriesData'
@@ -28,7 +29,7 @@ const MAX_STORY_STROKES = 28
 export function GalleryStoriesPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { searchQuery, filters, stories, storyCategories, toggleStoryVisibility } =
+  const { searchQuery, filters, statsOpen, stories, storyCategories, toggleStoryVisibility } =
     useOutletContext<AdminOutletContext>()
 
   const [visibilityTab, setVisibilityTab] = useState<StoryVisibilityTab>('all')
@@ -179,8 +180,9 @@ export function GalleryStoriesPage() {
         </div>
       )}
 
-      {/* 3-Card Compact Visual Stat Strip */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* 3-Card Compact Visual Stat Strip (Hidden by default; toggled via Show Stats) */}
+      <CollapsibleStatsPanel open={statsOpen}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Card 1: Total Stories (Discrete Blue Public + Orange Private Strokes) */}
         <div className="flex flex-col justify-between rounded-[22px] border border-[#e6e9ef] bg-white p-5 shadow-[0_14px_34px_-24px_rgba(23,36,58,0.22)]">
           <div>
@@ -330,7 +332,8 @@ export function GalleryStoriesPage() {
             </span>
           </div>
         </div>
-      </div>
+        </div>
+      </CollapsibleStatsPanel>
 
       {/* Filter Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
