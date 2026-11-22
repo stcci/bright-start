@@ -1,0 +1,267 @@
+/* ==========================================================================
+   @brightstart/ui — Shared Motion Tokens, Surface Utilities & Scrollbar
+   Consumed by both the public BrightStart site and the standalone Admin app.
+   ========================================================================== */
+
+:root {
+  --bs-duration-instant: 90ms;
+  --bs-duration-fast: 150ms;
+  --bs-duration-base: 220ms;
+  --bs-duration-slow: 320ms;
+  --bs-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --bs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bs-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes bs-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bs-page-enter {
+  animation: bs-page-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
+}
+
+@keyframes bs-popover-enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bs-popover-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bs-popover-enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes bs-popover-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes bs-popover-exit-down {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes bs-popover-exit-up {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+.bs-popover-down {
+  animation: bs-popover-enter-down var(--bs-duration-base) var(--bs-ease-out) both;
+}
+
+.bs-popover-up {
+  animation: bs-popover-enter-up var(--bs-duration-base) var(--bs-ease-out) both;
+}
+
+.bs-popover-right {
+  animation: bs-popover-enter-right var(--bs-duration-base) var(--bs-ease-out) both;
+}
+
+.bs-popover-left {
+  animation: bs-popover-enter-left var(--bs-duration-base) var(--bs-ease-out) both;
+}
+
+.bs-popover-down-exit {
+  animation: bs-popover-exit-down var(--bs-duration-fast) var(--bs-ease-in) both;
+  pointer-events: none;
+}
+
+.bs-popover-up-exit {
+  animation: bs-popover-exit-up var(--bs-duration-fast) var(--bs-ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes bs-overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bs-surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bs-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bs-overlay-enter {
+  animation: bs-overlay-fade-in var(--bs-duration-base) var(--bs-ease-standard) backwards;
+}
+
+.bs-surface-enter {
+  animation: bs-surface-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
+}
+
+.bs-sheet-enter {
+  animation: bs-sheet-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
+}
+
+.bs-responsive-sheet {
+  animation: bs-sheet-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
+}
+
+@media (min-width: 768px) {
+  .bs-responsive-sheet {
+    animation: bs-surface-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
+  }
+}
+
+/* Tactile micro-interaction helper (explicit properties, <100ms active response) */
+.bs-tactile {
+  transition:
+    transform var(--bs-duration-fast) var(--bs-ease-standard),
+    background-color var(--bs-duration-fast) var(--bs-ease-standard),
+    color var(--bs-duration-fast) var(--bs-ease-standard),
+    border-color var(--bs-duration-fast) var(--bs-ease-standard),
+    box-shadow var(--bs-duration-fast) var(--bs-ease-standard),
+    opacity var(--bs-duration-fast) var(--bs-ease-standard);
+}
+
+.bs-tactile:active:not(:disabled) {
+  transform: scale(0.975);
+  transition-duration: var(--bs-duration-instant);
+}
+
+.bs-tactile:focus-visible {
+  outline: 2px solid #28458b;
+  outline-offset: 2px;
+}
+
+/* Smooth CSS Grid accordion body */
+.bs-accordion-body {
+  display: grid;
+  transition:
+    grid-template-rows var(--bs-duration-slow) var(--bs-ease-out),
+    opacity var(--bs-duration-base) var(--bs-ease-standard);
+}
+
+/* Ultra-thin BrightStart-branded sidebar scrollbar */
+.bs-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(40, 69, 139, 0.28) transparent;
+}
+
+.bs-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.bs-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bs-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(40, 69, 139, 0.32) 0%, rgba(240, 138, 24, 0.42) 100%);
+  border-radius: 9999px;
+}
+
+.bs-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #28458b 0%, #f08a18 100%);
+}
+
+.bs-sidebar-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Hide native scrollbar when paired with custom auto-hiding overlay thumb */
+.bs-scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bs-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-page-enter,
+  .bs-popover-down,
+  .bs-popover-up,
+  .bs-popover-right,
+  .bs-popover-left,
+  .bs-popover-down-exit,
+  .bs-popover-up-exit,
+  .bs-surface-enter,
+  .bs-sheet-enter,
+  .bs-responsive-sheet {
+    animation: bs-overlay-fade-in var(--bs-duration-fast) linear both;
+  }
+  .bs-tactile,
+  .bs-accordion-body {
+    transition-duration: 0.01ms !important;
+  }
+  .bs-tactile:active:not(:disabled) {
+    transform: none;
+  }
+}

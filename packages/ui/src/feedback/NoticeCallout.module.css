@@ -1,0 +1,235 @@
+/* ==========================================================================
+   NoticeCallout Component Styles (@brightstart/ui)
+   Floating callout tooltip with pointer beak, dismiss button, and motion tokens.
+   ========================================================================== */
+
+.calloutWrapper {
+  position: relative;
+  display: block;
+  width: 100%;
+  z-index: 30;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  --notice-bg: #28458b;
+  --notice-border: transparent;
+  --notice-shadow:
+    0 12px 28px -6px rgba(40, 69, 139, 0.36),
+    0 4px 10px -2px rgba(23, 36, 58, 0.12);
+  --notice-text: #ffffff;
+}
+
+.toneBlue {
+  --notice-bg: #28458b;
+  --notice-shadow:
+    0 12px 28px -6px rgba(40, 69, 139, 0.36),
+    0 4px 10px -2px rgba(23, 36, 58, 0.12);
+}
+
+.toneSky {
+  --notice-bg: #0285ff;
+  --notice-shadow:
+    0 14px 30px -6px rgba(2, 133, 255, 0.42),
+    0 4px 12px -2px rgba(2, 133, 255, 0.2);
+}
+
+.toneAmber {
+  --notice-bg: #e58d0b;
+  --notice-shadow:
+    0 12px 28px -6px rgba(229, 141, 11, 0.36),
+    0 4px 10px -2px rgba(23, 36, 58, 0.12);
+}
+
+.toneGreen {
+  --notice-bg: #0e6b40;
+  --notice-shadow:
+    0 12px 28px -6px rgba(14, 107, 64, 0.36),
+    0 4px 10px -2px rgba(23, 36, 58, 0.12);
+}
+
+.toneNavy {
+  --notice-bg: #17243a;
+  --notice-shadow:
+    0 12px 28px -6px rgba(23, 36, 58, 0.38),
+    0 4px 10px -2px rgba(23, 36, 58, 0.14);
+}
+
+.toneRed {
+  --notice-bg: #cc2222;
+  --notice-shadow:
+    0 12px 28px -6px rgba(204, 34, 34, 0.38),
+    0 4px 10px -2px rgba(23, 36, 58, 0.14);
+}
+
+.callout {
+  position: relative;
+  background-color: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-text);
+  padding: 1.25rem 1.35rem;
+  border-radius: 1.125rem;
+  box-shadow: var(--notice-shadow);
+  animation: calloutEnter var(--bs-duration-slow, 320ms) var(--bs-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  transform-origin: top center;
+}
+
+/* Compact Coachmark Variant (Clean bright bubble with soft rounded beak) */
+.variantCompact .callout {
+  padding: 0.78rem 1rem;
+  border-radius: 0.95rem;
+}
+
+.variantCompact .header {
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.28rem;
+}
+
+.variantCompact .headerOnly {
+  margin-bottom: 0;
+}
+
+.variantCompact .title {
+  font-size: 0.885rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.variantCompact .body {
+  font-size: 0.835rem;
+  line-height: 1.48;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.variantCompact .closeButton {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+@keyframes calloutEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Softly Rounded Pointer Beak */
+.arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background-color: var(--notice-bg);
+  border-radius: 2.5px;
+  transform: rotate(45deg);
+}
+
+.arrowTopCenter {
+  top: -5px;
+  left: 50%;
+  margin-left: -6px;
+}
+
+.arrowTopLeft {
+  top: -5px;
+  left: 14px;
+}
+
+.arrowTopRight {
+  top: -5px;
+  right: 22px;
+}
+
+.arrowBottomCenter {
+  bottom: -5px;
+  left: 50%;
+  margin-left: -6px;
+}
+
+.arrowLeftTop {
+  left: -5px;
+  top: 1.15rem;
+}
+
+.arrowLeftCenter {
+  left: -5px;
+  top: 50%;
+  margin-top: -6px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+
+.headerOnly {
+  margin-bottom: 0;
+}
+
+.title {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.closeButton {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  padding: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition:
+    color var(--bs-duration-fast, 150ms) var(--bs-ease-standard, cubic-bezier(0.4, 0, 0.2, 1)),
+    background-color var(--bs-duration-fast, 150ms) var(--bs-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+  flex-shrink: 0;
+}
+
+.closeButton:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.closeButton:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.body {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.55;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout {
+    animation: none !important;
+  }
+  .closeButton {
+    transition: none !important;
+  }
+}

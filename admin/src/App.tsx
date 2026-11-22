@@ -1,0 +1,39 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from '@/context/AuthContext'
+import { ProtectedRoute } from '@/components/ProtectedRoute'
+import { AdminLayout } from '@/components/AdminLayout'
+import { LoginPage } from '@/pages/LoginPage'
+import { GalleryMediaPage } from '@/modules/gallery/GalleryMediaPage'
+import { GalleryMediaUploadPage } from '@/modules/gallery/GalleryMediaUploadPage'
+import { GalleryStoriesPage } from '@/modules/gallery/GalleryStoriesPage'
+import { GalleryStoryDetailPage } from '@/modules/gallery/GalleryStoryDetailPage'
+import { GalleryStoryEditorPage } from '@/modules/gallery/GalleryStoryEditorPage'
+import { GalleryCategoriesPage } from '@/modules/gallery/GalleryCategoriesPage'
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AdminLayout />}>
+              {/* Active Focus Module: Gallery (all Soon modules trigger NoticeCallout without routing) */}
+              <Route path="/" element={<Navigate to="/gallery" replace />} />
+              <Route path="/gallery" element={<GalleryMediaPage />} />
+              <Route path="/gallery/upload" element={<GalleryMediaUploadPage />} />
+              <Route path="/gallery/stories" element={<GalleryStoriesPage />} />
+              <Route path="/gallery/stories/new" element={<GalleryStoryEditorPage />} />
+              <Route path="/gallery/stories/:storyId" element={<GalleryStoryDetailPage />} />
+              <Route path="/gallery/stories/:storyId/edit" element={<GalleryStoryEditorPage />} />
+              <Route path="/gallery/categories" element={<GalleryCategoriesPage />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/gallery" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

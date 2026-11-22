@@ -9,7 +9,6 @@ import {
   MessageSquare,
   Plus,
   Smile,
-  Sparkles,
   ThumbsUp,
   Trash2,
   Zap,
@@ -395,8 +394,8 @@ export function BrandTileCard() {
       variant="primary"
       className="col-span-12 flex flex-col items-center justify-center gap-2.5 text-center sm:col-span-6 lg:col-span-3"
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-[#f9a21a]">
-        <Sparkles className="h-8 w-8" />
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-2 shadow-xs">
+        <img src="/logo.PNG" alt="BrightStart" className="h-full w-full object-contain" />
       </div>
       <h4 className="font-[Montserrat] text-lg font-extrabold text-white">Bright Start</h4>
       <p className="text-[11px] text-white/60">TEN Project · Ghana Education</p>

@@ -1,0 +1,511 @@
+import { useState, type FormEvent } from 'react'
+import {
+  Building2,
+  Calendar,
+  Check,
+  Eye,
+  EyeOff,
+  Film,
+  Image as ImageIcon,
+  MapPin,
+  Settings,
+  Tag,
+  Trash2,
+} from 'lucide-react'
+import { SelectDropdown, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import {
+  getDistrictForSchool,
+  PARTNER_SCHOOL_GROUPS,
+  type CategoryRecord,
+  type LinkedCategoryItem,
+  type MediaVisibility,
+} from '@/modules/gallery/galleryCategoriesData'
+
+interface MediaDetailOverlayProps {
+  item: LinkedCategoryItem | null
+  currentCategory: CategoryRecord | null
+  galleryCategories: CategoryRecord[]
+  onClose: () => void
+  onSave: (
+    id: string,
+    patch: Partial<LinkedCategoryItem>,
+    nextCategoryId: string | null,
+  ) => void
+  onDelete: (id: string) => void
+}
+
+type MediaDetailTab = 'preview' | 'edit'
+
+export function MediaDetailOverlay({
+  item,
+  currentCategory,
+  galleryCategories,
+  onClose,
+  onSave,
+  onDelete,
+}: MediaDetailOverlayProps) {
+  if (!item) return null
+  return (
+    <MediaDetailContent
+      key={item.id}
+      item={item}
+      currentCategory={currentCategory}
+      galleryCategories={galleryCategories}
+      onClose={onClose}
+      onSave={onSave}
+      onDelete={onDelete}
+    />
+  )
+}
+
+function MediaDetailContent({
+  item,
+  currentCategory,
+  galleryCategories,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  item: LinkedCategoryItem
+  currentCategory: CategoryRecord | null
+  galleryCategories: CategoryRecord[]
+  onClose: () => void
+  onSave: (
+    id: string,
+    patch: Partial<LinkedCategoryItem>,
+    nextCategoryId: string | null,
+  ) => void
+  onDelete: (id: string) => void
+}) {
+  const [activeTab, setActiveTab] = useState<MediaDetailTab>('preview')
+  const [titleInput, setTitleInput] = useState(item.hasTitle !== false ? item.title : '')
+  const [schoolInput, setSchoolInput] = useState(item.schoolName ?? '')
+  const [categoryIdInput, setCategoryIdInput] = useState(currentCategory?.id ?? '')
+  const [dateInput, setDateInput] = useState(item.date)
+  const [summaryInput, setSummaryInput] = useState(item.summary)
+  const [visibilityInput, setVisibilityInput] = useState<MediaVisibility>(
+    item.visibility === 'private' ? 'private' : 'public',
+  )
+  const [savedNotice, setSavedNotice] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const isVideo = item.mediaType === 'video'
+  const isPublic = item.visibility !== 'private'
+
+  const derivedDistrict =
+    getDistrictForSchool(schoolInput) ||
+    (schoolInput && schoolInput === (item.schoolName ?? '') ? item.districtShort : '')
+
+  const tabs: SplitTabItem<MediaDetailTab>[] = [
+    {
+      key: 'preview',
+      label: 'Preview & Info',
+      icon: isVideo ? Film : ImageIcon,
+      activeIconClass: 'text-[#28458b]',
+    },
+    {
+      key: 'edit',
+      label: 'Edit Details',
+      icon: Settings,
+      activeIconClass: 'text-[#e58d0b]',
+    },
+  ]
+
+  const trimmedTitle = titleInput.trim()
+  const hasChanges =
+    trimmedTitle !== (item.hasTitle !== false ? item.title : '') ||
+    derivedDistrict !== item.districtShort ||
+    schoolInput !== (item.schoolName ?? '') ||
+    categoryIdInput !== (currentCategory?.id ?? '') ||
+    dateInput !== item.date ||
+    summaryInput.trim() !== item.summary ||
+    visibilityInput !== (item.visibility === 'private' ? 'private' : 'public')
+
+  function handleSubmitEdit(e: FormEvent) {
+    e.preventDefault()
+    const hasTitle = trimmedTitle.length > 0
+    const nextCatObj = galleryCategories.find((c) => c.id === categoryIdInput) ?? null
+    onSave(
+      item.id,
+      {
+        title: hasTitle ? trimmedTitle : schoolInput || item.title,
+        hasTitle,
+        districtShort: derivedDistrict,
+        schoolName: schoolInput || undefined,
+        subtitle: [
+          derivedDistrict,
+          nextCatObj ? nextCatObj.name : schoolInput ? 'Partner School' : 'Media Library',
+        ]
+          .filter(Boolean)
+          .join(' • '),
+        date: dateInput,
+        summary: summaryInput.trim() || item.summary,
+        visibility: visibilityInput,
+      },
+      categoryIdInput || null,
+    )
+    setSavedNotice(true)
+    window.setTimeout(() => setSavedNotice(false), 1800)
+  }
+
+  function handleConfirmDelete() {
+    onDelete(item.id)
+    onClose()
+  }
+
+  const specRows: { label: string; value: string }[] = [
+    { label: 'Title', value: item.hasTitle !== false ? item.title : 'Untitled upload' },
+    { label: 'Media type', value: isVideo ? `Video (${item.duration ?? 'Clip'})` : 'Photograph' },
+    { label: 'Partner school', value: item.schoolName ?? 'Not assigned to a school' },
+    { label: 'District', value: item.districtShort || 'Not assigned' },
+    { label: 'Category', value: currentCategory ? currentCategory.name : 'Uncategorized' },
+    {
+      label: 'Visibility',
+      value: isPublic ? 'Public (Visible in public gallery)' : 'Private (Admin only)',
+    },
+    { label: 'Date', value: item.date || 'Not set' },
+    ...(item.fileSizeLabel ? [{ label: 'File size', value: item.fileSizeLabel }] : []),
+  ]
+
+  return (
+    <SplitTabOverlay
+      kicker={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>{isVideo ? 'Uploaded Video' : 'Uploaded Photo'}</span>
+          {item.districtShort && (
+            <>
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#f08a18]" />
+              <span>{item.districtShort}</span>
+            </>
+          )}
+        </span>
+      }
+      title={item.hasTitle !== false ? item.title : item.schoolName || 'Untitled Media'}
+      tabs={tabs}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      onClose={onClose}
+      closeAriaLabel="Close media details"
+      tabListAriaLabel="Media detail sections"
+      headerActions={
+        <span
+          className={`hidden items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold sm:inline-flex ${
+            isPublic
+              ? 'border-[#cbead8] bg-[#f2fbf6] text-[#0e6b40]'
+              : 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]'
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${isPublic ? 'bg-[#0e6b40]' : 'bg-[#94a3b8]'}`}
+          />
+          <span>{isPublic ? 'Public' : 'Private'}</span>
+        </span>
+      }
+    >
+      {activeTab === 'preview' && (
+        <div key="media-preview" className="bs-page-enter space-y-6">
+          {/* Large High-Resolution Visual Stage */}
+          <div className="relative overflow-hidden rounded-2xl bg-[#0f172a] shadow-[0_18px_40px_-24px_rgba(15,23,42,0.5)]">
+            {isVideo && item.videoUrl ? (
+              <video
+                src={item.videoUrl}
+                controls
+                className="max-h-[58dvh] w-full object-contain"
+              />
+            ) : (
+              <img
+                src={item.thumbnail}
+                alt={item.title}
+                className="max-h-[58dvh] w-full object-contain"
+              />
+            )}
+
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0f172a]/80 px-3 py-1 text-[12px] font-bold text-white backdrop-blur-xs">
+              {isVideo ? (
+                <>
+                  <Film className="h-3.5 w-3.5" />
+                  <span>Video · {item.duration ?? 'Clip'}</span>
+                </>
+              ) : (
+                <>
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>Photo</span>
+                </>
+              )}
+            </span>
+          </div>
+
+          {/* Caption & Quick Edit CTA */}
+          <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#eff1f5] bg-[#fafbfd] p-4 sm:p-5">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {currentCategory ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                    style={{
+                      borderColor: `${currentCategory.color}38`,
+                      backgroundColor: `${currentCategory.color}12`,
+                      color: currentCategory.color,
+                    }}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: currentCategory.color }}
+                    />
+                    <span>{currentCategory.name}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eaf7f0] px-2.5 py-0.5 text-[12px] font-semibold text-[#0e6b40]">
+                    <Tag className="h-3 w-3" />
+                    <span>Uncategorized</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-[14.5px] leading-relaxed text-[#475569]">{item.summary}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('edit')}
+              className="bs-tactile shrink-0 rounded-full border border-[#dbe3f4] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#28458b] hover:bg-[#28458b] hover:text-white"
+            >
+              Edit Details
+            </button>
+          </div>
+
+          {/* Structured Specification Rows */}
+          <dl className="divide-y divide-[#f1f3f6] border-t border-[#f1f3f6]">
+            {specRows.map((row) => (
+              <div
+                key={row.label}
+                className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-10"
+              >
+                <dt className="shrink-0 text-[14.5px] font-medium text-[#64748b]">{row.label}</dt>
+                <dd className="text-[15px] font-semibold text-[#17243a] sm:max-w-[68%] sm:text-right">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      {activeTab === 'edit' && (
+        <div key="media-edit" className="bs-page-enter max-w-[680px] space-y-8">
+          <form onSubmit={handleSubmitEdit} className="space-y-5">
+            <div>
+              <label
+                htmlFor="edit-media-title"
+                className="mb-1.5 block text-[14px] font-semibold text-[#17243a]"
+              >
+                Title <span className="font-normal text-[#94a3b8]">(Optional)</span>
+              </label>
+              <input
+                id="edit-media-title"
+                type="text"
+                value={titleInput}
+                onChange={(e) => setTitleInput(e.target.value)}
+                placeholder="Leave blank to display as untitled in the public gallery"
+                className="h-11 w-full rounded-full border border-[#dce3ee] bg-[#fafbfd] px-4.5 text-[14.5px] font-medium text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="edit-media-school"
+                  className="flex items-center gap-1.5 text-[14px] font-semibold text-[#17243a]"
+                >
+                  <Building2 className="h-4 w-4 text-[#0e6b40]" />
+                  <span>Partner School</span>
+                </label>
+                {derivedDistrict && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5fb] px-2.5 py-0.5 text-[11.5px] font-bold text-[#28458b]">
+                    <MapPin className="h-3 w-3" />
+                    <span>{derivedDistrict}</span>
+                  </span>
+                )}
+              </div>
+              <SelectDropdown
+                id="edit-media-school"
+                ariaLabel="Partner School"
+                size="lg"
+                value={schoolInput}
+                onChange={setSchoolInput}
+                searchPlaceholder="Search partner schools..."
+                options={[{ value: '', label: 'Not assigned' }]}
+                groups={PARTNER_SCHOOL_GROUPS}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="edit-media-category"
+                  className="mb-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-[#17243a]"
+                >
+                  <Tag className="h-4 w-4 text-[#28458b]" />
+                  <span>Gallery Category</span>
+                </label>
+                <SelectDropdown
+                  id="edit-media-category"
+                  ariaLabel="Gallery Category"
+                  size="lg"
+                  value={categoryIdInput}
+                  onChange={setCategoryIdInput}
+                  options={[
+                    { value: '', label: 'Uncategorized' },
+                    ...galleryCategories.map((cat) => ({
+                      value: cat.id,
+                      label: cat.name,
+                      dotColor: cat.color,
+                    })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-media-date"
+                  className="mb-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-[#17243a]"
+                >
+                  <Calendar className="h-4 w-4 text-[#94a3b8]" />
+                  <span>Capture Date</span>
+                </label>
+                <input
+                  id="edit-media-date"
+                  type="date"
+                  value={dateInput}
+                  onChange={(e) => setDateInput(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] font-semibold text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="edit-media-summary"
+                className="mb-1.5 block text-[14px] font-semibold text-[#17243a]"
+              >
+                Caption / Description
+              </label>
+              <textarea
+                id="edit-media-summary"
+                rows={3}
+                value={summaryInput}
+                onChange={(e) => setSummaryInput(e.target.value)}
+                className="w-full rounded-2xl border border-[#dce3ee] bg-[#fafbfd] px-4 py-3 text-[14px] leading-relaxed text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+              />
+            </div>
+
+            <div>
+              <p className="mb-2 text-[14px] font-semibold text-[#17243a]">Visibility</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibilityInput('public')}
+                  className={`bs-tactile flex items-start gap-3 rounded-2xl border p-3.5 text-left ${
+                    visibilityInput === 'public'
+                      ? 'border-[#0e6b40] bg-[#f2fbf6] ring-2 ring-[#0e6b40]/15'
+                      : 'border-[#e2e8f0] bg-white hover:border-[#cbd5e1]'
+                  }`}
+                >
+                  <Eye
+                    className={`mt-0.5 h-5 w-5 shrink-0 ${
+                      visibilityInput === 'public' ? 'text-[#0e6b40]' : 'text-[#94a3b8]'
+                    }`}
+                  />
+                  <div>
+                    <p className="font-heading text-[14px] font-bold text-[#17243a]">Public</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#64748b]">
+                      Visible to visitors in the public BrightStart Gallery.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVisibilityInput('private')}
+                  className={`bs-tactile flex items-start gap-3 rounded-2xl border p-3.5 text-left ${
+                    visibilityInput === 'private'
+                      ? 'border-[#28458b] bg-[#f4f7fd] ring-2 ring-[#28458b]/15'
+                      : 'border-[#e2e8f0] bg-white hover:border-[#cbd5e1]'
+                  }`}
+                >
+                  <EyeOff
+                    className={`mt-0.5 h-5 w-5 shrink-0 ${
+                      visibilityInput === 'private' ? 'text-[#28458b]' : 'text-[#94a3b8]'
+                    }`}
+                  />
+                  <div>
+                    <p className="font-heading text-[14px] font-bold text-[#17243a]">Private</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#64748b]">
+                      Hidden from the public site while organized internally.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={!hasChanges}
+                className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#28458b] px-6 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(40,69,139,0.5)] hover:bg-[#17243a] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-[#64748b] disabled:shadow-none"
+              >
+                <Check className="h-4 w-4" />
+                <span>Save changes</span>
+              </button>
+
+              {savedNotice && (
+                <span className="text-[13.5px] font-semibold text-[#0e6b40]">Changes saved!</span>
+              )}
+            </div>
+          </form>
+
+          {/* Danger Zone: Delete Media */}
+          <div className="rounded-2xl border border-[#fecaca] bg-[#fef2f2]/60 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="font-heading text-[15px] font-bold text-[#991b1b]">Delete media</p>
+                <p className="mt-0.5 text-[13px] text-[#7f1d1d]/80">
+                  Permanently remove this {isVideo ? 'video' : 'photo'} from the Media Library and
+                  any linked category.
+                </p>
+              </div>
+
+              {confirmDelete ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="bs-tactile rounded-full border border-[#e2e8f0] bg-white px-4 py-2 text-[13px] font-semibold text-[#475569] hover:bg-[#f8fafc]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmDelete}
+                    className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#cc2222] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#991b1b]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Confirm delete</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete media</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </SplitTabOverlay>
+  )
+}

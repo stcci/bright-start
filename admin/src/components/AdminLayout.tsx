@@ -1,0 +1,674 @@
+import { useEffect, useRef, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NoticeCallout } from '@brightstart/ui'
+import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
+import { AdminTopbar } from '@/components/AdminTopbar'
+import { useAuth } from '@/context/useAuth'
+import {
+  INITIAL_GALLERY_CATEGORIES,
+  INITIAL_STORY_CATEGORIES,
+  UPLOADED_GALLERY_MEDIA,
+  resolveCategoryLinkedItems,
+  toCategorySlug,
+  type CategoryRecord,
+  type CategoryScope,
+  type LinkedCategoryItem,
+  type MediaVisibility,
+} from '@/modules/gallery/galleryCategoriesData'
+import {
+  INITIAL_STORIES,
+  storyToLinkedCategoryItem,
+  type StoryRecord,
+  type StoryVisibility,
+} from '@/modules/gallery/galleryStoriesData'
+import { DEFAULT_ADMIN_FILTERS, type AdminFilterState } from '@/types'
+
+export interface UploadedMediaSubmission {
+  item: LinkedCategoryItem
+  categoryId: string | null
+}
+
+export interface AdminOutletContext {
+  searchQuery: string
+  filters: AdminFilterState
+  setFilters: (next: AdminFilterState) => void
+  resetFilters: () => void
+  categoryScope: CategoryScope
+  setCategoryScope: (scope: CategoryScope) => void
+  mediaLibrary: LinkedCategoryItem[]
+  addUploadedMedia: (submissions: UploadedMediaSubmission[]) => void
+  updateMediaItem: (
+    id: string,
+    patch: Partial<LinkedCategoryItem>,
+    nextCategoryId?: string | null,
+  ) => void
+  batchUpdateMediaVisibility: (ids: string[], visibility: MediaVisibility) => void
+  deleteMediaItems: (ids: string[]) => void
+  stories: StoryRecord[]
+  createStory: (story: StoryRecord) => void
+  updateStory: (id: string, patch: Partial<StoryRecord>) => void
+  toggleStoryVisibility: (id: string, nextVisibility: StoryVisibility) => void
+  deleteStory: (id: string) => void
+  galleryCategories: CategoryRecord[]
+  storyCategories: CategoryRecord[]
+  updateCategory: (
+    scope: CategoryScope,
+    id: string,
+    patch: Partial<Pick<CategoryRecord, 'name' | 'color' | 'visibility'>>,
+  ) => void
+  linkCategoryItems: (scope: CategoryScope, categoryId: string, itemIds: string[]) => void
+  unlinkCategoryItem: (scope: CategoryScope, categoryId: string, itemId: string) => void
+  deleteCategory: (scope: CategoryScope, id: string) => void
+}
+
+interface ComingSoonNoticeState {
+  id: number
+  label: string
+  anchor: NoticeAnchor | null
+}
+
+export function AdminLayout() {
+  const { user, isPreviewMode, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filters, setFilters] = useState<AdminFilterState>(DEFAULT_ADMIN_FILTERS)
+  const [comingSoonNotice, setComingSoonNotice] = useState<ComingSoonNoticeState | null>(null)
+  const noticeRef = useRef<HTMLDivElement>(null)
+
+  // Shared Media Library, Stories & Category state so uploads, edits, and category links stay in sync
+  const [mediaLibrary, setMediaLibrary] = useState<LinkedCategoryItem[]>(UPLOADED_GALLERY_MEDIA)
+  const [stories, setStories] = useState<StoryRecord[]>(INITIAL_STORIES)
+  const [categoryScope, setCategoryScope] = useState<CategoryScope>('gallery')
+  const [galleryCategories, setGalleryCategories] = useState<CategoryRecord[]>(
+    INITIAL_GALLERY_CATEGORIES,
+  )
+  const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(
+    INITIAL_STORY_CATEGORIES,
+  )
+
+  const liveStoryCatalog = stories.map(storyToLinkedCategoryItem)
+
+  const initials = user?.name
+    ? user.name
+        .split(' ')
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : 'AD'
+
+  useEffect(() => {
+    if (!comingSoonNotice) return
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setComingSoonNotice(null)
+    }
+    const onPointerDown = (e: MouseEvent) => {
+      if (noticeRef.current && !noticeRef.current.contains(e.target as Node)) {
+        setComingSoonNotice(null)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onPointerDown)
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onPointerDown)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [comingSoonNotice])
+
+  function handleSelectComingSoon(label: string, anchor: NoticeAnchor | null) {
+    setComingSoonNotice({
+      id: Date.now(),
+      label,
+      anchor,
+    })
+  }
+
+  function handleAddUploadedMedia(submissions: UploadedMediaSubmission[]) {
+    if (submissions.length === 0) return
+    const newItems = submissions.map((s) => s.item)
+    setMediaLibrary((prev) => [...newItems, ...prev])
+
+    // Group new items by optional assigned category
+    const byCategory = new Map<string, LinkedCategoryItem[]>()
+    for (const sub of submissions) {
+      if (!sub.categoryId) continue
+      const list = byCategory.get(sub.categoryId) ?? []
+      list.push(sub.item)
+      byCategory.set(sub.categoryId, list)
+    }
+
+    if (byCategory.size > 0) {
+      setGalleryCategories((prev) =>
+        prev.map((cat) => {
+          const additions = byCategory.get(cat.id)
+          if (!additions || additions.length === 0) return cat
+          const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
+          const nextLinked = [...additions, ...current]
+          return {
+            ...cat,
+            linkedItems: nextLinked,
+            itemCount: nextLinked.length,
+            updatedLabel: 'Just now',
+          }
+        }),
+      )
+    }
+  }
+
+  function handleUpdateMediaItem(
+    id: string,
+    patch: Partial<LinkedCategoryItem>,
+    nextCategoryId?: string | null,
+  ) {
+    let updatedRecord: LinkedCategoryItem | null = null
+
+    setMediaLibrary((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item
+        updatedRecord = { ...item, ...patch }
+        return updatedRecord
+      }),
+    )
+
+    // Sync updated metadata (and optional category change) across galleryCategories
+    setGalleryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
+        const existsHere = current.some((item) => item.id === id)
+
+        if (nextCategoryId !== undefined) {
+          // Explicit category assignment / reassignment / untagging
+          if (cat.id === nextCategoryId) {
+            const targetItem =
+              updatedRecord ??
+              mediaLibrary.find((m) => m.id === id) ??
+              current.find((m) => m.id === id)
+            if (!targetItem) return cat
+            const nextLinked = existsHere
+              ? current.map((item) => (item.id === id ? { ...item, ...patch } : item))
+              : [targetItem, ...current]
+            return {
+              ...cat,
+              linkedItems: nextLinked,
+              itemCount: nextLinked.length,
+              updatedLabel: 'Just now',
+            }
+          }
+
+          if (existsHere) {
+            const remaining = current.filter((item) => item.id !== id)
+            return {
+              ...cat,
+              linkedItems: remaining,
+              itemCount: remaining.length,
+              updatedLabel: 'Just now',
+            }
+          }
+
+          return cat
+        }
+
+        // Only metadata updated (keep existing category link)
+        if (!existsHere) return cat
+        return {
+          ...cat,
+          linkedItems: current.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        }
+      }),
+    )
+  }
+
+  function handleBatchUpdateMediaVisibility(ids: string[], visibility: MediaVisibility) {
+    if (ids.length === 0) return
+    const idSet = new Set(ids)
+    setMediaLibrary((prev) =>
+      prev.map((item) => (idSet.has(item.id) ? { ...item, visibility } : item)),
+    )
+    setGalleryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
+        if (!current.some((item) => idSet.has(item.id))) return cat
+        return {
+          ...cat,
+          linkedItems: current.map((item) =>
+            idSet.has(item.id) ? { ...item, visibility } : item,
+          ),
+        }
+      }),
+    )
+  }
+
+  function handleDeleteMediaItems(ids: string[]) {
+    if (ids.length === 0) return
+    const idSet = new Set(ids)
+    setMediaLibrary((prev) => prev.filter((item) => !idSet.has(item.id)))
+    setGalleryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
+        if (!current.some((item) => idSet.has(item.id))) return cat
+        const remaining = current.filter((item) => !idSet.has(item.id))
+        return {
+          ...cat,
+          linkedItems: remaining,
+          itemCount: remaining.length,
+          updatedLabel: 'Just now',
+        }
+      }),
+    )
+  }
+
+  function syncStoryIntoCategories(story: StoryRecord) {
+    const linkedSummary = storyToLinkedCategoryItem(story)
+    setStoryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'stories', liveStoryCatalog)
+        const existsHere = current.some((item) => item.id === story.id)
+
+        if (cat.id === story.categoryId) {
+          const nextLinked = existsHere
+            ? current.map((item) => (item.id === story.id ? linkedSummary : item))
+            : [linkedSummary, ...current]
+          return {
+            ...cat,
+            linkedItems: nextLinked,
+            itemCount: nextLinked.length,
+            updatedLabel: 'Just now',
+          }
+        }
+
+        if (existsHere) {
+          const remaining = current.filter((item) => item.id !== story.id)
+          return {
+            ...cat,
+            linkedItems: remaining,
+            itemCount: remaining.length,
+            updatedLabel: 'Just now',
+          }
+        }
+
+        return cat
+      }),
+    )
+  }
+
+  function handleCreateStory(story: StoryRecord) {
+    setStories((prev) => [story, ...prev])
+    if (story.categoryId) {
+      syncStoryIntoCategories(story)
+    }
+  }
+
+  function handleUpdateStory(id: string, patch: Partial<StoryRecord>) {
+    let updatedStory: StoryRecord | null = null
+    setStories((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s
+        updatedStory = {
+          ...s,
+          ...patch,
+          updatedAt: new Date().toISOString().slice(0, 10),
+          updatedLabel: 'Just now',
+        }
+        return updatedStory
+      }),
+    )
+    if (updatedStory) {
+      syncStoryIntoCategories(updatedStory)
+    }
+  }
+
+  function handleToggleStoryVisibility(id: string, nextVisibility: StoryVisibility) {
+    handleUpdateStory(id, { visibility: nextVisibility })
+  }
+
+  function handleDeleteStory(id: string) {
+    setStories((prev) => prev.filter((s) => s.id !== id))
+    setStoryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'stories', liveStoryCatalog)
+        if (!current.some((item) => item.id === id)) return cat
+        const remaining = current.filter((item) => item.id !== id)
+        return {
+          ...cat,
+          linkedItems: remaining,
+          itemCount: remaining.length,
+          updatedLabel: 'Just now',
+        }
+      }),
+    )
+  }
+
+  function handleCreateCategory({
+    name,
+    color,
+    scope,
+  }: {
+    name: string
+    color: string
+    scope: CategoryScope
+  }) {
+    const todayIso = new Date().toISOString().slice(0, 10)
+    const next: CategoryRecord = {
+      id: `${scope}-${Date.now()}`,
+      name,
+      slug: toCategorySlug(name),
+      color,
+      itemCount: 0,
+      visibility: 'public',
+      createdAt: todayIso,
+      updatedLabel: 'Just now',
+      linkedItems: [],
+    }
+    if (scope === 'gallery') {
+      setGalleryCategories((prev) => [next, ...prev])
+    } else {
+      setStoryCategories((prev) => [next, ...prev])
+    }
+  }
+
+  function handleUpdateCategory(
+    scope: CategoryScope,
+    id: string,
+    patch: Partial<Pick<CategoryRecord, 'name' | 'color' | 'visibility'>>,
+  ) {
+    const updater = (prev: CategoryRecord[]) =>
+      prev.map((cat) => {
+        if (cat.id !== id) return cat
+        const nextName = patch.name !== undefined ? patch.name.trim() : cat.name
+        return {
+          ...cat,
+          ...patch,
+          name: nextName,
+          slug: patch.name !== undefined ? toCategorySlug(nextName) : cat.slug,
+          updatedLabel: 'Just now',
+        }
+      })
+
+    if (scope === 'gallery') {
+      setGalleryCategories(updater)
+    } else {
+      setStoryCategories(updater)
+    }
+  }
+
+  function handleLinkCategoryItems(scope: CategoryScope, categoryId: string, itemIds: string[]) {
+    if (itemIds.length === 0) return
+    const catalog = scope === 'gallery' ? mediaLibrary : liveStoryCatalog
+    const additions = itemIds
+      .map((itemId) => catalog.find((item) => item.id === itemId))
+      .filter((item): item is LinkedCategoryItem => Boolean(item))
+
+    if (additions.length === 0) return
+    const assignedIdSet = new Set(additions.map((item) => item.id))
+
+    const updater = (prev: CategoryRecord[]) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, scope, catalog)
+
+        if (cat.id === categoryId) {
+          const existingIds = new Set(current.map((item) => item.id))
+          const uniqueNew = additions.filter((item) => !existingIds.has(item.id))
+          if (uniqueNew.length === 0) return cat
+          const nextLinked = [...uniqueNew, ...current]
+          return {
+            ...cat,
+            linkedItems: nextLinked,
+            itemCount: nextLinked.length,
+            updatedLabel: 'Just now',
+          }
+        }
+
+        const hadAssigned = current.some((item) => assignedIdSet.has(item.id))
+        if (!hadAssigned) return cat
+        const remaining = current.filter((item) => !assignedIdSet.has(item.id))
+        return {
+          ...cat,
+          linkedItems: remaining,
+          itemCount: remaining.length,
+          updatedLabel: 'Just now',
+        }
+      })
+
+    if (scope === 'gallery') {
+      setGalleryCategories(updater)
+    } else {
+      setStoryCategories(updater)
+      setStories((prev) =>
+        prev.map((story) =>
+          assignedIdSet.has(story.id)
+            ? { ...story, categoryId, updatedLabel: 'Just now' }
+            : story,
+        ),
+      )
+    }
+  }
+
+  function handleUnlinkCategoryItem(scope: CategoryScope, categoryId: string, itemId: string) {
+    const catalog = scope === 'gallery' ? mediaLibrary : liveStoryCatalog
+    const updater = (prev: CategoryRecord[]) =>
+      prev.map((cat) => {
+        if (cat.id !== categoryId) return cat
+        const current = resolveCategoryLinkedItems(cat, scope, catalog)
+        const nextLinked = current.filter((item) => item.id !== itemId)
+        return {
+          ...cat,
+          linkedItems: nextLinked,
+          itemCount: nextLinked.length,
+          updatedLabel: 'Just now',
+        }
+      })
+
+    if (scope === 'gallery') {
+      setGalleryCategories(updater)
+    } else {
+      setStoryCategories(updater)
+      setStories((prev) =>
+        prev.map((story) =>
+          story.id === itemId && story.categoryId === categoryId
+            ? { ...story, categoryId: null, updatedLabel: 'Just now' }
+            : story,
+        ),
+      )
+    }
+  }
+
+  function handleDeleteCategory(scope: CategoryScope, id: string) {
+    if (scope === 'gallery') {
+      setGalleryCategories((prev) => prev.filter((c) => c.id !== id))
+    } else {
+      setStoryCategories((prev) => prev.filter((c) => c.id !== id))
+      setStories((prev) =>
+        prev.map((story) => (story.categoryId === id ? { ...story, categoryId: null } : story)),
+      )
+    }
+  }
+
+  async function handleSignOut() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
+  const isCategoriesRoute = location.pathname.startsWith('/gallery/categories')
+  const isStorySubRoute = location.pathname.startsWith('/gallery/stories/')
+  const isStoriesRoute = location.pathname === '/gallery/stories'
+  const isUploadRoute = location.pathname.startsWith('/gallery/upload')
+  const isStudioRoute = isUploadRoute || isStorySubRoute
+  const isMediaRoute = !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
+
+  const routeMeta = isStoriesRoute
+    ? {
+        placeholder: 'Search transformation stories...',
+        actionLabel: 'New Story',
+        actionTo: '/gallery/stories/new',
+      }
+    : isCategoriesRoute
+      ? {
+          placeholder: 'Search gallery & story categories...',
+          actionLabel: 'Add Category',
+          actionTo: '/gallery/categories',
+        }
+      : {
+          placeholder: 'Search gallery photos & videos...',
+          actionLabel: 'Upload Media',
+          actionTo: '/gallery/upload',
+        }
+
+  function handlePrimaryTopbarAction() {
+    if (isMediaRoute) {
+      navigate('/gallery/upload')
+      return
+    }
+    if (isStoriesRoute) {
+      navigate('/gallery/stories/new')
+      return
+    }
+    navigate(routeMeta.actionTo)
+  }
+
+  const anchoredTop =
+    comingSoonNotice?.anchor && typeof window !== 'undefined'
+      ? Math.max(76, Math.min(comingSoonNotice.anchor.top - 52, window.innerHeight - 156))
+      : undefined
+
+  return (
+    <div className="flex min-h-dvh bg-white text-[#17243a]">
+      <AdminSidebar
+        collapsed={sidebarCollapsed}
+        mobileExpanded={mobileExpanded}
+        publicSiteUrl={publicSiteUrl}
+        onToggleCollapse={() => {
+          setComingSoonNotice(null)
+          setSidebarCollapsed((prev) => !prev)
+        }}
+        onOpenMobileExpanded={() => {
+          setComingSoonNotice(null)
+          setMobileExpanded(true)
+        }}
+        onCloseMobileExpanded={() => setMobileExpanded(false)}
+        onSelectComingSoon={handleSelectComingSoon}
+        onSignOut={handleSignOut}
+      />
+
+      {/* Main Content Shell with Gallery-Style Soft-Fade Sticky Topbar */}
+      <div className="flex min-w-0 flex-1 flex-col bg-white">
+        {!isStudioRoute && (
+          <AdminTopbar
+            placeholder={routeMeta.placeholder}
+            searchQuery={searchQuery}
+            filters={filters}
+            actionLabel={routeMeta.actionLabel}
+            userInitials={initials}
+            userLabel={user?.email ?? user?.name ?? 'Administrator'}
+            isPreviewMode={isPreviewMode}
+            addCategoryConfig={
+              isCategoriesRoute
+                ? {
+                    scope: categoryScope,
+                    existingCategories:
+                      categoryScope === 'gallery' ? galleryCategories : storyCategories,
+                    onCreateCategory: handleCreateCategory,
+                  }
+                : undefined
+            }
+            onSearchChange={setSearchQuery}
+            onApplyFilters={setFilters}
+            onQuickPatchFilters={setFilters}
+            onResetAllFilters={() => setFilters(DEFAULT_ADMIN_FILTERS)}
+            onPrimaryAction={handlePrimaryTopbarAction}
+          />
+        )}
+
+        <main
+          className={
+            isStudioRoute
+              ? 'flex min-h-0 flex-1 flex-col'
+              : 'mx-auto w-full max-w-[1440px] flex-1 px-3 pt-3 pb-10 sm:px-6 lg:px-9'
+          }
+        >
+          <Outlet
+            context={
+              {
+                searchQuery,
+                filters,
+                setFilters,
+                resetFilters: () => {
+                  setSearchQuery('')
+                  setFilters(DEFAULT_ADMIN_FILTERS)
+                },
+                categoryScope,
+                setCategoryScope,
+                mediaLibrary,
+                addUploadedMedia: handleAddUploadedMedia,
+                updateMediaItem: handleUpdateMediaItem,
+                batchUpdateMediaVisibility: handleBatchUpdateMediaVisibility,
+                deleteMediaItems: handleDeleteMediaItems,
+                stories,
+                createStory: handleCreateStory,
+                updateStory: handleUpdateStory,
+                toggleStoryVisibility: handleToggleStoryVisibility,
+                deleteStory: handleDeleteStory,
+                galleryCategories,
+                storyCategories,
+                updateCategory: handleUpdateCategory,
+                linkCategoryItems: handleLinkCategoryItems,
+                unlinkCategoryItem: handleUnlinkCategoryItem,
+                deleteCategory: handleDeleteCategory,
+              } satisfies AdminOutletContext
+            }
+          />
+        </main>
+      </div>
+
+      {/* Focused NoticeCallout with Dimmed Outside-Click Backdrop */}
+      {comingSoonNotice && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setComingSoonNotice(null)}
+            className="bs-overlay-enter fixed inset-0 z-[45] bg-[#0b1220]/30 backdrop-blur-[1.5px]"
+          />
+
+          <div
+            ref={noticeRef}
+            style={
+              comingSoonNotice.anchor && anchoredTop !== undefined
+                ? {
+                    top: `${anchoredTop}px`,
+                    left: `${comingSoonNotice.anchor.left}px`,
+                    maxWidth: `min(340px, calc(100vw - ${comingSoonNotice.anchor.left + 16}px))`,
+                  }
+                : undefined
+            }
+            className={
+              comingSoonNotice.anchor
+                ? 'fixed z-50 w-full'
+                : 'fixed inset-x-4 top-20 z-50 mx-auto max-w-[360px]'
+            }
+          >
+            <NoticeCallout
+              key={comingSoonNotice.id}
+              title={`${comingSoonNotice.label} — Coming Soon`}
+              arrowPosition={comingSoonNotice.anchor ? 'left-center' : 'none'}
+              tone="blue"
+              onDismiss={() => setComingSoonNotice(null)}
+            >
+              The <strong>{comingSoonNotice.label}</strong> module will be implemented soon. Stay
+              right here in the Gallery module while we build it out.
+            </NoticeCallout>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
