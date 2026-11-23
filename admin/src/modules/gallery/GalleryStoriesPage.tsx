@@ -14,7 +14,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { SelectDropdown } from '@brightstart/ui'
+import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
@@ -467,9 +467,10 @@ export function GalleryStoriesPage() {
                 <div className="relative grid aspect-[16/9] grid-cols-2 gap-0.5 bg-[#e2e8f0]">
                   <div className="relative overflow-hidden bg-[#f4f6fa]">
                     {beforeCover ? (
-                      <img
+                      <ShimmerImage
                         src={beforeCover}
                         alt={`Before: ${story.title}`}
+                        toneKey={`${story.id}-before`}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
@@ -486,9 +487,10 @@ export function GalleryStoriesPage() {
 
                   <div className="relative overflow-hidden bg-[#f4f6fa]">
                     {afterCover ? (
-                      <img
+                      <ShimmerImage
                         src={afterCover}
                         alt={`After: ${story.title}`}
+                        toneKey={`${story.id}-after`}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />

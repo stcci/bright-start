@@ -16,7 +16,7 @@ import {
   Trash2,
   Unlink,
 } from 'lucide-react'
-import { SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import { ShimmerImage, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
 import { CategoryMediaAssignOverlay } from '@/modules/gallery/CategoryMediaAssignOverlay'
 import {
   CATEGORY_ACCENT_PALETTE,
@@ -427,9 +427,10 @@ function CategoryDetailContent({
                         item.aspectClass ?? 'aspect-[16/10]'
                       }`}
                     >
-                      <img
+                      <ShimmerImage
                         src={item.thumbnail}
                         alt={item.title}
+                        toneKey={`cat-detail-${item.id}`}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                       <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">

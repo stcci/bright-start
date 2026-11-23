@@ -7,6 +7,7 @@ import {
   Play,
   X,
 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 
 interface HeroSectionProps {
   onOpenLogin: () => void
@@ -64,10 +65,11 @@ export function HeroSection({
       <div className="relative mx-auto max-w-[1380px] overflow-hidden rounded-[26px] border border-white/20 bg-white shadow-[0_32px_88px_-28px_rgba(10,16,28,0.45)] lg:min-h-[720px] lg:rounded-[34px] xl:min-h-[760px]">
         {/* Desktop Sculpted Left Photo Backdrop (underlays the top-left logo seamlessly) */}
         <div className="hero-organic-mask pointer-events-none absolute inset-y-0 left-0 hidden w-[53.5%] overflow-hidden lg:block">
-          <img
-            src="/hero-student.png"
-            alt="Young student solving math equations on a classroom chalkboard"
-            className="h-full w-full object-cover object-[56%_8%]"
+          <ShimmerImage
+            src="/hero-student.jpg"
+            alt="Two BrightStart students reading together at school"
+            toneKey="hero-desktop"
+            className="h-full w-full object-cover object-[50%_30%]"
           />
           {/* Soft top-left luminous mist so the logo blends naturally with the photo's white top fade */}
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/80 via-white/30 to-transparent" />
@@ -85,11 +87,13 @@ export function HeroSection({
           >
             <div className="flex items-center justify-center -space-x-2">
               {SCHOOL_AVATARS.map((avatar) => (
-                <img
+                <ShimmerImage
                   key={avatar.alt}
                   src={avatar.src}
                   alt={avatar.alt}
-                  className="h-9 w-9 rounded-full border-2 border-white object-cover shadow-xs transition-transform duration-200 group-hover:scale-105"
+                  toneKey={`hero-avatar-${avatar.alt}`}
+                  wrapperClassName="relative block h-9 w-9 overflow-hidden rounded-full border-2 border-white shadow-xs"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
               ))}
             </div>
@@ -265,10 +269,11 @@ export function HeroSection({
         {/* Mobile / Tablet Sculpted Photo Card (visible below lg) */}
         <div className="px-5 pt-2 sm:px-8 lg:hidden">
           <div className="relative h-[340px] overflow-hidden rounded-[24px] sm:h-[400px]">
-            <img
-              src="/hero-student.png"
-              alt="Young student solving math equations on a classroom chalkboard"
-              className="h-full w-full object-cover object-[58%_18%]"
+            <ShimmerImage
+              src="/hero-student.jpg"
+              alt="Two BrightStart students reading together at school"
+              toneKey="hero-mobile"
+              className="h-full w-full object-cover object-[50%_30%]"
             />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#17243a]/50 to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
@@ -358,9 +363,10 @@ export function HeroSection({
             className={`relative mt-9 flex flex-col gap-4 rounded-[22px] border border-[#ebe8e0] bg-[#f4f2ec] p-3.5 sm:flex-row sm:items-center sm:gap-5 sm:pr-5 lg:mt-10 ${revealClass('delay-[460ms]')}`}
           >
             <div className="h-[130px] w-full shrink-0 overflow-hidden rounded-[16px] sm:h-[116px] sm:w-[178px]">
-              <img
+              <ShimmerImage
                 src="/STEM.jpg"
                 alt="Hands-on STEM laboratory session in the Western Region"
+                toneKey="hero-stem-preview"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
               />
             </div>

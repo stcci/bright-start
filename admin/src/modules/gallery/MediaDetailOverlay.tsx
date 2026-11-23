@@ -12,7 +12,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react'
-import { SelectDropdown, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import { SelectDropdown, ShimmerImage, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
 import {
   getDistrictForSchool,
   PARTNER_SCHOOL_GROUPS,
@@ -213,9 +213,11 @@ function MediaDetailContent({
                 className="max-h-[58dvh] w-full object-contain"
               />
             ) : (
-              <img
+              <ShimmerImage
                 src={item.thumbnail}
                 alt={item.title}
+                toneKey={`media-detail-${item.id}`}
+                wrapperClassName="relative flex min-h-[260px] w-full items-center justify-center overflow-hidden"
                 className="max-h-[58dvh] w-full object-contain"
               />
             )}

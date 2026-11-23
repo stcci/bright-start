@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MapPin, Maximize2 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import { DISTRICTS } from '@/data/brightstart'
 import type { SchoolLightboxTarget } from '@/components/brightstart/SchoolLightboxModal'
 
@@ -129,9 +130,10 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
               className="group flex flex-col overflow-hidden rounded-[24px] border border-[#e7e5df] bg-white text-left shadow-[0_14px_40px_-28px_rgba(23,36,58,0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_54px_-24px_rgba(23,36,58,0.2)]"
             >
               <div className="relative aspect-[16/10.5] w-full overflow-hidden bg-[#ebe8e0]">
-                <img
+                <ShimmerImage
                   src={school.img}
                   alt={`${school.name} — ${district.name}`}
+                  toneKey={`gallerypage-${district.key}-${school.name}`}
                   onError={handleImageFallback}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"

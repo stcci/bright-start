@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEV.UN — Creating Interiors That Inspire</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans, Cormorant Garamond, and Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Inter:wght@300;400;500;600&family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@200;300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#2A1E17',
+            monogram: '#2A1E17',
+            ink: '#111111',
+            gold: '#D4B66A',
+            goldHover: '#C6A654',
+            warmSand: '#C8B49D',
+            warmBeige: '#D2C2AE',
+            hairline: '#E5E0D8',
+            mist: '#F6F4F0',
+            muted: '#6B6057',
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            sans: ['Inter', '"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            script: ['"Pinyon Script"', '"Cormorant Garamond"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --espresso: #2A1E17;
+      --ink: #111111;
+      --gold: #D4B66A;
+      --hairline: #E5E0D8;
+    }
+
+    body {
+      font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+      color: var(--espresso);
+      background-color: #ffffff;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================
+       1. PRELOADER & ELLIPTICAL CURTAIN LIFT (0:00 - 0:02)
+    ========================================================== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(0%);
+      border-bottom-left-radius: 0% 0%;
+      border-bottom-right-radius: 0% 0%;
+      box-shadow: 0 24px 60px rgba(42, 30, 23, 0.12);
+      transition:
+        transform 1.15s cubic-bezier(0.76, 0, 0.24, 1),
+        border-bottom-left-radius 0.9s cubic-bezier(0.76, 0, 0.24, 1),
+        border-bottom-right-radius 0.9s cubic-bezier(0.76, 0, 0.24, 1),
+        visibility 0s linear 1.18s;
+    }
+
+    #preloader.is-lifting {
+      transform: translateY(-106%);
+      border-bottom-left-radius: 50% 24%;
+      border-bottom-right-radius: 50% 24%;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Gold Progress Bar Fill */
+    .preloader-progress-track {
+      width: 148px;
+      height: 3px;
+      background-color: #EDE7DD;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+
+    #preloader-progress-fill {
+      width: 0%;
+      height: 100%;
+      background-color: var(--gold);
+      transition: width 0.08s linear;
+    }
+
+    /* Mechanical Rolling Odometer Digits (000 -> 066 -> 100) */
+    .odometer-window {
+      height: 1.35em;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: flex-start;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35em;
+    }
+
+    .odometer-reel {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .odometer-reel span {
+      height: 1.35em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       2. HERO READABILITY & ARCHITECTURAL LIGHTING SCRIM
+    ========================================================== */
+    .hero-architectural-scrim {
+      background:
+        /* Top navigation clarity band */
+        linear-gradient(
+          180deg,
+          rgba(26, 18, 13, 0.68) 0%,
+          rgba(26, 18, 13, 0.32) 15%,
+          rgba(26, 18, 13, 0.04) 34%,
+          rgba(26, 18, 13, 0.14) 76%,
+          rgba(26, 18, 13, 0.44) 100%
+        ),
+        /* Left-side focal readability scrim behind DEV.UN + subtitle + CTA */
+        radial-gradient(
+          ellipse 64% 72% at 22% 52%,
+          rgba(26, 18, 13, 0.62) 0%,
+          rgba(26, 18, 13, 0.34) 48%,
+          rgba(26, 18, 13, 0.04) 84%
+        ),
+        /* Right-side edge balance behind metadata & calligraphic accent */
+        linear-gradient(
+          270deg,
+          rgba(26, 18, 13, 0.46) 0%,
+          rgba(26, 18, 13, 0.14) 24%,
+          rgba(26, 18, 13, 0) 48%
+        );
+    }
+
+    .hero-display-shadow {
+      text-shadow:
+        0 4px 28px rgba(20, 14, 10, 0.42),
+        0 1px 3px rgba(20, 14, 10, 0.55);
+    }
+
+    .hero-sub-shadow {
+      text-shadow:
+        0 2px 16px rgba(20, 14, 10, 0.65),
+        0 1px 2px rgba(20, 14, 10, 0.75);
+    }
+
+    /* Sharp Architectural Gold CTA Button */
+    .devun-cta-btn {
+      position: relative;
+      background-color: var(--gold);
+      color: var(--espresso);
+      border-radius: 0px;
+      font-weight: 600;
+      box-shadow: 0 10px 26px -6px rgba(20, 14, 10, 0.32);
+      transition:
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.22s ease,
+        box-shadow 0.26s ease;
+    }
+
+    .devun-cta-btn:hover {
+      background-color: #DFC378;
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px -8px rgba(20, 14, 10, 0.42);
+    }
+
+    .devun-cta-btn:active {
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       3. SCROLL REVEALS & SPLIT HEADLINE PARALLAX DRIFT
+    ========================================================== */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(26px);
+      transition:
+        opacity 0.82s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-24px);
+      transition:
+        opacity 0.82s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-left.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .reveal-right {
+      opacity: 0;
+      transform: translateX(24px);
+      transition:
+        opacity 0.82s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-right.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .split-word-left,
+    .split-word-right {
+      will-change: transform;
+      transition: transform 0.12s linear;
+    }
+
+    /* Outlined Architectural Index Numerals (01, 02, 03) */
+    .outline-index {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 200;
+      line-height: 0.82;
+      color: transparent;
+      -webkit-text-stroke: 1.2px #D5CEC4;
+      user-select: none;
+    }
+
+    /* Vertical Left Watermark 'DEV.UN' rotated -90deg */
+    .vertical-devun-stroke {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      line-height: 0.9;
+      color: transparent;
+      -webkit-text-stroke: 1px #D8D2C9;
+      user-select: none;
+    }
+
+    /* Closing Section Directional Sunlight & Readability Scrim */
+    .closing-sunbeam-scrim {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(210, 194, 174, 0.25) 0%,
+          rgba(42, 30, 23, 0.22) 48%,
+          rgba(42, 30, 23, 0.56) 100%
+        ),
+        repeating-linear-gradient(
+          -34deg,
+          rgba(255, 252, 246, 0.16) 0px,
+          rgba(255, 252, 246, 0.16) 38px,
+          rgba(42, 30, 23, 0.08) 38px,
+          rgba(42, 30, 23, 0.08) 76px
+        );
+    }
+
+    /* Smooth image hover scale inside frames */
+    .photo-hover img {
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .photo-hover:hover img {
+      transform: scale(1.045);
+    }
+
+    /* Custom range slider styling */
+    input[type='range'].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: #E5E0D8;
+      border-radius: 0px;
+      outline: none;
+    }
+
+    input[type='range'].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 0px;
+      background: #2A1E17;
+      border: 3px solid #D4B66A;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].gold-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="bg-white text-espresso selection:bg-gold/30 selection:text-espresso">
+
+  <!-- =========================================================
+       1. PRELOADER & ELLIPTICAL CURTAIN LIFT (00:00 - 00:02)
+  ========================================================== -->
+  <div id="preloader" role="status" aria-label="Loading DEV.UN">
+    <div class="flex flex-col items-center">
+      <!-- Isometric 3D Cube Monogram + DEV.UN® in Dark Espresso (#2A1E17) -->
+      <div class="flex items-center gap-3.5 sm:gap-4 mb-6">
+        <svg class="w-11 h-11 sm:w-12 sm:h-12 text-espresso shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 3L57.5 17.7V47.3L32 62L6.5 47.3V17.7L32 3Z" fill="currentColor" />
+          <path d="M12 20.5L32 9L52 20.5L32 32L12 20.5Z" fill="#ffffff" fill-opacity="0.14" />
+          <path d="M17 42V25.5L26.5 38.5V22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M34 38.5V23.5C34 22.4 34.9 21.5 36 21.5H45C46.1 21.5 47 22.4 47 23.5V38.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M34 33.5H47" stroke="#ffffff" stroke-width="2" />
+          <circle cx="32" cy="51.5" r="4.2" stroke="#ffffff" stroke-width="2.2" />
+        </svg>
+
+        <div class="flex items-start font-display font-medium text-espresso tracking-[0.04em] text-3xl sm:text-4xl">
+          <span>DEV.UN</span>
+          <span class="text-[11px] font-normal ml-0.5 mt-1">®</span>
+        </div>
+      </div>
+
+      <!-- Animated Gold Progress Bar (#D4B66A) -->
+      <div class="preloader-progress-track mb-3.5">
+        <div id="preloader-progress-fill"></div>
+      </div>
+
+      <!-- Mechanical Rolling Odometer Counter (000 -> 066 -> 100) -->
+      <div class="text-xs font-display font-medium tracking-[0.22em] text-espresso flex items-center" aria-live="off">
+        <span class="odometer-window"><span id="odo-hundreds" class="odometer-reel"><span>0</span><span>1</span></span></span>
+        <span class="odometer-window"><span id="odo-tens" class="odometer-reel"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span>
+        <span class="odometer-window"><span id="odo-ones" class="odometer-reel"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. HERO SECTION — MAXIMUM READABILITY & FOCUSED DESIGN (00:02)
+  ========================================================== -->
+  <section id="home" class="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#2A1E17]">
+    <!-- Full-Bleed Architectural Living Room Backdrop -->
+    <div id="hero-parallax" class="absolute inset-0 z-0 will-change-transform scale-[1.03]">
+      <img
+        src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=2200&q=88"
+        alt="Warm minimalist living room with beige modular sofa, wooden coffee table, woven rug, floor lamp and indoor plant"
+        onerror="this.onerror=null;this.src='https://placehold.co/1920x1080/3a2b21/ffffff?text=DEV.UN+Interior+Studio';"
+        class="w-full h-full object-cover object-center"
+      />
+      <!-- Multi-Stop Architectural Vignette & Directional Readability Scrim -->
+      <div class="absolute inset-0 hero-architectural-scrim"></div>
+    </div>
+
+    <!-- Top Navigation Bar (Anchored inside crisp top readability band) -->
+    <header class="relative z-20 w-full border-b border-white/15 bg-[#1B130E]/30 backdrop-blur-[6px]">
+      <div class="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <!-- Left: Geometric Cube Icon + DEV.UN® Wordmark -->
+        <a href="#home" class="flex items-center gap-2.5 text-white group shrink-0">
+          <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white transition-transform duration-300 group-hover:scale-105" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 3L57.5 17.7V47.3L32 62L6.5 47.3V17.7L32 3Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.8" />
+            <path d="M18 41V26L26.5 38V23" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M34 38V24C34 23.4 34.4 23 35 23H45C45.6 23 46 23.4 46 24V38" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
+            <circle cx="32" cy="51.5" r="3.6" stroke="currentColor" stroke-width="2.4" />
+          </svg>
+          <span class="font-display font-medium tracking-[0.12em] text-sm sm:text-base uppercase flex items-start">
+            DEV.UN<span class="text-[9px] ml-0.5">®</span>
+          </span>
+        </a>
+
+        <!-- Center: Well-spaced Uppercase Links with Gold Hover Underline -->
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7 lg:gap-10 text-[11px] font-medium tracking-[0.2em] text-white uppercase">
+          <a href="#home" class="relative py-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1.5px] after:bg-gold hover:after:w-full after:transition-all after:duration-300 hover:text-gold transition-colors">HOMEPAGE</a>
+          <a href="#services" class="relative py-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1.5px] after:bg-gold hover:after:w-full after:transition-all after:duration-300 hover:text-gold transition-colors">SERVICES</a>
+          <a href="#about" class="relative py-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1.5px] after:bg-gold hover:after:w-full after:transition-all after:duration-300 hover:text-gold transition-colors">ABOUT US</a>
+          <a href="#portfolio" class="relative py-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1.5px] after:bg-gold hover:after:w-full after:transition-all after:duration-300 hover:text-gold transition-colors">PORTFOLIO</a>
+          <a href="#contacts" class="relative py-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[1.5px] after:bg-gold hover:after:w-full after:transition-all after:duration-300 hover:text-gold transition-colors">CONTACTS</a>
+        </nav>
+
+        <!-- Right: High-Contrast Phone Number + Mobile Trigger -->
+        <div class="flex items-center gap-4 text-white shrink-0">
+          <a
+            href="tel:+380954591122"
+            class="hidden sm:inline-flex items-center gap-2 text-xs lg:text-[13px] font-medium tracking-[0.06em] text-white hover:text-gold transition-colors"
+          >
+            <span class="w-1.5 h-1.5 bg-gold inline-block"></span>
+            <span>+38 (095) 459 11 22</span>
+          </a>
+
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="Open Navigation Menu"
+            class="md:hidden p-2 text-white hover:bg-white/15 transition-colors"
+          >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-menu" class="hidden md:hidden bg-[#221711]/95 backdrop-blur-md px-5 py-5 text-white border-t border-white/15">
+        <div class="flex flex-col space-y-3 text-xs font-medium tracking-[0.2em] uppercase">
+          <a href="#home" class="mobile-nav-link py-1.5 hover:text-gold">HOMEPAGE</a>
+          <a href="#services" class="mobile-nav-link py-1.5 hover:text-gold">SERVICES</a>
+          <a href="#about" class="mobile-nav-link py-1.5 hover:text-gold">ABOUT US</a>
+          <a href="#portfolio" class="mobile-nav-link py-1.5 hover:text-gold">PORTFOLIO</a>
+          <a href="#contacts" class="mobile-nav-link py-1.5 hover:text-gold">CONTACTS</a>
+          <div class="pt-3 border-t border-white/15 flex items-center justify-between text-[11px] tracking-wider text-gold">
+            <a href="tel:+380954591122">+38 (095) 459 11 22</a>
+            <button type="button" data-open-modal="estimate" class="underline font-semibold">ESTIMATE ↗</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Hero Focal Grid (Left Display Block + Right Architectural Metadata) -->
+    <div class="relative z-10 w-full px-5 sm:px-8 lg:px-12 my-auto py-12 lg:py-16">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+        <!-- Left Focal Block: DEV.UN + Subtitle + High-Contrast Gold CTA -->
+        <div class="lg:col-span-8">
+          <div class="inline-flex items-center gap-2.5 px-3 py-1 mb-5 bg-[#1B130E]/55 backdrop-blur-sm border border-white/20 text-[10px] font-medium tracking-[0.24em] text-gold uppercase hero-stagger">
+            <span class="w-1.5 h-1.5 bg-gold"></span>
+            <span>ARCHITECTURAL & INTERIOR STUDIO</span>
+          </div>
+
+          <h1
+            class="font-display font-light text-white uppercase leading-[0.94] tracking-[-0.025em] hero-display-shadow hero-stagger"
+            style="font-size: clamp(4.25rem, 10.8vw, 9.25rem);"
+          >
+            DEV.UN
+          </h1>
+
+          <p class="mt-4 sm:mt-5 font-display font-medium text-white text-lg sm:text-2xl md:text-[26px] leading-[1.3] tracking-[0.06em] uppercase hero-sub-shadow hero-stagger max-w-xl">
+            CREATING INTERIORS<br />
+            THAT INSPIRE
+          </p>
+
+          <div class="mt-8 sm:mt-9 flex flex-wrap items-center gap-4 hero-stagger">
+            <button
+              type="button"
+              data-open-modal="estimate"
+              class="devun-cta-btn inline-flex items-center gap-3.5 px-7 sm:px-8 py-4 sm:py-[18px] text-xs font-semibold tracking-[0.18em] uppercase"
+            >
+              <span>CALCULATE THE ESTIMATE</span>
+              <span aria-hidden="true" class="text-sm leading-none">↗</span>
+            </button>
+
+            <a
+              href="#portfolio"
+              class="inline-flex items-center gap-2.5 px-6 py-4 sm:py-[18px] text-xs font-medium tracking-[0.18em] text-white uppercase bg-[#1B130E]/50 hover:bg-[#1B130E]/75 backdrop-blur-sm border border-white/30 transition-colors"
+            >
+              <span>VIEW PROJECTS</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Focal Column: Top-Right Stacked Categories + Mid-Right Calligraphic Script -->
+        <div class="lg:col-span-4 flex flex-row lg:flex-col items-end justify-between lg:justify-between lg:h-full lg:min-h-[340px] hero-stagger">
+          <!-- Top-Right Crisp Translucent Dark-Glass Metadata Card -->
+          <div class="bg-[#1B130E]/60 backdrop-blur-md border border-white/20 px-4 py-3.5 text-right shadow-lg">
+            <ul class="space-y-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.2em] text-white uppercase">
+              <li class="flex items-center justify-end gap-2">
+                <span>APARTMENTS</span>
+                <span class="w-1 h-1 bg-gold"></span>
+              </li>
+              <li class="flex items-center justify-end gap-2">
+                <span>HOUSES</span>
+                <span class="w-1 h-1 bg-gold"></span>
+              </li>
+              <li class="flex items-center justify-end gap-2">
+                <span>ESTABLISHMENTS</span>
+                <span class="w-1 h-1 bg-gold"></span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Mid-Right Calligraphic Script Accent positioned cleanly above sofa armrest -->
+          <div class="lg:mt-auto lg:pt-20 text-right">
+            <span class="font-script text-white text-3xl sm:text-4xl md:text-[44px] leading-none tracking-[0.02em] hero-sub-shadow block">
+              interior design
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Architectural Status Bar -->
+    <div class="relative z-10 w-full px-5 sm:px-8 lg:px-12 pb-6 sm:pb-8 flex items-center justify-between text-white">
+      <a href="#services" class="inline-flex items-center gap-3 text-[10px] font-medium tracking-[0.24em] text-white/90 hover:text-gold uppercase hero-sub-shadow transition-colors">
+        <span class="w-8 h-[1px] bg-gold"></span>
+        <span>SCROLL TO EXPLORE</span>
+      </a>
+      <span class="text-[10px] font-medium tracking-[0.22em] text-white/85 uppercase hero-sub-shadow">
+        KYIV · ODESA · MYKOLAIV
+      </span>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. SECTION 1: OUR SERVICES (00:03 - 00:07)
+  ========================================================== -->
+  <section id="services" class="relative py-20 sm:py-28 lg:py-32 bg-white overflow-hidden">
+    <div class="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+
+      <!-- Top Bar: Left Micro-Label + Massive Staggered Split Headline + Top-Right Mini DEV.UN® Logo -->
+      <div class="flex items-start justify-between gap-4 mb-6 reveal-item">
+        <p class="text-[10px] sm:text-[11px] font-medium leading-[1.55] tracking-[0.16em] text-muted uppercase max-w-[195px]">
+          DOING OUR JOB FROM THE BOTTOM OF OUR HEARTS
+        </p>
+
+        <!-- Mini DEV.UN® Brand Emblem on Top-Right -->
+        <div class="hidden sm:flex items-center gap-2 text-espresso">
+          <svg class="w-5 h-5 text-espresso" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 3L57.5 17.7V47.3L32 62L6.5 47.3V17.7L32 3Z" fill="currentColor" />
+            <path d="M18 41V26L26.5 38V23" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+            <path d="M34 38V24C34 23.4 34.4 23 35 23H45C45.6 23 46 23.4 46 24V38" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <span class="font-display font-medium text-xs tracking-[0.1em] uppercase flex items-start">
+            DEV.UN<span class="text-[8px] ml-0.5">®</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Massive Staggered Split Headline (OUR left in #111111, SERVICES right in #2A1E17) -->
+      <div class="mb-16 sm:mb-24 overflow-hidden">
+        <h2 class="font-display font-light uppercase leading-[0.94] tracking-[-0.025em]">
+          <span class="split-word-left block text-ink text-5xl sm:text-7xl md:text-[88px]">OUR</span>
+          <span class="split-word-right block text-espresso text-5xl sm:text-7xl md:text-[88px] pl-10 sm:pl-28 md:pl-48 mt-1">SERVICES</span>
+        </h2>
+      </div>
+
+      <!-- SERVICE 01: INTERIOR DESIGN (Wireframe border + Left text + Right tub photo + 01) -->
+      <div class="border border-hairline p-6 sm:p-10 lg:p-12 mb-12 sm:mb-16 reveal-item">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-4 reveal-left">
+            <h3 class="font-display font-medium text-base sm:text-lg tracking-[0.1em] text-espresso uppercase">
+              INTERIOR DESIGN
+            </h3>
+            <div class="w-12 h-[1px] bg-espresso/35 my-4"></div>
+            <p class="text-xs sm:text-[13px] leading-[1.8] text-muted">
+              We implement interior design for buildings of all sizes. With a competent interior design, even a small apartment can be significantly expanded, modernised and visually enlarged, giving it more usable space.
+            </p>
+          </div>
+
+          <div class="lg:col-span-8 reveal-right">
+            <div class="flex items-start gap-3 sm:gap-5 justify-end">
+              <div class="photo-hover relative w-full max-w-[540px] aspect-[16/10] bg-mist overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=85"
+                  alt="Serene minimalist sunlit bathroom with freestanding white tub and wood ladder"
+                  onerror="this.onerror=null;this.src='https://placehold.co/900x560/ede5da/2A1E17?text=01+Interior+Design';"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+              <span class="outline-index text-5xl sm:text-7xl lg:text-[82px] shrink-0 -mt-1">01</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERVICE 02: TURNKEY RENOVATION (Wireframe border + Left 02 + living room + Right text) -->
+      <div class="border border-hairline p-6 sm:p-10 lg:p-12 mb-12 sm:mb-16 reveal-item">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-8 order-2 lg:order-1 reveal-left">
+            <div class="flex items-start gap-3 sm:gap-5">
+              <span class="outline-index text-5xl sm:text-7xl lg:text-[82px] shrink-0 -mt-1">02</span>
+              <div class="photo-hover relative w-full max-w-[560px] aspect-[16/10] bg-mist overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85"
+                  alt="Modern living room with pendant lamp, framed minimalist art and neutral sofa"
+                  onerror="this.onerror=null;this.src='https://placehold.co/900x560/ede5da/2A1E17?text=02+Turnkey+Renovation';"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 order-1 lg:order-2 reveal-right">
+            <h3 class="font-display font-medium text-base sm:text-lg tracking-[0.1em] text-espresso uppercase">
+              TURNKEY RENOVATION
+            </h3>
+            <div class="w-12 h-[1px] bg-espresso/35 my-4"></div>
+            <p class="text-xs sm:text-[13px] leading-[1.8] text-muted">
+              A well-established system of managing all stages of work makes it possible to meet deadlines and complete the interior design without you. We visit the site, monitor the similarity between the design project and the actual situation, and control the correspondence to the colour scheme.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERVICE 03: SELECTION OF MATERIALS (Wireframe border + Left text + Right swatches + 03) -->
+      <div class="border border-hairline p-6 sm:p-10 lg:p-12 mb-12 sm:mb-14 reveal-item">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-4 reveal-left">
+            <h3 class="font-display font-medium text-base sm:text-lg tracking-[0.1em] text-espresso uppercase">
+              SELECTION OF MATERIALS
+            </h3>
+            <div class="w-12 h-[1px] bg-espresso/35 my-4"></div>
+            <p class="text-xs sm:text-[13px] leading-[1.8] text-muted">
+              Choosing materials and interior items together with a specialist is a comprehensive and cost-effective service for the client. It helps you to purchase stylistically justified and functional objects that will not stand out from the overall picture of your home.
+            </p>
+          </div>
+
+          <div class="lg:col-span-8 reveal-right">
+            <div class="flex items-start gap-3 sm:gap-5 justify-end">
+              <div class="photo-hover relative w-full max-w-[540px] aspect-[16/10] bg-mist overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1400&q=85"
+                  alt="Architect hands reviewing fabric swatches, wood samples and floor plans"
+                  onerror="this.onerror=null;this.src='https://placehold.co/900x560/ede5da/2A1E17?text=03+Selection+of+Materials';"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+              <span class="outline-index text-5xl sm:text-7xl lg:text-[82px] shrink-0 -mt-1">03</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Gold CTA Button -->
+      <div class="reveal-item">
+        <button
+          type="button"
+          data-open-modal="estimate"
+          class="devun-cta-btn inline-flex items-center gap-3.5 px-7 sm:px-8 py-4 text-xs font-semibold tracking-[0.18em] uppercase"
+        >
+          <span>CALCULATE THE ESTIMATE</span>
+          <span aria-hidden="true" class="text-sm leading-none">↗</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. SECTION 2: ABOUT COMPANY (00:08 - 00:11)
+  ========================================================== -->
+  <section id="about" class="relative py-20 sm:py-28 lg:py-32 bg-[#FAF8F5] border-t border-hairline overflow-hidden">
+    <!-- Left Margin Oversized Outlined Watermark 'DEV.UN' rotated -90deg -->
+    <div aria-hidden="true" class="hidden xl:flex flex-col items-center justify-between absolute left-5 top-40 bottom-24 pointer-events-none select-none">
+      <span class="w-[1px] h-24 bg-hairline"></span>
+      <span class="vertical-devun-stroke text-[84px]">DEV.UN</span>
+      <span class="w-[1px] h-24 bg-hairline"></span>
+    </div>
+
+    <div class="max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-12">
+      <!-- Top Micro Label & Massive Staggered Split Headline -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start mb-16 sm:mb-20">
+        <div class="md:col-span-3 reveal-item">
+          <p class="text-[10px] sm:text-[11px] font-medium leading-[1.55] tracking-[0.16em] text-muted uppercase max-w-[155px]">
+            LEARN MORE ABOUT THE COMPANY
+          </p>
+        </div>
+        <div class="md:col-span-9 overflow-hidden">
+          <h2 class="font-display font-light uppercase leading-[0.94] tracking-[-0.025em]">
+            <span class="split-word-left block text-ink text-5xl sm:text-7xl md:text-[88px]">ABOUT</span>
+            <span class="split-word-right block text-espresso text-5xl sm:text-7xl md:text-[88px] pl-10 sm:pl-24 md:pl-40 mt-1">COMPANY</span>
+          </h2>
+        </div>
+      </div>
+
+      <!-- Metric Row 1: 45+ DESIGN PROJECTS -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center pb-14 sm:pb-16 border-b border-hairline reveal-item">
+        <div class="md:col-span-5">
+          <div class="photo-hover aspect-[4/3] bg-mist overflow-hidden border border-hairline">
+            <img
+              src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=85"
+              alt="Built-in wooden window bench with pillows and framed art"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x600/ede5da/2A1E17?text=45%2B+Design+Projects';"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+        <div class="md:col-span-7">
+          <div class="font-display font-normal text-4xl sm:text-5xl text-espresso tracking-tight" data-counter="45" data-suffix="+">
+            45+
+          </div>
+          <div class="mt-2.5 flex items-center gap-4">
+            <h3 class="font-display font-medium text-sm sm:text-base tracking-[0.12em] text-espresso uppercase">
+              DESIGN PROJECTS
+            </h3>
+            <span class="h-[1px] flex-1 max-w-[160px] bg-hairline"></span>
+          </div>
+          <p class="mt-4 text-xs sm:text-[13px] leading-[1.8] text-muted max-w-lg">
+            prove that owners of large commercial facilities, owners of houses and apartments are willing to work with us. We are happy to provide you with samples of real projects.
+          </p>
+        </div>
+      </div>
+
+      <!-- Metric Row 2: 20+ EMPLOYEES -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center py-14 sm:py-16 border-b border-hairline reveal-item">
+        <div class="md:col-span-5">
+          <div class="photo-hover aspect-[4/3] bg-mist overflow-hidden border border-hairline">
+            <img
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=85"
+              alt="Architect and designer working on laptop at warm wooden desk"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x600/ede5da/2A1E17?text=20%2B+Employees';"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+        <div class="md:col-span-7">
+          <div class="font-display font-normal text-4xl sm:text-5xl text-espresso tracking-tight" data-counter="20" data-suffix="+">
+            20+
+          </div>
+          <div class="mt-2.5 flex items-center gap-4">
+            <h3 class="font-display font-medium text-sm sm:text-base tracking-[0.12em] text-espresso uppercase">
+              EMPLOYEES
+            </h3>
+            <span class="h-[1px] flex-1 max-w-[160px] bg-hairline"></span>
+          </div>
+          <p class="mt-4 text-xs sm:text-[13px] leading-[1.8] text-muted max-w-lg">
+            are always ready to answer your questions and save you time spent on repairs and searching for interior design references.
+          </p>
+        </div>
+      </div>
+
+      <!-- Metric Row 3: 100+ CONTRACTORS -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center pt-14 sm:pt-16 reveal-item">
+        <div class="md:col-span-5">
+          <div class="photo-hover aspect-[4/3] bg-mist overflow-hidden border border-hairline">
+            <img
+              src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=85"
+              alt="Interior designer reviewing plans on-site with contractors in hard hats and toolbelt"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x600/ede5da/2A1E17?text=100%2B+Contractors';"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+        <div class="md:col-span-7">
+          <div class="font-display font-normal text-4xl sm:text-5xl text-espresso tracking-tight" data-counter="100" data-suffix="+">
+            100+
+          </div>
+          <div class="mt-2.5 flex items-center gap-4">
+            <h3 class="font-display font-medium text-sm sm:text-base tracking-[0.12em] text-espresso uppercase">
+              CONTRACTORS
+            </h3>
+            <span class="h-[1px] flex-1 max-w-[160px] bg-hairline"></span>
+          </div>
+          <p class="mt-4 text-xs sm:text-[13px] leading-[1.8] text-muted max-w-lg">
+            guarantee on-time completion of assigned tasks, personal support and thorough control of interior design at all stages.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. SECTION 3: OUR PORTFOLIO (00:12 - 00:19)
+  ========================================================== -->
+  <section id="portfolio" class="relative py-20 sm:py-28 lg:py-32 bg-white">
+    <div class="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+
+      <!-- Massive Staggered Split Headline -->
+      <div class="mb-16 sm:mb-24 overflow-hidden">
+        <h2 class="font-display font-light uppercase leading-[0.94] tracking-[-0.025em]">
+          <span class="split-word-left block text-ink text-5xl sm:text-7xl md:text-[88px]">OUR</span>
+          <span class="split-word-right block text-espresso text-5xl sm:text-7xl md:text-[88px] pl-10 sm:pl-28 md:pl-48 mt-1">PORTFOLIO</span>
+        </h2>
+      </div>
+
+      <!-- =======================================================
+           PROJECT 01: SAUNA DESIGN (KYIV / 30 DAYS — 5-Photo Collage)
+      ======================================================== -->
+      <article class="mb-24 sm:mb-32 pb-16 border-b border-hairline reveal-item">
+        <!-- Top Header Row: Title & Copy | Location & Terms | Large 01 -->
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 mb-8">
+          <div class="max-w-lg">
+            <h3 class="font-display font-medium text-lg sm:text-xl tracking-[0.1em] text-espresso uppercase">
+              SAUNA DESIGN
+            </h3>
+            <p class="mt-3 text-xs sm:text-[13px] leading-[1.8] text-muted">
+              Throughout this entire construction process, we paid special attention to every detail to create the perfect environment. From the selection of the highest quality materials to the precise installation of each element, We intended the sauna to be not only functional, but also visually appealing.
+            </p>
+          </div>
+
+          <div class="flex items-start justify-between lg:justify-end gap-8 shrink-0">
+            <div class="space-y-3 text-left lg:text-right">
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">location</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">KYIV</span>
+              </div>
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">terms of execution</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">30 DAYS</span>
+              </div>
+            </div>
+            <span class="outline-index text-6xl sm:text-7xl lg:text-[86px] -mt-2">01</span>
+          </div>
+        </div>
+
+        <!-- Asymmetric 5-Photo Architectural Collage Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Photo 1: Tall left wooden sauna bench & glass door -->
+          <button type="button" onclick="openPortfolioModal(0, 0)" class="photo-hover md:col-span-4 md:row-span-2 aspect-[3/4] md:aspect-auto md:h-full bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1000&q=85"
+              alt="Wooden sauna bench and glass door"
+              onerror="this.onerror=null;this.src='https://placehold.co/700x930/b58963/ffffff?text=Sauna+Bench';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 2: Middle bathroom vanity & dark slate wall -->
+          <button type="button" onclick="openPortfolioModal(0, 1)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=900&q=85"
+              alt="Bathroom vanity and dark slate wall"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Slate+Vanity';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 3: Right shower & window -->
+          <button type="button" onclick="openPortfolioModal(0, 2)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85"
+              alt="Timber shower and window"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Timber+Shower';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 4: Bottom glass shower enclosure -->
+          <button type="button" onclick="openPortfolioModal(0, 3)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=900&q=85"
+              alt="Glass shower enclosure detail"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Glass+Enclosure';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 5: Bottom wooden wall window & towel rack -->
+          <button type="button" onclick="openPortfolioModal(0, 4)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=900&q=85"
+              alt="Wooden wall window and towel rack"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Wood+Detail';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+        </div>
+      </article>
+
+      <!-- =======================================================
+           PROJECT 02: APARTMENT DESIGN (MYKOLAIV / 60 DAYS — 5-Photo Collage)
+      ======================================================== -->
+      <article class="mb-24 sm:mb-32 pb-16 border-b border-hairline reveal-item">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 mb-8">
+          <div class="max-w-lg">
+            <h3 class="font-display font-medium text-lg sm:text-xl tracking-[0.1em] text-espresso uppercase">
+              APARTMENT DESIGN
+            </h3>
+            <p class="mt-3 text-xs sm:text-[13px] leading-[1.8] text-muted">
+              This apartment design represents modern minimalism, using neutral shades and clean lines to create a space full of light and harmony. Furniture of simple shapes and functional elements emphasise simplicity and functionality while providing comfort. The customer was satisfied.
+            </p>
+          </div>
+
+          <div class="flex items-start justify-between lg:justify-end gap-8 shrink-0">
+            <div class="space-y-3 text-left lg:text-right">
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">location</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">MYKOLAIV</span>
+              </div>
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">terms of execution</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">60 DAYS</span>
+              </div>
+            </div>
+            <span class="outline-index text-6xl sm:text-7xl lg:text-[86px] -mt-2">02</span>
+          </div>
+        </div>
+
+        <!-- Asymmetric 5-Photo Architectural Collage Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Photo 1: Tall left beige sofa & abstract line art -->
+          <button type="button" onclick="openPortfolioModal(1, 0)" class="photo-hover md:col-span-4 md:row-span-2 aspect-[3/4] md:aspect-auto md:h-full bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=85"
+              alt="Beige sofa and abstract line art"
+              onerror="this.onerror=null;this.src='https://placehold.co/700x930/ede5da/2A1E17?text=Minimal+Living';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 2: Center living/dining room with woven pendant lamps -->
+          <button type="button" onclick="openPortfolioModal(1, 1)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1615529182904-14819c35db37?auto=format&fit=crop&w=1000&q=85"
+              alt="Living and dining room with woven pendant lamps"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Woven+Pendants';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 3: Right minimalist bedroom with wood stump nightstand -->
+          <button type="button" onclick="openPortfolioModal(1, 2)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1000&q=85"
+              alt="Minimalist bedroom with wood stump nightstand"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Minimal+Bedroom';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 4: Bottom-center timber slat partition & kitchen -->
+          <button type="button" onclick="openPortfolioModal(1, 3)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85"
+              alt="Timber slat partition and kitchen"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Timber+Partition';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 5: Bottom-right open living space -->
+          <button type="button" onclick="openPortfolioModal(1, 4)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=1000&q=85"
+              alt="Open minimalist living space"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Open+Living';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+        </div>
+      </article>
+
+      <!-- =======================================================
+           PROJECT 03: KITCHEN DESIGN (ODESA / 45 DAYS — 5-Photo Collage)
+      ======================================================== -->
+      <article class="reveal-item">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 mb-8">
+          <div class="max-w-lg">
+            <h3 class="font-display font-medium text-lg sm:text-xl tracking-[0.1em] text-espresso uppercase">
+              KITCHEN DESIGN
+            </h3>
+            <p class="mt-3 text-xs sm:text-[13px] leading-[1.8] text-muted">
+              The kitchen design combines modern aesthetics with functionality, offering a comfortable space for cooking and gatherings. The minimalist approach to the colour palette and materials creates a modern design. The integration of innovative technologies emphasises modernity.
+            </p>
+          </div>
+
+          <div class="flex items-start justify-between lg:justify-end gap-8 shrink-0">
+            <div class="space-y-3 text-left lg:text-right">
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">location</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">ODESA</span>
+              </div>
+              <div>
+                <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">terms of execution</span>
+                <span class="block font-display font-medium text-sm sm:text-base tracking-[0.08em] text-espresso uppercase">45 DAYS</span>
+              </div>
+            </div>
+            <span class="outline-index text-6xl sm:text-7xl lg:text-[86px] -mt-2">03</span>
+          </div>
+        </div>
+
+        <!-- Asymmetric 5-Photo Architectural Collage Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Photo 1: Tall left dining table with ring chandelier -->
+          <button type="button" onclick="openPortfolioModal(2, 0)" class="photo-hover md:col-span-4 md:row-span-2 aspect-[3/4] md:aspect-auto md:h-full bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1565538810643-b5bdb714032a?auto=format&fit=crop&w=1000&q=85"
+              alt="Dining table with modern ring chandelier"
+              onerror="this.onerror=null;this.src='https://placehold.co/700x930/ede5da/2A1E17?text=Ring+Chandelier';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 2: Center minimalist taupe kitchen & dining -->
+          <button type="button" onclick="openPortfolioModal(2, 1)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1000&q=85"
+              alt="Minimalist taupe kitchen and dining"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Taupe+Kitchen';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 3: Right matte black range hood & stove -->
+          <button type="button" onclick="openPortfolioModal(2, 2)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1000&q=85"
+              alt="Matte black range hood and stove"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Range+Hood';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 4: Bottom-left sleek handleless cabinets -->
+          <button type="button" onclick="openPortfolioModal(2, 3)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1000&q=85"
+              alt="Sleek handleless kitchen cabinets"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Handleless+Cabinets';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <!-- Photo 5: Bottom-center bright kitchen counter -->
+          <button type="button" onclick="openPortfolioModal(2, 4)" class="photo-hover md:col-span-4 aspect-[4/3] bg-mist overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=1000&q=85"
+              alt="Bright minimalist kitchen counter"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x450/ede5da/2A1E17?text=Kitchen+Counter';"
+              class="w-full h-full object-cover"
+            />
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       6. SECTION 4: CLOSING CTA & FOOTER (00:20 - 00:23)
+  ========================================================== -->
+  <footer id="contacts" class="relative overflow-hidden bg-warmBeige text-espresso">
+    <!-- Full-Bleed Warm Taupe/Beige Still-Life Backdrop -->
+    <div id="closing-parallax" class="absolute inset-0 z-0 will-change-transform scale-[1.03]">
+      <img
+        src="https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=2000&q=85"
+        alt="Warm sunlit taupe wall with soft diagonal window shadows"
+        onerror="this.onerror=null;this.src='https://placehold.co/1920x1080/d2c2ae/2A1E17?text=DEV.UN+Closing';"
+        class="w-full h-full object-cover object-center opacity-80"
+      />
+      <div class="absolute inset-0 closing-sunbeam-scrim"></div>
+    </div>
+
+    <div class="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 sm:pt-24 pb-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-stretch min-h-[440px]">
+
+        <!-- Left Column: Top Micro-copy + White Ceramic Vase with Dark Pampas Plumes + Bottom Micro-copy -->
+        <div class="lg:col-span-5 flex flex-col justify-between">
+          <p class="text-[10px] sm:text-[11px] font-medium leading-[1.6] tracking-[0.16em] text-espresso uppercase max-w-[205px] reveal-item">
+            CONTACT US TO DISCUSS YOUR UPCOMING PROJECT
+          </p>
+
+          <div class="my-8 flex items-end gap-5 reveal-item">
+            <div class="w-36 sm:w-44 aspect-[3/4] rounded-t-full overflow-hidden border border-white/60 shadow-md bg-[#b9a58e] shrink-0">
+              <img
+                src="https://images.unsplash.com/photo-1578645510447-e20b4311e3ce?auto=format&fit=crop&w=800&q=85"
+                alt="White ceramic vase with dark pampas plumes on wooden surface"
+                onerror="this.onerror=null;this.src='https://placehold.co/360x480/c8b49d/2A1E17?text=Pampas+Vase';"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <p class="text-xs font-medium leading-[1.65] text-espresso max-w-[225px] pb-2">
+              Be sure that DEV.UN will make your space a special place filled with beauty and comfort
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Monumental CREATING A COZY INTERIOR + Espresso Phone + Gold CONTACT US ↗ -->
+        <div class="lg:col-span-7 flex flex-col justify-center lg:items-end lg:text-right reveal-right">
+          <h2 class="font-display font-light text-white hero-display-shadow uppercase leading-[0.96] tracking-[-0.025em] text-4xl sm:text-6xl md:text-7xl lg:text-[78px]">
+            <span class="block">CREATING</span>
+            <span class="block">A COZY</span>
+            <span class="block">INTERIOR</span>
+          </h2>
+
+          <div class="mt-7 sm:mt-8">
+            <a
+              href="tel:+380954591122"
+              class="inline-block font-display font-normal text-espresso text-2xl sm:text-4xl md:text-[42px] tracking-[0.02em] hover:text-white transition-colors"
+            >
+              +38 (095) 459 11 22
+            </a>
+          </div>
+
+          <div class="mt-7">
+            <button
+              type="button"
+              data-open-modal="contact"
+              class="devun-cta-btn inline-flex items-center gap-3.5 px-7 sm:px-8 py-4 text-xs font-semibold tracking-[0.18em] uppercase"
+            >
+              <span>CONTACT US</span>
+              <span aria-hidden="true" class="text-sm leading-none">↗</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Footer Bar -->
+      <div class="mt-16 pt-6 border-t border-espresso/20 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-espresso uppercase">
+        <!-- Left DEV.UN® Logo -->
+        <a href="#home" class="flex items-center gap-2 text-espresso">
+          <svg class="w-5 h-5 text-espresso" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 3L57.5 17.7V47.3L32 62L6.5 47.3V17.7L32 3Z" fill="currentColor" />
+            <path d="M18 41V26L26.5 38V23" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+            <path d="M34 38V24C34 23.4 34.4 23 35 23H45C45.6 23 46 23.4 46 24V38" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <span class="flex items-start">DEV.UN<span class="text-[8px] ml-0.5">®</span></span>
+        </a>
+
+        <!-- Center Navigation Links -->
+        <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-8">
+          <a href="#home" class="hover:text-white transition-colors">HOMEPAGE</a>
+          <a href="#services" class="hover:text-white transition-colors">SERVICES</a>
+          <a href="#about" class="hover:text-white transition-colors">ABOUT US</a>
+          <a href="#portfolio" class="hover:text-white transition-colors">PORTFOLIO</a>
+          <a href="#contacts" class="hover:text-white transition-colors">CONTACTS</a>
+        </div>
+
+        <!-- Right Credit -->
+        <div class="text-center md:text-right text-[9px] sm:text-[10px] tracking-[0.14em] text-espresso/85">
+          DEVELOPED BY THE TEAM OF PAVLO ALYOSHIN
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       INTERACTIVE MODAL 1: ESTIMATE CALCULATOR (30 m² - 450 m²)
+  ========================================================== -->
+  <div
+    id="estimate-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/70 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="estimate-modal-title"
+  >
+    <div class="bg-white w-full max-w-xl shadow-2xl border border-hairline overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-5 border-b border-hairline bg-[#FAF8F5]">
+        <div>
+          <span class="block text-[10px] font-medium tracking-[0.2em] text-muted uppercase">DEV.UN ESTIMATOR</span>
+          <h3 id="estimate-modal-title" class="font-display text-xl font-medium text-espresso uppercase mt-0.5">
+            CALCULATE THE ESTIMATE
+          </h3>
+        </div>
+        <button
+          type="button"
+          data-close-modal="estimate-modal"
+          aria-label="Close Estimate Modal"
+          class="p-2 text-espresso/70 hover:text-espresso hover:bg-espresso/5 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- 1. Property Type -->
+        <div>
+          <label class="block text-[11px] font-medium tracking-[0.15em] text-muted uppercase mb-2.5">
+            1. PROPERTY TYPE
+          </label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-space="Apartment" data-mult="1.0" class="space-btn py-2.5 px-3 text-xs font-medium tracking-[0.12em] uppercase border border-espresso bg-espresso text-white transition-all">
+              APARTMENT
+            </button>
+            <button type="button" data-space="House" data-mult="1.15" class="space-btn py-2.5 px-3 text-xs font-medium tracking-[0.12em] uppercase border border-hairline text-espresso hover:border-espresso transition-all">
+              HOUSE
+            </button>
+            <button type="button" data-space="Establishment" data-mult="1.25" class="space-btn py-2.5 px-3 text-xs font-medium tracking-[0.12em] uppercase border border-hairline text-espresso hover:border-espresso transition-all">
+              ESTABLISHMENT
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Area Slider (30 m² - 450 m²) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="area-slider" class="text-[11px] font-medium tracking-[0.15em] text-muted uppercase">
+              2. TOTAL AREA (M²)
+            </label>
+            <span id="area-value" class="font-display text-base font-medium text-espresso">90 m²</span>
+          </div>
+          <input id="area-slider" type="range" min="30" max="450" step="5" value="90" class="w-full gold-slider" />
+          <div class="flex justify-between text-[10px] text-muted mt-1.5">
+            <span>30 m²</span>
+            <span>240 m²</span>
+            <span>450 m²</span>
+          </div>
+        </div>
+
+        <!-- 3. Service Package -->
+        <div>
+          <label class="block text-[11px] font-medium tracking-[0.15em] text-muted uppercase mb-2.5">
+            3. SERVICE PACKAGE
+          </label>
+          <div class="space-y-2" id="package-group">
+            <label class="flex items-center justify-between p-3.5 border border-espresso bg-[#FAF8F5] cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="servicePkg" value="design" data-rate="45" data-days="30" checked class="accent-[#2A1E17]" />
+                <div>
+                  <span class="block text-xs font-medium tracking-[0.1em] text-espresso uppercase">DESIGN PROJECT</span>
+                  <span class="block text-[11px] text-muted">3D visualization, architectural layout & technical drawings</span>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-espresso">$45/m²</span>
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 border border-hairline hover:border-espresso/50 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="servicePkg" value="turnkey" data-rate="140" data-days="60" class="accent-[#2A1E17]" />
+                <div>
+                  <span class="block text-xs font-medium tracking-[0.1em] text-espresso uppercase">TURNKEY RENOVATION</span>
+                  <span class="block text-[11px] text-muted">Full site management, contractor supervision & completion</span>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-espresso">$140/m²</span>
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 border border-hairline hover:border-espresso/50 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="servicePkg" value="materials" data-rate="28" data-days="18" class="accent-[#2A1E17]" />
+                <div>
+                  <span class="block text-xs font-medium tracking-[0.1em] text-espresso uppercase">MATERIALS SELECTION</span>
+                  <span class="block text-[11px] text-muted">Curated finishes, furniture, lighting & textile specification</span>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-espresso">$28/m²</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Instant Transparent Estimate Output -->
+        <div class="p-4 bg-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-hairline">
+          <div>
+            <span class="block text-[10px] tracking-[0.18em] text-muted uppercase">ESTIMATED INVESTMENT</span>
+            <span id="estimate-total" class="font-display text-2xl sm:text-3xl font-medium text-espresso">$4,050</span>
+          </div>
+          <div class="sm:text-right">
+            <span class="block text-[10px] tracking-[0.18em] text-muted uppercase">TERMS OF EXECUTION</span>
+            <span id="estimate-timeline" class="font-display text-lg font-medium text-espresso">~43 DAYS</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+          <button
+            type="button"
+            onclick="switchToContactWithEstimate()"
+            class="devun-cta-btn flex-1 py-3.5 px-5 text-xs font-semibold tracking-[0.16em] uppercase text-center"
+          >
+            REQUEST PROPOSAL ↗
+          </button>
+          <button
+            type="button"
+            data-close-modal="estimate-modal"
+            class="py-3.5 px-5 text-xs font-medium tracking-[0.14em] uppercase border border-hairline text-espresso hover:bg-espresso/5 transition-colors"
+          >
+            CLOSE
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE MODAL 2: CONSULTATION / CONTACT MODAL
+  ========================================================== -->
+  <div
+    id="contact-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/70 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="contact-modal-title"
+  >
+    <div class="bg-white w-full max-w-lg shadow-2xl border border-hairline overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-5 border-b border-hairline bg-[#FAF8F5]">
+        <div>
+          <span class="block text-[10px] font-medium tracking-[0.2em] text-muted uppercase">DEV.UN STUDIO</span>
+          <h3 id="contact-modal-title" class="font-display text-xl font-medium text-espresso uppercase mt-0.5">
+            DISCUSS YOUR UPCOMING PROJECT
+          </h3>
+        </div>
+        <button
+          type="button"
+          data-close-modal="contact-modal"
+          aria-label="Close Contact Modal"
+          class="p-2 text-espresso/70 hover:text-espresso hover:bg-espresso/5 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="contact-form" class="p-6 space-y-4">
+        <div>
+          <label for="client-name" class="block text-[11px] font-medium tracking-[0.14em] text-muted uppercase mb-1.5">YOUR NAME *</label>
+          <input
+            id="client-name"
+            type="text"
+            required
+            placeholder="Olena Kovalenko"
+            class="w-full px-3.5 py-2.5 text-sm border border-hairline focus:outline-none focus:border-espresso"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="client-phone" class="block text-[11px] font-medium tracking-[0.14em] text-muted uppercase mb-1.5">PHONE *</label>
+            <input
+              id="client-phone"
+              type="tel"
+              required
+              placeholder="+38 (095) 000 00 00"
+              class="w-full px-3.5 py-2.5 text-sm border border-hairline focus:outline-none focus:border-espresso"
+            />
+          </div>
+          <div>
+            <label for="client-city" class="block text-[11px] font-medium tracking-[0.14em] text-muted uppercase mb-1.5">LOCATION</label>
+            <input
+              id="client-city"
+              type="text"
+              placeholder="Kyiv / Mykolaiv / Odesa"
+              class="w-full px-3.5 py-2.5 text-sm border border-hairline focus:outline-none focus:border-espresso"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="client-notes" class="block text-[11px] font-medium tracking-[0.14em] text-muted uppercase mb-1.5">PROJECT DETAILS</label>
+          <textarea
+            id="client-notes"
+            rows="3"
+            placeholder="Tell us about your apartment, house, or establishment..."
+            class="w-full px-3.5 py-2.5 text-sm border border-hairline focus:outline-none focus:border-espresso resize-none"
+          ></textarea>
+        </div>
+
+        <div id="contact-feedback" class="hidden p-3.5 bg-[#FAF8F5] border border-gold text-xs text-espresso leading-relaxed"></div>
+
+        <div class="flex items-center justify-between pt-2">
+          <a href="tel:+380954591122" class="text-xs font-medium text-muted hover:text-espresso underline">
+            +38 (095) 459 11 22
+          </a>
+          <button
+            type="submit"
+            class="devun-cta-btn px-6 py-3 text-xs font-semibold tracking-[0.16em] uppercase"
+          >
+            SEND INQUIRY ↗
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE MODAL 3: PORTFOLIO LIGHTBOX GALLERY (WITH ARROWS)
+  ========================================================== -->
+  <div
+    id="portfolio-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/80 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="portfolio-modal-title"
+  >
+    <div class="bg-white w-full max-w-4xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-hairline">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-hairline bg-[#FAF8F5]">
+        <div class="flex items-center gap-3">
+          <span id="portfolio-modal-index" class="font-display text-lg font-light text-muted">01</span>
+          <h3 id="portfolio-modal-title" class="font-display text-lg sm:text-xl font-medium text-espresso uppercase">
+            SAUNA DESIGN
+          </h3>
+          <span id="portfolio-modal-counter" class="text-[11px] tracking-[0.16em] text-muted ml-2">1 / 5</span>
+        </div>
+        <button
+          type="button"
+          data-close-modal="portfolio-modal"
+          aria-label="Close Portfolio Gallery"
+          class="p-2 text-espresso/70 hover:text-espresso hover:bg-espresso/5"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <!-- Main Lightbox Image with Prev / Next Navigation Arrows -->
+        <div class="relative aspect-[16/9] bg-mist overflow-hidden group">
+          <img id="portfolio-modal-hero" src="" alt="" class="w-full h-full object-cover" />
+
+          <button
+            type="button"
+            id="lightbox-prev"
+            aria-label="Previous photo"
+            class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-gold text-espresso flex items-center justify-center shadow-md transition-colors"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            id="lightbox-next"
+            aria-label="Next photo"
+            class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-gold text-espresso flex items-center justify-center shadow-md transition-colors"
+          >
+            →
+          </button>
+        </div>
+
+        <!-- 5-Photo Thumbnail Strip -->
+        <div id="portfolio-modal-thumbs" class="grid grid-cols-5 gap-2.5"></div>
+
+        <!-- Project Description + Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-2 border-t border-hairline">
+          <div class="sm:col-span-8">
+            <p id="portfolio-modal-desc" class="text-xs sm:text-sm leading-relaxed text-muted"></p>
+          </div>
+          <div class="sm:col-span-4 space-y-2 border-t sm:border-t-0 sm:border-l border-hairline pt-3 sm:pt-0 sm:pl-5">
+            <div>
+              <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">location</span>
+              <span id="portfolio-modal-location" class="font-display text-sm font-medium text-espresso uppercase"></span>
+            </div>
+            <div>
+              <span class="block text-[10px] tracking-[0.14em] text-muted lowercase">terms of execution</span>
+              <span id="portfolio-modal-terms" class="font-display text-sm font-medium text-espresso uppercase"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: ODOMETER PRELOADER, CURTAIN LIFT, DRIFT & MODALS
+  ========================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Portfolio data (5 curated photos per project matching video collages)
+      const PORTFOLIO_ITEMS = [
+        {
+          index: '01',
+          title: 'SAUNA DESIGN',
+          location: 'KYIV',
+          terms: '30 DAYS',
+          description:
+            'Throughout this entire construction process, we paid special attention to every detail to create the perfect environment. From the selection of the highest quality materials to the precise installation of each element, We intended the sauna to be not only functional, but also visually appealing.',
+          images: [
+            {
+              url: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Wooden sauna bench and glass door',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=85',
+              alt: 'Bathroom vanity and dark slate wall',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=85',
+              alt: 'Timber shower and window',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=1200&q=85',
+              alt: 'Glass shower enclosure detail',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1200&q=85',
+              alt: 'Wooden wall window and towel rack',
+            },
+          ],
+        },
+        {
+          index: '02',
+          title: 'APARTMENT DESIGN',
+          location: 'MYKOLAIV',
+          terms: '60 DAYS',
+          description:
+            'This apartment design represents modern minimalism, using neutral shades and clean lines to create a space full of light and harmony. Furniture of simple shapes and functional elements emphasise simplicity and functionality while providing comfort. The customer was satisfied.',
+          images: [
+            {
+              url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Beige sofa and abstract line art',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1615529182904-14819c35db37?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Living and dining room with woven pendant lamps',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Minimalist bedroom with wood stump nightstand',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Timber slat partition and kitchen',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Open minimalist living space',
+            },
+          ],
+        },
+        {
+          index: '03',
+          title: 'KITCHEN DESIGN',
+          location: 'ODESA',
+          terms: '45 DAYS',
+          description:
+            'The kitchen design combines modern aesthetics with functionality, offering a comfortable space for cooking and gatherings. The minimalist approach to the colour palette and materials creates a modern design. The integration of innovative technologies emphasises modernity.',
+          images: [
+            {
+              url: 'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Dining table with modern ring chandelier',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Minimalist taupe kitchen and dining',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Matte black range hood and stove',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Sleek handleless kitchen cabinets',
+            },
+            {
+              url: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=1400&q=85',
+              alt: 'Bright minimalist kitchen counter',
+            },
+          ],
+        },
+      ];
+
+      // 1. Mechanical Rolling Odometer Preloader (000 -> 066 -> 100) + Elliptical Curtain Lift
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.getElementById('preloader-progress-fill');
+      const odoHundreds = document.getElementById('odo-hundreds');
+      const odoTens = document.getElementById('odo-tens');
+      const odoOnes = document.getElementById('odo-ones');
+
+      function setOdometer(value) {
+        const clamped = Math.max(0, Math.min(100, Math.round(value)));
+        if (progressFill) {
+          progressFill.style.width = `${clamped}%`;
+        }
+        const hIdx = clamped === 100 ? 1 : 0;
+        const tIdx = clamped === 100 ? 10 : Math.floor((clamped % 100) / 10);
+        const oIdx = clamped === 100 ? 10 : clamped % 10;
+
+        if (odoHundreds) odoHundreds.style.transform = `translateY(-${hIdx * 1.35}em)`;
+        if (odoTens) odoTens.style.transform = `translateY(-${tIdx * 1.35}em)`;
+        if (odoOnes) odoOnes.style.transform = `translateY(-${oIdx * 1.35}em)`;
+      }
+
+      function animateHeroEntrance() {
+        const items = document.querySelectorAll('.hero-stagger');
+        items.forEach((el, idx) => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(24px)';
+          el.style.transition = `opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 115}ms, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 115}ms`;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              el.style.opacity = '1';
+              el.style.transform = 'translateY(0)';
+            });
+          });
+        });
+      }
+
+      function liftPreloaderCurtain() {
+        if (!preloader || preloader.dataset.lifted === 'true') return;
+        preloader.dataset.lifted = 'true';
+        setOdometer(100);
+        setTimeout(() => {
+          preloader.classList.add('is-lifting');
+          animateHeroEntrance();
+        }, 160);
+      }
+
+      // Keyframe-inspired odometer progression passing cleanly through 000 -> 066 -> 100
+      const milestones = [0, 18, 37, 66, 84, 100];
+      let stepIndex = 0;
+      const odoTimer = setInterval(() => {
+        stepIndex += 1;
+        if (stepIndex < milestones.length) {
+          setOdometer(milestones[stepIndex]);
+        } else {
+          clearInterval(odoTimer);
+          liftPreloaderCurtain();
+        }
+      }, 170);
+
+      // Fallback safety guarantee
+      setTimeout(() => {
+        clearInterval(odoTimer);
+        liftPreloaderCurtain();
+      }, 1600);
+
+      // 2. Scroll Reveal Observer
+      const revealEls = document.querySelectorAll('.reveal-item, .reveal-left, .reveal-right');
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -36px 0px' }
+      );
+      revealEls.forEach((el) => revealObserver.observe(el));
+
+      // Animated Metric Counters (45+, 20+, 100+)
+      const metricEls = document.querySelectorAll('[data-counter]');
+      const metricObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            const target = parseInt(el.dataset.counter || '0', 10);
+            const suffix = el.dataset.suffix || '';
+            const duration = 1100;
+            const startTime = performance.now();
+
+            function step(now) {
+              const progress = Math.min((now - startTime) / duration, 1);
+              const eased = 1 - Math.pow(1 - progress, 3);
+              el.textContent = Math.round(eased * target) + suffix;
+              if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+            metricObserver.unobserve(el);
+          });
+        },
+        { threshold: 0.35 }
+      );
+      metricEls.forEach((el) => metricObserver.observe(el));
+
+      // 3. Parallax Backdrop & Horizontal Drift on Split Section Titles (OUR/SERVICES, ABOUT/COMPANY, OUR/PORTFOLIO)
+      const heroParallax = document.getElementById('hero-parallax');
+      const closingParallax = document.getElementById('closing-parallax');
+      const closingSection = document.getElementById('contacts');
+      const splitLeftWords = document.querySelectorAll('.split-word-left');
+      const splitRightWords = document.querySelectorAll('.split-word-right');
+
+      function handleScrollEffects() {
+        const scrollY = window.scrollY || window.pageYOffset;
+        const vh = window.innerHeight || 800;
+
+        if (heroParallax && scrollY < vh * 1.2) {
+          heroParallax.style.transform = `translate3d(0, ${scrollY * 0.16}px, 0) scale(1.03)`;
+        }
+
+        if (closingParallax && closingSection) {
+          const rect = closingSection.getBoundingClientRect();
+          if (rect.top < vh && rect.bottom > 0) {
+            const offset = (vh - rect.top) * 0.08;
+            closingParallax.style.transform = `translate3d(0, ${-offset}px, 0) scale(1.03)`;
+          }
+        }
+
+        splitLeftWords.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < vh && rect.bottom > 0) {
+            const progress = (vh - rect.top) / (vh + rect.height) - 0.5;
+            el.style.transform = `translate3d(${progress * -28}px, 0, 0)`;
+          }
+        });
+
+        splitRightWords.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < vh && rect.bottom > 0) {
+            const progress = (vh - rect.top) / (vh + rect.height) - 0.5;
+            el.style.transform = `translate3d(${progress * 28}px, 0, 0)`;
+          }
+        });
+      }
+
+      window.addEventListener('scroll', handleScrollEffects, { passive: true });
+      handleScrollEffects();
+
+      // 4. Mobile Menu Drawer
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+          link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+      }
+
+      // 5. Modal Open / Close Helpers
+      function openModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('[data-open-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-open-modal');
+          if (type === 'estimate') openModal('estimate-modal');
+          if (type === 'contact') openModal('contact-modal');
+        });
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          closeModal(btn.getAttribute('data-close-modal'));
+        });
+      });
+
+      ['estimate-modal', 'contact-modal', 'portfolio-modal'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', (e) => {
+            if (e.target === el) closeModal(id);
+          });
+        }
+      });
+
+      // 6. Live Estimate Calculator (30 m² - 450 m²)
+      let selectedPropertyLabel = 'Apartment';
+      let spaceMultiplier = 1.0;
+      const areaSlider = document.getElementById('area-slider');
+      const areaValueEl = document.getElementById('area-value');
+      const totalEl = document.getElementById('estimate-total');
+      const timelineEl = document.getElementById('estimate-timeline');
+
+      function updateEstimate() {
+        const area = parseInt(areaSlider ? areaSlider.value : '90', 10);
+        const checkedRadio = document.querySelector('input[name="servicePkg"]:checked');
+        const rate = checkedRadio ? parseInt(checkedRadio.dataset.rate || '45', 10) : 45;
+        const baseDays = checkedRadio ? parseInt(checkedRadio.dataset.days || '30', 10) : 30;
+
+        const estimatedCost = Math.round(area * rate * spaceMultiplier);
+        const estimatedDays = Math.max(15, Math.round(baseDays + area * 0.14 * spaceMultiplier));
+
+        if (areaValueEl) areaValueEl.textContent = `${area} m²`;
+        if (totalEl) totalEl.textContent = `$${estimatedCost.toLocaleString('en-US')}`;
+        if (timelineEl) timelineEl.textContent = `~${estimatedDays} DAYS`;
+
+        document.querySelectorAll('#package-group label').forEach((lbl) => {
+          const input = lbl.querySelector('input[type="radio"]');
+          if (input && input.checked) {
+            lbl.classList.add('border-espresso', 'bg-[#FAF8F5]');
+            lbl.classList.remove('border-hairline');
+          } else {
+            lbl.classList.remove('border-espresso', 'bg-[#FAF8F5]');
+            lbl.classList.add('border-hairline');
+          }
+        });
+      }
+
+      document.querySelectorAll('.space-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.space-btn').forEach((b) => {
+            b.classList.remove('border-espresso', 'bg-espresso', 'text-white');
+            b.classList.add('border-hairline', 'text-espresso');
+          });
+          btn.classList.remove('border-hairline', 'text-espresso');
+          btn.classList.add('border-espresso', 'bg-espresso', 'text-white');
+          selectedPropertyLabel = btn.dataset.space || btn.textContent.trim();
+          spaceMultiplier = parseFloat(btn.dataset.mult || '1.0');
+          updateEstimate();
+        });
+      });
+
+      if (areaSlider) areaSlider.addEventListener('input', updateEstimate);
+      document.querySelectorAll('input[name="servicePkg"]').forEach((r) => {
+        r.addEventListener('change', updateEstimate);
+      });
+      updateEstimate();
+
+      window.switchToContactWithEstimate = function () {
+        const notesField = document.getElementById('client-notes');
+        const checkedRadio = document.querySelector('input[name="servicePkg"]:checked');
+        const pkgTitle = checkedRadio ? checkedRadio.parentElement.querySelector('span').textContent.trim() : 'Design Project';
+        if (notesField) {
+          notesField.value = `Estimate request: ${selectedPropertyLabel}, ${areaSlider ? areaSlider.value : 90} m², ${pkgTitle} (${totalEl ? totalEl.textContent : ''}, ${timelineEl ? timelineEl.textContent : ''}).`;
+        }
+        closeModal('estimate-modal');
+        openModal('contact-modal');
+      };
+
+      // 7. Portfolio Lightbox Gallery with Arrow & Keyboard Navigation
+      let activeProjectIndex = 0;
+      let activePhotoIndex = 0;
+
+      function renderPortfolioPhoto(photoIdx) {
+        const item = PORTFOLIO_ITEMS[activeProjectIndex];
+        if (!item) return;
+        const total = item.images.length;
+        activePhotoIndex = (photoIdx + total) % total;
+        const photoObj = item.images[activePhotoIndex];
+
+        const heroImg = document.getElementById('portfolio-modal-hero');
+        const counterBadge = document.getElementById('portfolio-modal-counter');
+        const thumbsContainer = document.getElementById('portfolio-modal-thumbs');
+
+        if (heroImg && photoObj) {
+          heroImg.src = photoObj.url;
+          heroImg.alt = photoObj.alt;
+        }
+        if (counterBadge) {
+          counterBadge.textContent = `${activePhotoIndex + 1} / ${total}`;
+        }
+        if (thumbsContainer) {
+          thumbsContainer.querySelectorAll('button').forEach((b, idx) => {
+            if (idx === activePhotoIndex) {
+              b.classList.add('ring-2', 'ring-espresso', 'opacity-100');
+              b.classList.remove('opacity-65');
+            } else {
+              b.classList.remove('ring-2', 'ring-espresso', 'opacity-100');
+              b.classList.add('opacity-65');
+            }
+          });
+        }
+      }
+
+      window.openPortfolioModal = function (projectIdx, initialPhotoIdx = 0) {
+        const item = PORTFOLIO_ITEMS[projectIdx];
+        if (!item) return;
+        activeProjectIndex = projectIdx;
+
+        document.getElementById('portfolio-modal-index').textContent = item.index;
+        document.getElementById('portfolio-modal-title').textContent = item.title;
+        document.getElementById('portfolio-modal-desc').textContent = item.description;
+        document.getElementById('portfolio-modal-location').textContent = item.location;
+        document.getElementById('portfolio-modal-terms').textContent = item.terms;
+
+        const thumbsContainer = document.getElementById('portfolio-modal-thumbs');
+        thumbsContainer.innerHTML = '';
+
+        item.images.forEach((imgObj, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aspect-[4/3] overflow-hidden bg-mist transition-all opacity-65 hover:opacity-100';
+          const thumbImg = document.createElement('img');
+          thumbImg.src = imgObj.url;
+          thumbImg.alt = imgObj.alt;
+          thumbImg.className = 'w-full h-full object-cover';
+          btn.appendChild(thumbImg);
+          btn.addEventListener('click', () => renderPortfolioPhoto(i));
+          thumbsContainer.appendChild(btn);
+        });
+
+        renderPortfolioPhoto(initialPhotoIdx);
+        openModal('portfolio-modal');
+      };
+
+      const prevBtn = document.getElementById('lightbox-prev');
+      const nextBtn = document.getElementById('lightbox-next');
+      if (prevBtn) prevBtn.addEventListener('click', () => renderPortfolioPhoto(activePhotoIndex - 1));
+      if (nextBtn) nextBtn.addEventListener('click', () => renderPortfolioPhoto(activePhotoIndex + 1));
+
+      document.addEventListener('keydown', (e) => {
+        const portfolioModal = document.getElementById('portfolio-modal');
+        const isPortfolioOpen = portfolioModal && !portfolioModal.classList.contains('hidden');
+
+        if (e.key === 'Escape') {
+          ['estimate-modal', 'contact-modal', 'portfolio-modal'].forEach(closeModal);
+        } else if (isPortfolioOpen && e.key === 'ArrowLeft') {
+          renderPortfolioPhoto(activePhotoIndex - 1);
+        } else if (isPortfolioOpen && e.key === 'ArrowRight') {
+          renderPortfolioPhoto(activePhotoIndex + 1);
+        }
+      });
+
+      // 8. Contact Form Submission
+      const contactForm = document.getElementById('contact-form');
+      const contactFeedback = document.getElementById('contact-feedback');
+      if (contactForm && contactFeedback) {
+        contactForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('client-name');
+          const clientName = nameInput && nameInput.value.trim() ? nameInput.value.trim() : 'there';
+          contactFeedback.classList.remove('hidden');
+          contactFeedback.textContent = `Thank you, ${clientName}. Your project inquiry has been received by DEV.UN — we will contact you shortly or you can reach us directly at +38 (095) 459 11 22.`;
+          contactForm.reset();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

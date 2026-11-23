@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 
 type DetailSection = 'overview' | 'before' | 'after' | 'voice'
@@ -292,10 +293,12 @@ export function GalleryStoryDetailPage() {
                   className="group relative overflow-hidden rounded-[20px] border border-[#f5d093]/70 bg-[#fafbfd] text-left"
                 >
                   {beforeCover ? (
-                    <img
+                    <ShimmerImage
                       src={beforeCover}
                       alt="Before cover"
-                      className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      toneKey={`detail-cover-before-${story.id}`}
+                      wrapperClassName="relative block aspect-[16/10] w-full overflow-hidden"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
                     <div className="flex aspect-[16/10] items-center justify-center text-[13px] text-[#94a3b8]">
@@ -319,10 +322,12 @@ export function GalleryStoryDetailPage() {
                   className="group relative overflow-hidden rounded-[20px] border border-[#cbead8] bg-[#fafbfd] text-left"
                 >
                   {afterCover ? (
-                    <img
+                    <ShimmerImage
                       src={afterCover}
                       alt="After cover"
-                      className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      toneKey={`detail-cover-after-${story.id}`}
+                      wrapperClassName="relative block aspect-[16/10] w-full overflow-hidden"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
                     <div className="flex aspect-[16/10] items-center justify-center text-[13px] text-[#94a3b8]">
@@ -401,9 +406,10 @@ export function GalleryStoryDetailPage() {
                       className="overflow-hidden rounded-[20px] border border-[#e5e9f0] bg-white"
                     >
                       <div className="relative aspect-[16/10] bg-[#f4f6fa]">
-                        <img
+                        <ShimmerImage
                           src={photo.img}
                           alt={photo.caption || `Before photo ${idx + 1}`}
+                          toneKey={`detail-before-${photo.id}`}
                           className="h-full w-full object-cover"
                         />
                         <span className="absolute top-2.5 left-2.5 rounded-full bg-[#fef3dc]/95 px-2.5 py-0.5 text-[11px] font-bold text-[#b45309]">
@@ -440,9 +446,10 @@ export function GalleryStoryDetailPage() {
                       className="overflow-hidden rounded-[20px] border border-[#e5e9f0] bg-white"
                     >
                       <div className="relative aspect-[16/10] bg-[#f4f6fa]">
-                        <img
+                        <ShimmerImage
                           src={photo.img}
                           alt={photo.caption || `After photo ${idx + 1}`}
+                          toneKey={`detail-after-${photo.id}`}
                           className="h-full w-full object-cover"
                         />
                         <span className="absolute top-2.5 left-2.5 rounded-full bg-[#eaf7f0]/95 px-2.5 py-0.5 text-[11px] font-bold text-[#0e6b40]">

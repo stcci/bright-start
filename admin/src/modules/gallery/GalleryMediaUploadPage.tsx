@@ -21,7 +21,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { SelectDropdown } from '@brightstart/ui'
+import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext, UploadedMediaSubmission } from '@/components/AdminLayout'
 import {
   formatFileSize,
@@ -31,6 +31,7 @@ import {
   type LinkedCategoryItem,
   type MediaVisibility,
 } from '@/modules/gallery/galleryCategoriesData'
+import { persistLocalUploadFile } from '@/modules/gallery/localGallerySync'
 
 interface QueuedUploadFile {
   id: string
@@ -311,9 +312,13 @@ export function GalleryMediaUploadPage() {
       })
 
       try {
-        await uploadQueuedMediaFile(entry, stepDelayMs)
+        const [persistedUrl] = await Promise.all([
+          persistLocalUploadFile(entry.file),
+          uploadQueuedMediaFile(entry, stepDelayMs),
+        ])
         if (!mountedRef.current) return
 
+        const mediaUrl = persistedUrl ?? entry.previewUrl
         const trimmedTitle = entry.title.trim()
         const hasTitle = trimmedTitle.length > 0
         const {
@@ -343,8 +348,8 @@ export function GalleryMediaUploadPage() {
           subtitle: subtitleParts.join(' • '),
           districtShort: effectiveDistrict,
           date: effectiveDate ?? '',
-          thumbnail: entry.previewUrl,
-          videoUrl: entry.mediaType === 'video' ? entry.previewUrl : undefined,
+          thumbnail: mediaUrl,
+          videoUrl: entry.mediaType === 'video' ? mediaUrl : undefined,
           mediaType: entry.mediaType,
           duration: entry.duration,
           visibility: effectiveVisibility,
@@ -358,7 +363,9 @@ export function GalleryMediaUploadPage() {
               : `Uploaded Bright Start ${entry.mediaType === 'video' ? 'video clip' : 'photograph'}.`),
         }
 
-        committedUrlsRef.current.add(entry.previewUrl)
+        if (!persistedUrl) {
+          committedUrlsRef.current.add(entry.previewUrl)
+        }
         succeededSubmissions.push({ item, categoryId: effectiveCatId })
         succeededCount += 1
       } catch (err) {
@@ -625,9 +632,11 @@ export function GalleryMediaUploadPage() {
                             className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         ) : (
-                          <img
+                          <ShimmerImage
                             src={entry.previewUrl}
                             alt={entry.title || entry.file.name}
+                            toneKey={entry.id}
+                            wrapperClassName="relative block w-full overflow-hidden"
                             className="block max-h-[340px] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         )}
@@ -1164,9 +1173,10 @@ function QueuedItemSettingsModal({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <img
+                <ShimmerImage
                   src={entry.previewUrl}
                   alt={entry.file.name}
+                  toneKey={`settings-thumb-${entry.id}`}
                   className="h-full w-full object-cover"
                 />
               )}

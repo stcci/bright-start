@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { MoveHorizontal } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 
 interface BeforeAfterSliderProps {
   beforeImg: string
@@ -83,9 +84,10 @@ export function BeforeAfterSlider({
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className={`relative overflow-hidden rounded-[16px] bg-[#f1f5f9] ${aspectClassName}`}>
-          <img
+          <ShimmerImage
             src={beforeImg}
             alt={`${altBase} — ${beforeLabel}`}
+            toneKey={`split-before-${altBase}-${beforeImg}`}
             onError={handleImageFallback}
             className="h-full w-full object-cover"
             loading="lazy"
@@ -98,9 +100,10 @@ export function BeforeAfterSlider({
         </div>
 
         <div className={`relative overflow-hidden rounded-[16px] bg-[#f1f5f9] ${aspectClassName}`}>
-          <img
+          <ShimmerImage
             src={afterImg}
             alt={`${altBase} — ${afterLabel}`}
+            toneKey={`split-after-${altBase}-${afterImg}`}
             onError={handleImageFallback}
             className="h-full w-full object-cover"
             loading="lazy"
@@ -134,9 +137,10 @@ export function BeforeAfterSlider({
       } ${roundedClassName} ${aspectClassName}`}
     >
       {/* Full Base Layer: AFTER Image */}
-      <img
+      <ShimmerImage
         src={afterImg}
         alt={`${altBase} — ${afterLabel}`}
+        toneKey={`slider-after-${altBase}-${afterImg}`}
         onError={handleImageFallback}
         draggable={false}
         className="pointer-events-none h-full w-full object-cover"
@@ -149,9 +153,10 @@ export function BeforeAfterSlider({
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         className="pointer-events-none absolute inset-0"
       >
-        <img
+        <ShimmerImage
           src={beforeImg}
           alt=""
+          toneKey={`slider-before-${altBase}-${beforeImg}`}
           onError={handleImageFallback}
           draggable={false}
           className="h-full w-full object-cover"

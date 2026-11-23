@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skillex. — Watch. Learn. Grow.</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvasOuter: '#ECEFF4',
+            cream: '#FAF6F2',
+            creamSoft: '#F8F4F0',
+            charcoal: '#18181B',
+            slateMuted: '#71717A',
+            slateBody: '#52525B',
+            sage: '#92C47D',
+            amberHover: '#F39C52',
+            pastelPeach: '#EFE0D8',
+            pastelMint: '#D8E5CF',
+            pastelGrey: '#E3E5E8',
+            pastelLilac: '#E3DFF0',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            search: '0 24px 50px rgba(24, 24, 27, 0.08)',
+            testimonial: '0 12px 32px rgba(24, 24, 27, 0.035)',
+            badge: '0 18px 36px rgba(24, 24, 27, 0.08)',
+            pill: '0 8px 24px rgba(24, 24, 27, 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --charcoal: #18181B;
+      --cream: #FAF6F2;
+      --sage: #92C47D;
+      --orange: #F39C52;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      background-color: #ECEFF4;
+      color: #18181B;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Warm radial ambient glow at the bottom corners of the main cream container */
+    .skillex-surface {
+      background-color: #FAF6F2;
+      background-image:
+        radial-gradient(circle at 6% 100%, rgba(243, 194, 152, 0.28) 0%, rgba(250, 246, 242, 0) 34%),
+        radial-gradient(circle at 94% 100%, rgba(243, 194, 152, 0.28) 0%, rgba(250, 246, 242, 0) 34%);
+    }
+
+    /* =========================================================
+       KEYFRAME ANIMATIONS (ENTRANCE, FLOAT, SPRING & CARD REVEAL)
+    ========================================================== */
+    @keyframes heroHeadlineStagger {
+      0% {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes floatSoft {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-5px);
+      }
+    }
+
+    @keyframes cardPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes progressSweep {
+      0% {
+        transform: scaleX(0);
+      }
+      100% {
+        transform: scaleX(1);
+      }
+    }
+
+    .hero-stagger-1 {
+      opacity: 0;
+      animation: heroHeadlineStagger 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards;
+    }
+    .hero-stagger-2 {
+      opacity: 0;
+      animation: heroHeadlineStagger 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+    }
+    .hero-stagger-3 {
+      opacity: 0;
+      animation: heroHeadlineStagger 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+    }
+    .hero-search-entrance {
+      opacity: 0;
+      animation: heroHeadlineStagger 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.36s forwards;
+    }
+
+    .floating-metric-card {
+      animation: floatSoft 5.2s ease-in-out infinite;
+    }
+
+    .course-card-enter {
+      animation: cardPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* =========================================================
+       SIGNATURE "GO" BUTTON WITH UPWARD-SWEEPING ORANGE FILL
+    ========================================================== */
+    .go-btn {
+      position: relative;
+      overflow: hidden;
+      background-color: #92C47D;
+      color: #18181B;
+      z-index: 1;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .go-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: #F39C52;
+      transform: translateY(102%);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: -1;
+    }
+
+    .go-btn:hover::before,
+    .go-btn:focus-visible::before {
+      transform: translateY(0%);
+    }
+
+    .go-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================================
+       DYNAMIC GLIDING NAVIGATION UNDERLINE
+    ========================================================== */
+    .nav-indicator {
+      position: absolute;
+      bottom: -4px;
+      height: 2px;
+      background-color: #18181B;
+      transition:
+        left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       DESKTOP 3-CARD EXPANDING ACCORDION GALLERY
+    ========================================================== */
+    .hero-accordion-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      cursor: pointer;
+      flex: 1 1 0%;
+      transition:
+        flex 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.45s ease;
+      will-change: flex;
+    }
+
+    @media (min-width: 768px) {
+      .hero-accordion-card {
+        flex: 1 1 0%;
+      }
+      .hero-accordion-card.is-expanded {
+        flex: 2.55 1 0%;
+        box-shadow: 0 22px 44px rgba(24, 24, 27, 0.14);
+      }
+    }
+
+    .hero-accordion-card img {
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hero-accordion-card:hover img,
+    .hero-accordion-card.is-expanded img {
+      transform: scale(1.04);
+    }
+
+    /* Expanded Horizontal Label & Topic Counter */
+    .card-expanded-meta {
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition:
+        opacity 0.32s ease,
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hero-accordion-card.is-expanded .card-expanded-meta {
+      opacity: 1;
+      transform: translateY(0);
+      transition-delay: 0.16s;
+    }
+
+    /* Collapsed Vertical Rotated Label */
+    .card-collapsed-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      opacity: 1;
+      transition:
+        opacity 0.24s ease,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .hero-accordion-card.is-expanded .card-collapsed-label {
+      opacity: 0;
+      transform: rotate(180deg) translateY(-10px);
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       MOBILE HERO CAROUSEL SLIDE ANIMATIONS
+    ========================================================== */
+    .mobile-hero-slide {
+      transition:
+        transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease;
+    }
+
+    .mobile-hero-slide.is-active img {
+      transform: scale(1.03);
+    }
+
+    .mobile-hero-slide img {
+      transition: transform 4.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .autoplay-dot-fill {
+      transform-origin: left center;
+      animation: progressSweep 4200ms linear forwards;
+    }
+
+    /* =========================================================
+       CATEGORY FILTER & COURSE CARDS
+    ========================================================== */
+    .category-indicator {
+      position: absolute;
+      bottom: 0;
+      height: 2px;
+      background-color: #18181B;
+      transition:
+        left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .course-card {
+      transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease,
+        box-shadow 0.35s ease;
+    }
+
+    .course-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .course-card .course-arrow-badge {
+      opacity: 0;
+      transform: translate(-6px, 6px) scale(0.9);
+      transition:
+        opacity 0.28s ease,
+        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .course-card:hover .course-arrow-badge,
+    .course-card.is-featured-hover .course-arrow-badge {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+
+    .course-card:hover .course-title-text {
+      color: #92C47D;
+    }
+
+    /* =========================================================
+       SCROLL REVEAL ANIMATIONS
+    ========================================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-0 sm:py-4 md:py-6 px-0 sm:px-4 md:px-6">
+
+  <!-- Optional Minimal Floating Top Pill Badge ("Check on webflow") -->
+  <div id="webflow-top-pill" class="flex justify-center mb-3 sm:mb-4 pt-3 sm:pt-0">
+    <div class="inline-flex items-center gap-2 bg-white px-4 py-1.5 rounded-full shadow-pill border border-black/5 text-xs font-medium text-charcoal transition-transform duration-300 hover:scale-[1.02]">
+      <span>Check on</span>
+      <a href="#top" class="inline-flex items-center gap-1 font-bold text-[#4353FF] hover:opacity-80 transition-opacity">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 16" aria-hidden="true">
+          <path d="M24 0L16.36 15.2H9.2L12.4 9.02H12.26C9.63 12.43 5.71 14.68 0 15.2V9.11C0 9.11 3.59 8.9 5.7 6.68H0V0H6.68V5.51H6.82L9.55 0H14.6V5.48H14.74L17.56 0H24Z"/>
+        </svg>
+        <span>webflow</span>
+      </a>
+      <button
+        type="button"
+        onclick="document.getElementById('webflow-top-pill').style.display='none'"
+        aria-label="Dismiss badge"
+        class="ml-1 text-slateMuted hover:text-charcoal transition-colors text-xs leading-none"
+      >
+        ×
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN CREAM ROUNDED CANVAS CONTAINER (#FAF6F2)
+  ========================================================== -->
+  <div id="top" class="skillex-surface max-w-[1360px] mx-auto sm:rounded-[32px] shadow-[0_24px_70px_rgba(24,24,27,0.06)] border border-white/80 overflow-x-clip">
+
+    <!-- =======================================================
+         1. STICKY TOP NAVIGATION BAR
+    ======================================================== -->
+    <header class="sticky top-0 z-40 bg-cream/90 backdrop-blur-md transition-shadow">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10 h-20 sm:h-24 flex items-center justify-between gap-4">
+        <!-- Left: Bold Wordmark Skillex. -->
+        <a href="#find-passion" class="text-[26px] sm:text-[30px] font-extrabold tracking-[-0.04em] text-charcoal select-none shrink-0 transition-transform duration-200 hover:scale-[1.02]">
+          Skillex<span class="text-charcoal">.</span>
+        </a>
+
+        <!-- Center Navigation Links with Dynamic Sliding Bottom Indicator -->
+        <nav id="main-nav" aria-label="Primary Navigation" class="hidden md:flex items-center gap-8 lg:gap-11 relative py-1">
+          <a href="#find-passion" data-nav-target="find-passion" class="nav-link text-[15px] font-medium text-charcoal transition-colors">
+            Find passion
+          </a>
+          <a href="#categories" data-nav-target="categories" class="nav-link text-[15px] font-medium text-charcoal/80 hover:text-charcoal transition-colors">
+            Categories
+          </a>
+          <a href="#skills" data-nav-target="skills" class="nav-link text-[15px] font-medium text-charcoal/80 hover:text-charcoal transition-colors">
+            Skills
+          </a>
+          <a href="#customer" data-nav-target="customer" class="nav-link text-[15px] font-medium text-charcoal/80 hover:text-charcoal transition-colors">
+            Customer
+          </a>
+          <span id="nav-active-bar" class="nav-indicator"></span>
+        </nav>
+
+        <!-- Right Actions: Login + Free Trial Pill Button -->
+        <div class="flex items-center gap-4 sm:gap-7 shrink-0">
+          <button
+            type="button"
+            onclick="openModal('login-modal')"
+            class="text-[15px] font-medium text-charcoal hover:text-slateBody transition-colors"
+          >
+            Login
+          </button>
+
+          <button
+            type="button"
+            onclick="openModal('trial-modal')"
+            class="bg-charcoal hover:bg-[#27272A] text-white text-[13px] sm:text-[15px] font-medium px-4 sm:px-7 py-2.5 sm:py-3 rounded-full transition-all duration-200 hover:shadow-md active:scale-[0.97]"
+          >
+            Free Trial
+          </button>
+
+          <!-- Mobile Hamburger -->
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            aria-label="Open menu"
+            class="md:hidden p-2 rounded-xl text-charcoal hover:bg-black/5 transition-colors"
+          >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobile-nav-drawer" class="hidden md:hidden px-6 pb-5 pt-2 border-t border-black/5 bg-cream">
+        <div class="flex flex-col space-y-3 text-sm font-medium text-charcoal">
+          <a href="#find-passion" class="mobile-link py-1.5">Find passion</a>
+          <a href="#categories" class="mobile-link py-1.5">Categories</a>
+          <a href="#skills" class="mobile-link py-1.5">Skills</a>
+          <a href="#customer" class="mobile-link py-1.5">Customer</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- =======================================================
+         2. HERO SECTION ("Watch. Learn. Grow." + Search + Accordion / Mobile Carousel)
+    ======================================================== -->
+    <section id="find-passion" data-section="find-passion" class="pt-5 sm:pt-10 lg:pt-12 pb-16 sm:pb-24">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+
+          <!-- Left Column: Monumental Headline + Floating Overlapping Search Bar -->
+          <div class="lg:col-span-4 relative z-20 flex flex-col justify-center">
+            <h1
+              class="font-bold text-charcoal tracking-[-0.035em] leading-[1.03] select-none"
+              style="font-size: clamp(3.35rem, 6.2vw, 5.15rem);"
+            >
+              <span class="block hero-stagger-1">Watch.</span>
+              <span class="block hero-stagger-2">Learn.</span>
+              <span class="block hero-stagger-3">Grow.</span>
+            </h1>
+
+            <!-- Floating Overlapping Passion Finder Search Bar -->
+            <div class="hero-search-entrance relative mt-7 sm:mt-12 lg:w-[445px] xl:w-[475px]">
+              <form
+                id="hero-search-form"
+                class="flex items-stretch bg-white shadow-search border border-black/[0.03] transition-shadow focus-within:shadow-[0_28px_60px_rgba(24,24,27,0.12)]"
+              >
+                <label for="passion-input" class="sr-only">Find your passion</label>
+                <input
+                  id="passion-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Find your passion"
+                  class="flex-1 min-w-0 bg-transparent pl-5 sm:pl-8 pr-4 py-5 sm:py-7 text-[15px] sm:text-base font-normal text-charcoal placeholder:text-charcoal/75 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  class="go-btn w-[84px] sm:w-[98px] shrink-0 flex items-center justify-center text-[18px] sm:text-[20px] font-bold tracking-[-0.01em] text-charcoal cursor-pointer"
+                >
+                  Go
+                </button>
+              </form>
+
+              <!-- Instant Live Search Dropdown Suggestions -->
+              <div
+                id="search-suggestions"
+                class="hidden absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-black/5 overflow-hidden z-30"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Right Column:
+               - MOBILE (< 768px): Dedicated Animated Hero Carousel with auto-play, dots, arrows & touch swipe
+               - TABLET / DESKTOP (>= 768px): Interactive 3-Card Expanding Accordion Gallery -->
+          <div class="lg:col-span-8 relative z-10">
+
+            <!-- DEDICATED ANIMATED MOBILE HERO CAROUSEL (< md) -->
+            <div
+              id="mobile-hero-carousel"
+              class="md:hidden relative select-none"
+              aria-roledescription="carousel"
+              aria-label="Featured courses carousel"
+            >
+              <div class="overflow-hidden rounded-[24px] shadow-[0_20px_44px_rgba(24,24,27,0.1)]">
+                <div
+                  id="mobile-hero-track"
+                  class="flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                >
+                  <!-- Slide 1: Writing Course -->
+                  <article class="mobile-hero-slide is-active shrink-0 w-full relative h-[380px] bg-[#8F7B6E] overflow-hidden">
+                    <img
+                      src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1000&q=88"
+                      alt="Smiling woman instructor in grey knit sweater"
+                      onerror="this.onerror=null;this.src='https://placehold.co/600x800/8F7B6E/ffffff?text=Writing+Course';"
+                      class="w-full h-full object-cover object-top"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-4 text-white">
+                      <div class="text-[25px] font-medium leading-[1.15] tracking-[-0.02em]">
+                        <span class="block">Writing</span>
+                        <span class="block">Course</span>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="block text-[34px] font-bold leading-none tracking-[-0.03em]">100</span>
+                        <span class="block text-[10px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Slide 2: Writing Masterclass -->
+                  <article class="mobile-hero-slide shrink-0 w-full relative h-[380px] bg-[#5C493E] overflow-hidden">
+                    <img
+                      src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=1000&q=88"
+                      alt="Smiling instructor with glasses and dark shirt"
+                      onerror="this.onerror=null;this.src='https://placehold.co/600x800/5C493E/ffffff?text=Writing';"
+                      class="w-full h-full object-cover object-top"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-4 text-white">
+                      <div class="text-[25px] font-medium leading-[1.15] tracking-[-0.02em]">
+                        <span class="block">Writing</span>
+                        <span class="block">Workshop</span>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="block text-[34px] font-bold leading-none tracking-[-0.03em]">100</span>
+                        <span class="block text-[10px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Slide 3: Business Course -->
+                  <article class="mobile-hero-slide shrink-0 w-full relative h-[380px] bg-[#4A4E5D] overflow-hidden">
+                    <img
+                      src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=1000&q=88"
+                      alt="Smiling business instructor in navy blazer"
+                      onerror="this.onerror=null;this.src='https://placehold.co/600x800/4A4E5D/ffffff?text=Business';"
+                      class="w-full h-full object-cover object-top"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-4 text-white">
+                      <div class="text-[25px] font-medium leading-[1.15] tracking-[-0.02em]">
+                        <span class="block">Business</span>
+                        <span class="block">Course</span>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="block text-[34px] font-bold leading-none tracking-[-0.03em]">100</span>
+                        <span class="block text-[10px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Mobile Hero Controls: Animated Progress Dots + Prev/Next Buttons -->
+              <div class="mt-4 flex items-center justify-between gap-4 px-1">
+                <div id="mobile-hero-dots" class="flex items-center gap-2 flex-1">
+                  <button type="button" data-hero-dot="0" aria-label="Slide 1" class="mobile-hero-dot relative h-2 rounded-full bg-charcoal/20 overflow-hidden transition-all w-8">
+                    <span class="autoplay-dot-fill block h-full w-full bg-charcoal rounded-full"></span>
+                  </button>
+                  <button type="button" data-hero-dot="1" aria-label="Slide 2" class="mobile-hero-dot relative h-2 rounded-full bg-charcoal/20 overflow-hidden transition-all w-2.5">
+                  </button>
+                  <button type="button" data-hero-dot="2" aria-label="Slide 3" class="mobile-hero-dot relative h-2 rounded-full bg-charcoal/20 overflow-hidden transition-all w-2.5">
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    id="mobile-hero-prev"
+                    type="button"
+                    aria-label="Previous hero card"
+                    class="w-9 h-9 rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-charcoal active:scale-95 transition-transform"
+                  >
+                    ←
+                  </button>
+                  <button
+                    id="mobile-hero-next"
+                    type="button"
+                    aria-label="Next hero card"
+                    class="w-9 h-9 rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-charcoal active:scale-95 transition-transform"
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- DESKTOP 3-CARD EXPANDING ACCORDION GALLERY (>= md) -->
+            <div
+              id="hero-accordion-gallery"
+              class="hidden md:flex gap-5 h-[480px] lg:h-[515px]"
+            >
+              <!-- CARD 1 (Default Expanded): Writing Course / 100 TOPICS -->
+              <article
+                data-accordion-index="0"
+                tabindex="0"
+                role="button"
+                aria-label="Writing Course — 100 Topics"
+                class="hero-accordion-card is-expanded bg-[#8F7B6E]"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1000&q=88"
+                  alt="Smiling woman instructor in grey knit sweater"
+                  onerror="this.onerror=null;this.src='https://placehold.co/600x800/8F7B6E/ffffff?text=Writing+Course';"
+                  class="w-full h-full object-cover object-top"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+
+                <span class="card-collapsed-label absolute bottom-9 left-1/2 -translate-x-1/2 text-[22px] font-medium tracking-[-0.01em] text-white">
+                  Writing
+                </span>
+
+                <div class="card-expanded-meta absolute inset-x-0 bottom-0 p-7 lg:p-8 flex items-end justify-between gap-4 text-white">
+                  <div class="text-[26px] lg:text-[28px] font-medium leading-[1.16] tracking-[-0.02em]">
+                    <span class="block">Writing</span>
+                    <span class="block">Course</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="block text-[34px] lg:text-[38px] font-bold leading-none tracking-[-0.03em]">100</span>
+                    <span class="block text-[10px] lg:text-[11px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- CARD 2: Writing (Man with glasses) -->
+              <article
+                data-accordion-index="1"
+                tabindex="0"
+                role="button"
+                aria-label="Writing Masterclass — 100 Topics"
+                class="hero-accordion-card bg-[#5C493E]"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=1000&q=88"
+                  alt="Smiling instructor with glasses and dark shirt"
+                  onerror="this.onerror=null;this.src='https://placehold.co/600x800/5C493E/ffffff?text=Writing';"
+                  class="w-full h-full object-cover object-top"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+
+                <span class="card-collapsed-label absolute bottom-9 left-1/2 -translate-x-1/2 text-[22px] font-medium tracking-[-0.01em] text-white">
+                  Writing
+                </span>
+
+                <div class="card-expanded-meta absolute inset-x-0 bottom-0 p-7 lg:p-8 flex items-end justify-between gap-4 text-white">
+                  <div class="text-[26px] lg:text-[28px] font-medium leading-[1.16] tracking-[-0.02em]">
+                    <span class="block">Writing</span>
+                    <span class="block">Course</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="block text-[34px] lg:text-[38px] font-bold leading-none tracking-[-0.03em]">100</span>
+                    <span class="block text-[10px] lg:text-[11px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- CARD 3: Business (Blonde woman in navy blazer) -->
+              <article
+                data-accordion-index="2"
+                tabindex="0"
+                role="button"
+                aria-label="Business Course — 100 Topics"
+                class="hero-accordion-card bg-[#4A4E5D]"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=1000&q=88"
+                  alt="Smiling business instructor in navy blazer"
+                  onerror="this.onerror=null;this.src='https://placehold.co/600x800/4A4E5D/ffffff?text=Business';"
+                  class="w-full h-full object-cover object-top"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+
+                <span class="card-collapsed-label absolute bottom-9 left-1/2 -translate-x-1/2 text-[22px] font-medium tracking-[-0.01em] text-white">
+                  Business
+                </span>
+
+                <div class="card-expanded-meta absolute inset-x-0 bottom-0 p-7 lg:p-8 flex items-end justify-between gap-4 text-white">
+                  <div class="text-[26px] lg:text-[28px] font-medium leading-[1.16] tracking-[-0.02em]">
+                    <span class="block">Business</span>
+                    <span class="block">Course</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="block text-[34px] lg:text-[38px] font-bold leading-none tracking-[-0.03em]">100</span>
+                    <span class="block text-[10px] lg:text-[11px] font-semibold tracking-[0.14em] uppercase mt-1.5 text-white/90">TOPICS</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         3. SECTION 2: UNLIMITED ACCESS TO 100+ INSTRUCTORS
+    ======================================================== -->
+    <section id="categories" data-section="categories" class="py-16 sm:py-24">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10">
+
+        <!-- Centered Headline -->
+        <div class="text-center reveal">
+          <h2 class="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] text-charcoal leading-[1.15]">
+            Unlimited access to 100+ instructors.
+          </h2>
+
+          <!-- Interactive Horizontal Category Tabs with Sliding Dark Underline -->
+          <div class="mt-8 sm:mt-10 flex justify-center overflow-x-auto no-scrollbar">
+            <div id="category-tabs" class="relative inline-flex items-center gap-6 sm:gap-9 pb-3 border-b border-black/5">
+              <button type="button" data-category="all" class="cat-tab text-[15px] font-semibold text-charcoal whitespace-nowrap transition-colors">
+                All categories
+              </button>
+              <button type="button" data-category="Entertainment" class="cat-tab text-[15px] font-medium text-charcoal/75 hover:text-charcoal whitespace-nowrap transition-colors">
+                Entertainment
+              </button>
+              <button type="button" data-category="Lifestyle" class="cat-tab text-[15px] font-medium text-charcoal/75 hover:text-charcoal whitespace-nowrap transition-colors">
+                Lifestyle
+              </button>
+              <button type="button" data-category="Writing" class="cat-tab text-[15px] font-medium text-charcoal/75 hover:text-charcoal whitespace-nowrap transition-colors">
+                Writing
+              </button>
+              <button type="button" data-category="Business" class="cat-tab text-[15px] font-medium text-charcoal/75 hover:text-charcoal whitespace-nowrap transition-colors">
+                Business
+              </button>
+              <button type="button" data-category="Food" class="cat-tab text-[15px] font-medium text-charcoal/75 hover:text-charcoal whitespace-nowrap transition-colors">
+                Food
+              </button>
+              <span id="category-active-bar" class="category-indicator"></span>
+            </div>
+          </div>
+
+          <!-- Mobile View Mode Toggle (Grid vs. Animated Carousel on < sm) -->
+          <div class="mt-5 flex sm:hidden items-center justify-center gap-2">
+            <button
+              id="mobile-cat-grid-btn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-charcoal text-white transition-all"
+            >
+              Grid View
+            </button>
+            <button
+              id="mobile-cat-carousel-btn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-charcoal border border-black/10 transition-all"
+            >
+              Animated Carousel
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Column Editorial Course Grid -->
+        <div id="courses-grid" class="mt-10 sm:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+          <!-- Populated & filtered cleanly via JavaScript -->
+        </div>
+
+        <!-- Animated Mobile Category Carousel (shown on mobile when Carousel mode is active) -->
+        <div id="mobile-courses-carousel" class="hidden sm:hidden mt-8 relative">
+          <div class="overflow-hidden rounded-[22px]">
+            <div
+              id="mobile-courses-track"
+              class="flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            ></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <div id="mobile-courses-dots" class="flex items-center gap-2"></div>
+            <div class="flex items-center gap-2">
+              <button id="mobile-cat-prev" type="button" aria-label="Previous course" class="w-9 h-9 rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-charcoal">←</button>
+              <button id="mobile-cat-next" type="button" aria-label="Next course" class="w-9 h-9 rounded-full bg-white shadow-sm border border-black/5 flex items-center justify-center text-charcoal">→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         4. SECTION 3: GET THE SKILLS YOU NEED FOR A JOB THAT IS IN DEMAND
+    ======================================================== -->
+    <section id="skills" data-section="skills" class="py-16 sm:py-24">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10">
+
+        <!-- Top Two-Column Header Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start reveal">
+          <div class="lg:col-span-6">
+            <h2 class="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] text-charcoal leading-[1.14] max-w-md">
+              Get the skills you need for a job that is in demand.
+            </h2>
+          </div>
+          <div class="lg:col-span-6 lg:pt-2">
+            <p class="text-[15px] sm:text-[16px] leading-[1.65] text-slateBody max-w-[440px]">
+              The modern labor market dictates its own terms. Today, to be a competitive specialist requires more than professional skills.
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Asymmetric Two-Column Showcase -->
+        <div class="mt-14 sm:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+
+          <!-- Left Vertical Feature Timeline (Leadership, Responsibility, Flexibility) -->
+          <div class="lg:col-span-4 reveal">
+            <div class="relative space-y-10 sm:space-y-12">
+              <!-- Vertical Dashed Line Connector + Animated Active Progress Line -->
+              <div aria-hidden="true" class="absolute left-[23px] top-6 bottom-6 border-l border-dashed border-zinc-300"></div>
+              <div
+                id="skill-progress-line"
+                aria-hidden="true"
+                class="absolute left-[23px] top-6 w-[2px] bg-sage transition-all duration-500 ease-out"
+                style="height: 12%;"
+              ></div>
+
+              <!-- Milestone 1: Leadership -->
+              <button
+                type="button"
+                data-skill-idx="0"
+                class="skill-milestone group relative flex items-start gap-5 text-left w-full"
+              >
+                <span class="skill-icon-circle relative z-10 w-12 h-12 rounded-full bg-white shadow-badge flex items-center justify-center shrink-0 ring-2 ring-sage scale-105 transition-all duration-300">
+                  <svg class="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <circle cx="12" cy="9" r="5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 13.5L8 21l4-2.2L16 21l-1.5-7.5" />
+                  </svg>
+                </span>
+                <div class="pt-0.5">
+                  <h3 class="text-[18px] font-bold text-charcoal tracking-[-0.01em] group-hover:text-sage transition-colors">
+                    Leadership
+                  </h3>
+                  <p class="mt-1.5 text-[14px] leading-[1.55] text-slateBody max-w-[230px]">
+                    Fully committed to the success company
+                  </p>
+                </div>
+              </button>
+
+              <!-- Milestone 2: Responsibility -->
+              <button
+                type="button"
+                data-skill-idx="1"
+                class="skill-milestone group relative flex items-start gap-5 text-left w-full"
+              >
+                <span class="skill-icon-circle relative z-10 w-12 h-12 rounded-full bg-white shadow-badge flex items-center justify-center shrink-0 transition-all duration-300">
+                  <svg class="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l1.8 1.8 3.5-3.6" />
+                  </svg>
+                </span>
+                <div class="pt-0.5">
+                  <h3 class="text-[18px] font-bold text-charcoal tracking-[-0.01em] group-hover:text-sage transition-colors">
+                    Responsibility
+                  </h3>
+                  <p class="mt-1.5 text-[14px] leading-[1.55] text-slateBody max-w-[230px]">
+                    Employees will always be my top priority
+                  </p>
+                </div>
+              </button>
+
+              <!-- Milestone 3: Flexibility -->
+              <button
+                type="button"
+                data-skill-idx="2"
+                class="skill-milestone group relative flex items-start gap-5 text-left w-full"
+              >
+                <span class="skill-icon-circle relative z-10 w-12 h-12 rounded-full bg-white shadow-badge flex items-center justify-center shrink-0 transition-all duration-300">
+                  <svg class="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" d="M4 8h16M4 16h16" />
+                    <circle cx="9" cy="8" r="2.3" fill="#ffffff" />
+                    <circle cx="15" cy="16" r="2.3" fill="#ffffff" />
+                  </svg>
+                </span>
+                <div class="pt-0.5">
+                  <h3 class="text-[18px] font-bold text-charcoal tracking-[-0.01em] group-hover:text-sage transition-colors">
+                    Flexibility
+                  </h3>
+                  <p class="mt-1.5 text-[14px] leading-[1.55] text-slateBody max-w-[230px]">
+                    The ability to switch is an important skill
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Visual Showcase + Overlapping Floating Green Metric Badge -->
+          <div class="lg:col-span-8 relative reveal">
+            <!-- Floating Sage-Green Stat Card overlapping the top edge -->
+            <div class="floating-metric-card relative sm:absolute sm:-top-11 sm:left-10 md:left-14 z-20 mb-4 sm:mb-0 inline-flex items-center bg-sage px-6 sm:px-9 py-5 sm:py-6 shadow-badge">
+              <div class="flex items-center gap-3.5 pr-6 sm:pr-8">
+                <span class="text-[32px] sm:text-[40px] font-bold leading-none tracking-[-0.03em] text-charcoal">10</span>
+                <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] leading-[1.35] text-charcoal">
+                  <span class="block">YEARS</span>
+                  <span class="block">EXPERIENCES</span>
+                </div>
+              </div>
+
+              <div aria-hidden="true" class="w-[1px] h-9 bg-charcoal/25"></div>
+
+              <div class="flex items-center gap-3.5 pl-6 sm:pl-8">
+                <span class="text-[32px] sm:text-[40px] font-bold leading-none tracking-[-0.03em] text-charcoal">250</span>
+                <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] leading-[1.35] text-charcoal">
+                  <span class="block">TYPES OF</span>
+                  <span class="block">COURSES</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Large Rounded Video / Studio Showcase Card -->
+            <div class="relative rounded-[24px] overflow-hidden bg-[#D5D1CC] aspect-[4/3] sm:aspect-[16/9.5] shadow-[0_20px_50px_rgba(24,24,27,0.06)]">
+              <img
+                id="skills-showcase-img"
+                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=88"
+                alt="Instructor smiling at laptop in bright modern creative studio"
+                onerror="this.onerror=null;this.src='https://placehold.co/1200x720/D5D1CC/18181B?text=Skillex+Studio';"
+                class="w-full h-full object-cover transition-all duration-500"
+              />
+
+              <!-- Ambient Playback Status Pill -->
+              <div
+                id="studio-live-badge"
+                class="hidden absolute bottom-5 left-5 bg-white/95 backdrop-blur-sm px-4 py-2 rounded-full shadow-md items-center gap-2 text-xs font-semibold text-charcoal"
+              >
+                <span class="w-2 h-2 rounded-full bg-sage animate-ping"></span>
+                <span id="studio-caption">Leadership Workshop — Live Studio Session</span>
+              </div>
+
+              <!-- Bottom-Right Circular White Pause/Play Toggle Button -->
+              <button
+                id="studio-toggle-btn"
+                type="button"
+                aria-label="Toggle studio session playback"
+                class="absolute bottom-5 right-5 w-10 h-10 rounded-full bg-white hover:bg-sage text-charcoal shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95"
+              >
+                <svg id="studio-icon-pause" class="w-3.5 h-3.5 fill-current" viewBox="0 0 16 16">
+                  <rect x="3" y="2.5" width="3.5" height="11" rx="1" />
+                  <rect x="9.5" y="2.5" width="3.5" height="11" rx="1" />
+                </svg>
+                <svg id="studio-icon-play" class="hidden w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 16 16">
+                  <path d="M4 2.5L13.5 8L4 13.5V2.5Z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         5. SECTION 4: WHAT OUR CUSTOMER SAY (TESTIMONIAL CAROUSEL)
+    ======================================================== -->
+    <section id="customer" data-section="customer" class="py-16 sm:py-24 overflow-hidden">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10">
+        <h2 class="text-center text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] text-charcoal leading-[1.15] reveal">
+          What our customer say.
+        </h2>
+      </div>
+
+      <!-- Horizontal Sliding Track (with swipe support + smooth animated sliding) -->
+      <div id="testimonial-viewport" class="mt-12 sm:mt-14 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-10 overflow-hidden reveal">
+        <div
+          id="testimonial-track"
+          class="flex gap-6 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        >
+          <!-- Cards populated cleanly via JavaScript -->
+        </div>
+      </div>
+
+      <!-- Centered Left / Right Navigation Arrows -->
+      <div class="mt-10 sm:mt-12 flex items-center justify-center gap-5">
+        <button
+          id="testimonial-prev"
+          type="button"
+          aria-label="Previous testimonial"
+          class="w-11 h-11 rounded-full flex items-center justify-center text-charcoal hover:bg-white hover:shadow-md active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l6-6m-6 6l6 6" />
+          </svg>
+        </button>
+
+        <button
+          id="testimonial-next"
+          type="button"
+          aria-label="Next testimonial"
+          class="w-11 h-11 rounded-full flex items-center justify-center text-charcoal hover:bg-white hover:shadow-md active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-6-6m6 6l-6 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         6. SECTION 5: FOOTER & NEWSLETTER SUBSCRIPTION
+    ======================================================== -->
+    <footer class="pt-10 sm:pt-14 pb-10 sm:pb-12">
+      <div class="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-10">
+
+        <!-- Upper 3-Column Footer Row -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14 border-b border-black/[0.08] items-start">
+          <div class="md:col-span-3">
+            <a href="#find-passion" class="text-[28px] font-extrabold tracking-[-0.04em] text-charcoal">
+              Skillex.
+            </a>
+          </div>
+
+          <div class="md:col-span-4 grid grid-cols-2 gap-y-4 gap-x-8 text-[15px] font-medium text-charcoal/85">
+            <a href="#find-passion" class="hover:text-charcoal transition-colors">Find passion</a>
+            <a href="#categories" class="hover:text-charcoal transition-colors">Categories</a>
+            <a href="#skills" class="hover:text-charcoal transition-colors">Skills</a>
+            <a href="#customer" class="hover:text-charcoal transition-colors">Customer</a>
+          </div>
+
+          <div class="md:col-span-5 md:flex md:flex-col md:items-end">
+            <div class="w-full max-w-[390px]">
+              <h3 class="text-[18px] font-bold tracking-[-0.02em] text-charcoal mb-4">
+                Join our community
+              </h3>
+              <form id="newsletter-form" class="flex items-stretch bg-white shadow-[0_14px_34px_rgba(24,24,27,0.05)] border border-black/[0.04]">
+                <label for="newsletter-email" class="sr-only">Enter your email</label>
+                <input
+                  id="newsletter-email"
+                  type="email"
+                  required
+                  placeholder="Enter your email"
+                  class="flex-1 min-w-0 bg-transparent px-5 py-4 text-[14px] text-charcoal placeholder:text-slateMuted focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  class="go-btn w-[72px] shrink-0 flex items-center justify-center text-[15px] font-bold text-charcoal cursor-pointer"
+                >
+                  Go
+                </button>
+              </form>
+              <p id="newsletter-feedback" class="hidden mt-2.5 text-xs font-medium text-charcoal bg-sage/25 px-3 py-2 rounded-lg"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Copyright & Minimal Social Icons Row -->
+        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-[13px] text-slateMuted">
+            <span class="w-6 h-6 rounded-full border border-charcoal/20 flex items-center justify-center text-[10px] font-bold text-charcoal">
+              M
+            </span>
+            <span>© 2021 Molo Lab. All rights reserved</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <a href="#top" aria-label="Facebook" class="w-9 h-9 rounded-full border border-black/10 hover:border-charcoal hover:bg-charcoal hover:text-white text-charcoal flex items-center justify-center transition-all text-xs font-bold">
+              f
+            </a>
+            <a href="#top" aria-label="Behance" class="w-9 h-9 rounded-full border border-black/10 hover:border-charcoal hover:bg-charcoal hover:text-white text-charcoal flex items-center justify-center transition-all text-[11px] font-bold">
+              Bē
+            </a>
+            <a href="#top" aria-label="LinkedIn" class="w-9 h-9 rounded-full border border-black/10 hover:border-charcoal hover:bg-charcoal hover:text-white text-charcoal flex items-center justify-center transition-all text-[11px] font-bold">
+              in
+            </a>
+            <a href="#top" aria-label="Instagram" class="w-9 h-9 rounded-full border border-black/10 hover:border-charcoal hover:bg-charcoal hover:text-white text-charcoal flex items-center justify-center transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+            <a href="#top" aria-label="Dribbble" class="w-9 h-9 rounded-full border border-black/10 hover:border-charcoal hover:bg-charcoal hover:text-white text-charcoal flex items-center justify-center transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.5 3.8c3.2 4.1 5.5 8.8 6.8 16.4M3.3 10.6c5.8.2 11.4-.9 16.7-3.4M5.4 18.2c3.8-3.8 8.7-5.6 15.2-4.6" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODALS: LOGIN, FREE TRIAL & COURSE SYLLABUS
+  ========================================================== -->
+  <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-md rounded-3xl p-7 shadow-2xl border border-black/5">
+      <div class="flex items-center justify-between mb-5">
+        <span class="text-2xl font-extrabold tracking-[-0.04em] text-charcoal">Skillex.</span>
+        <button type="button" onclick="closeModal('login-modal')" class="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-charcoal text-lg">×</button>
+      </div>
+      <h3 class="text-xl font-bold text-charcoal">Welcome back</h3>
+      <p class="text-sm text-slateMuted mt-1">Sign in to continue watching your enrolled courses.</p>
+      <form id="login-form" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Email address</label>
+          <input type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-charcoal" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Password</label>
+          <input type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-charcoal" />
+        </div>
+        <div id="login-feedback" class="hidden text-xs font-medium text-charcoal bg-sage/25 px-3.5 py-2.5 rounded-xl"></div>
+        <button type="submit" class="w-full py-3.5 rounded-full bg-charcoal hover:bg-zinc-800 text-white text-sm font-semibold transition-colors">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="trial-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="bg-cream w-full max-w-md rounded-3xl p-7 shadow-2xl border border-white">
+      <div class="flex items-center justify-between mb-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage text-xs font-bold text-charcoal">
+          14 DAYS FREE ACCESS
+        </span>
+        <button type="button" onclick="closeModal('trial-modal')" class="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-charcoal text-lg">×</button>
+      </div>
+      <h3 class="text-2xl font-bold tracking-[-0.02em] text-charcoal">Start learning with 100+ instructors.</h3>
+      <p class="text-sm text-slateBody mt-1.5">Unlimited workshops in Writing, Business, Data Analytics, Design & Lifestyle.</p>
+      <form id="trial-form" class="mt-5 space-y-3.5">
+        <input type="text" required placeholder="Full name" class="w-full px-4 py-3 rounded-xl bg-white border border-black/5 text-sm focus:outline-none focus:border-charcoal" />
+        <input type="email" required placeholder="Work or personal email" class="w-full px-4 py-3 rounded-xl bg-white border border-black/5 text-sm focus:outline-none focus:border-charcoal" />
+        <div id="trial-feedback" class="hidden text-xs font-medium text-charcoal bg-sage/30 px-3.5 py-2.5 rounded-xl"></div>
+        <button type="submit" class="go-btn w-full py-3.5 rounded-full text-sm font-bold text-charcoal shadow-md">
+          Start Free Trial
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="course-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-black/5">
+      <div id="course-modal-banner" class="h-44 p-6 flex items-start justify-between">
+        <span id="course-modal-badge" class="px-3 py-1 rounded-full bg-white/90 text-xs font-bold text-charcoal"></span>
+        <button type="button" onclick="closeModal('course-modal')" class="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center text-charcoal text-lg">×</button>
+      </div>
+      <div class="p-7">
+        <div class="flex items-baseline justify-between gap-4">
+          <h3 id="course-modal-title" class="text-2xl font-bold text-charcoal"></h3>
+          <span id="course-modal-duration" class="text-sm font-semibold text-slateMuted"></span>
+        </div>
+        <p id="course-modal-desc" class="mt-3 text-sm leading-relaxed text-slateBody"></p>
+        <div class="mt-5 pt-4 border-t border-zinc-100 flex items-center justify-between">
+          <div>
+            <span class="block text-xs text-slateMuted">Lead Instructor</span>
+            <span id="course-modal-instructor" class="text-sm font-bold text-charcoal"></span>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('course-modal'); openModal('trial-modal');"
+            class="bg-charcoal hover:bg-zinc-800 text-white text-xs font-semibold px-5 py-3 rounded-full transition-colors"
+          >
+            Enroll with Free Trial
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: CAROUSELS, ACCORDION, FILTERING & MODALS
+  ========================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------------------------------------------------------
+      // 1. COURSE CATALOG DATA
+      // ---------------------------------------------------------
+      const COURSES = [
+        {
+          id: 'sales-marketing',
+          title: 'Sales Marketing',
+          duration: '4 month',
+          category: 'Business',
+          featured: true,
+          bg: '#EFE0D8',
+          instructor: 'Claire Vance · VP Growth',
+          description:
+            'Master modern funnel strategy, customer psychology, brand positioning, and conversion storytelling through hands-on weekly briefs.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#EFE0D8"/>
+              <rect x="44" y="143" width="172" height="5" rx="2.5" fill="#7C5E4E"/>
+              <circle cx="64" cy="145" r="14" fill="#F29F7D"/>
+              <circle cx="96" cy="145" r="11" fill="#E6C3A5"/>
+              <circle cx="128" cy="145" r="17" fill="#5A7A68"/>
+              <circle cx="164" cy="145" r="10" fill="#D97B59"/>
+              <circle cx="195" cy="145" r="15" fill="#F5C79B"/>
+            </svg>
+          `,
+        },
+        {
+          id: 'data-analytics',
+          title: 'Data analytics',
+          duration: '3 month',
+          category: 'Business',
+          featured: true,
+          defaultArrow: true,
+          bg: '#D8E5CF',
+          instructor: 'Chris Hemsworth · Principal Analyst',
+          description:
+            'Build structured analytical thinking with SQL, Python data pipelines, visual dashboards, and cohort experimentation.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#D8E5CF"/>
+              <polygon points="104,195 154,195 166,228 94,228" fill="#E8B931"/>
+              <polygon points="154,195 166,228 176,214 162,184" fill="#C99B1D"/>
+              <rect x="108" y="136" width="44" height="58" rx="4" transform="rotate(-11 130 165)" fill="#2F6FED"/>
+              <rect x="144" y="138" width="12" height="56" rx="2" transform="rotate(-11 150 165)" fill="#1E4EC2"/>
+              <polygon points="122,74 166,94 148,136 104,116" fill="#E5483B"/>
+              <polygon points="166,94 176,104 158,144 148,136" fill="#B93126"/>
+            </svg>
+          `,
+        },
+        {
+          id: 'copywriting-pro',
+          title: 'Copywriting Pro',
+          duration: '2 month',
+          category: 'Writing',
+          featured: true,
+          bg: '#E3E5E8',
+          instructor: 'Elena Rostova · Editorial Director',
+          description:
+            'Craft persuasive product narratives, landing page headlines, and high-retention editorial campaigns with live critique.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#E3E5E8"/>
+              <g transform="rotate(-24 130 145)">
+                <rect x="76" y="72" width="108" height="146" rx="6" fill="#CFD3D8"/>
+                <rect x="72" y="68" width="108" height="146" rx="6" fill="#F8F9FA" stroke="#D1D5DB" stroke-width="1.5"/>
+                <line x1="88" y1="68" x2="88" y2="214" stroke="#E5E7EB" stroke-width="1.5"/>
+                <rect x="192" y="88" width="6" height="106" rx="2" fill="#9CA3AF"/>
+                <polygon points="192,88 198,88 195,78" fill="#4B5563"/>
+              </g>
+            </svg>
+          `,
+        },
+        {
+          id: 'design-art',
+          title: 'Design art',
+          duration: '4 month',
+          category: 'Entertainment',
+          featured: true,
+          bg: '#E3DFF0',
+          instructor: 'Maya Lin · Creative Art Director',
+          description:
+            'Explore tactile 3D composition, color harmony, spatial typography, and art direction for digital products.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#E3DFF0"/>
+              <g transform="rotate(-34 130 145)">
+                <rect x="72" y="138" width="118" height="14" rx="7" fill="#F6A28B"/>
+                <circle cx="188" cy="145" r="14" fill="#FFFFFF"/>
+                <circle cx="96" cy="112" r="11" fill="#9B8AD4"/>
+              </g>
+            </svg>
+          `,
+        },
+        {
+          id: 'mindful-living',
+          title: 'Mindful Lifestyle',
+          duration: '2 month',
+          category: 'Lifestyle',
+          featured: false,
+          bg: '#EFE0D8',
+          instructor: 'Soren Lindqvist · Wellness Coach',
+          description:
+            'Design sustainable daily rituals, creative focus habits, and restorative work-life architecture.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#EFE0D8"/>
+              <circle cx="130" cy="135" r="46" fill="#92C47D" opacity="0.85"/>
+              <circle cx="130" cy="175" r="28" fill="#F39C52" opacity="0.9"/>
+            </svg>
+          `,
+        },
+        {
+          id: 'culinary-craft',
+          title: 'Culinary Craft',
+          duration: '3 month',
+          category: 'Food',
+          featured: false,
+          bg: '#D8E5CF',
+          instructor: 'Emma Watson · Executive Chef',
+          description:
+            'Master seasonal plating, flavor pairing, artisanal baking, and modern home gastronomy.',
+          artwork: `
+            <svg viewBox="0 0 260 290" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <rect width="260" height="290" fill="#D8E5CF"/>
+              <circle cx="130" cy="145" r="54" fill="#FFFFFF"/>
+              <circle cx="130" cy="145" r="34" fill="#F39C52"/>
+              <circle cx="142" cy="135" r="10" fill="#92C47D"/>
+            </svg>
+          `,
+        },
+      ];
+
+      // ---------------------------------------------------------
+      // 2. TESTIMONIALS DATA
+      // ---------------------------------------------------------
+      const TESTIMONIALS = [
+        {
+          quote:
+            'The explanations are clear, the teachers are responsible and friendly, and the homework is real practice',
+          name: 'Rob Zuber',
+          role: 'CEO',
+          avatar:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            'I learned a lot of new things, I immediately apply my knowledge in my work, found myself a new client',
+          name: 'Melanie Pickett',
+          role: 'IT Manager',
+          avatar:
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            'I really like the speakers of the course and the quality of the lectures. There is always feedback',
+          name: 'Reggie Wilson',
+          role: 'Engineer',
+          avatar:
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            'A new profession is a lot of vivid impressions. Today I was at the presentation of the regional business award',
+          name: 'Emma Watson',
+          role: 'Cook',
+          avatar:
+            'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            'The course shows all the stages of the work of an SMM marketer. And also excellent practice',
+          name: 'Emma Watson',
+          role: 'Cook',
+          avatar:
+            'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            "On the course 'Data Analyst in Python' everything is very interesting and informative, very detailed material",
+          name: 'Chris Hemsworth',
+          role: 'Analyst',
+          avatar:
+            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=85',
+        },
+        {
+          quote:
+            "For several months I studied one of the most popular programming languages on the course 'Java developer'",
+          name: 'Elizabeth Stone',
+          role: 'Developer',
+          avatar:
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=85',
+        },
+      ];
+
+      // ---------------------------------------------------------
+      // 3. DEDICATED ANIMATED MOBILE HERO CAROUSEL (Auto-play + Dots + Swipe)
+      // ---------------------------------------------------------
+      const mobileHeroCarousel = document.getElementById('mobile-hero-carousel');
+      const mobileHeroTrack = document.getElementById('mobile-hero-track');
+      const mobileHeroSlides = document.querySelectorAll('.mobile-hero-slide');
+      const mobileHeroDots = document.querySelectorAll('.mobile-hero-dot');
+      const mobileHeroPrev = document.getElementById('mobile-hero-prev');
+      const mobileHeroNext = document.getElementById('mobile-hero-next');
+
+      let heroSlideIdx = 0;
+      const heroSlideCount = mobileHeroSlides.length;
+      let heroAutoplayTimer = null;
+      let heroPaused = false;
+      let heroTouchStartX = 0;
+
+      function goToHeroSlide(index) {
+        heroSlideIdx = ((index % heroSlideCount) + heroSlideCount) % heroSlideCount;
+        if (mobileHeroTrack) {
+          mobileHeroTrack.style.transform = `translate3d(-${heroSlideIdx * 100}%, 0, 0)`;
+        }
+        mobileHeroSlides.forEach((slide, i) => {
+          slide.classList.toggle('is-active', i === heroSlideIdx);
+        });
+        mobileHeroDots.forEach((dot, i) => {
+          dot.innerHTML = '';
+          if (i === heroSlideIdx) {
+            dot.classList.remove('w-2.5');
+            dot.classList.add('w-8');
+            if (!heroPaused) {
+              const fill = document.createElement('span');
+              fill.className = 'autoplay-dot-fill block h-full w-full bg-charcoal rounded-full';
+              dot.appendChild(fill);
+            } else {
+              const solid = document.createElement('span');
+              solid.className = 'block h-full w-full bg-charcoal rounded-full';
+              dot.appendChild(solid);
+            }
+          } else {
+            dot.classList.remove('w-8');
+            dot.classList.add('w-2.5');
+          }
+        });
+      }
+
+      function startHeroAutoplay() {
+        stopHeroAutoplay();
+        if (heroPaused || window.innerWidth >= 768) return;
+        heroAutoplayTimer = setInterval(() => {
+          goToHeroSlide(heroSlideIdx + 1);
+        }, 4200);
+      }
+
+      function stopHeroAutoplay() {
+        if (heroAutoplayTimer) {
+          clearInterval(heroAutoplayTimer);
+          heroAutoplayTimer = null;
+        }
+      }
+
+      mobileHeroPrev?.addEventListener('click', () => {
+        goToHeroSlide(heroSlideIdx - 1);
+        startHeroAutoplay();
+      });
+
+      mobileHeroNext?.addEventListener('click', () => {
+        goToHeroSlide(heroSlideIdx + 1);
+        startHeroAutoplay();
+      });
+
+      mobileHeroDots.forEach((dot, i) => {
+        dot.addEventListener('click', () => {
+          goToHeroSlide(i);
+          startHeroAutoplay();
+        });
+      });
+
+      mobileHeroCarousel?.addEventListener('touchstart', (e) => {
+        heroPaused = true;
+        stopHeroAutoplay();
+        heroTouchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+
+      mobileHeroCarousel?.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - heroTouchStartX;
+        if (Math.abs(dx) > 40) {
+          goToHeroSlide(dx < 0 ? heroSlideIdx + 1 : heroSlideIdx - 1);
+        }
+        heroPaused = false;
+        startHeroAutoplay();
+      });
+
+      goToHeroSlide(0);
+      startHeroAutoplay();
+      window.addEventListener('resize', startHeroAutoplay);
+
+      // ---------------------------------------------------------
+      // 4. DESKTOP 3-CARD EXPANDING ACCORDION GALLERY
+      // ---------------------------------------------------------
+      const gallery = document.getElementById('hero-accordion-gallery');
+      const accordionCards = document.querySelectorAll('.hero-accordion-card');
+
+      function setExpandedCard(index) {
+        accordionCards.forEach((card, i) => {
+          card.classList.toggle('is-expanded', i === index);
+        });
+      }
+
+      accordionCards.forEach((card, index) => {
+        card.addEventListener('mouseenter', () => setExpandedCard(index));
+        card.addEventListener('focus', () => setExpandedCard(index));
+        card.addEventListener('click', () => setExpandedCard(index));
+      });
+
+      gallery?.addEventListener('mouseleave', () => setExpandedCard(0));
+
+      // ---------------------------------------------------------
+      // 5. HERO PASSION SEARCH BAR WITH LIVE SUGGESTIONS
+      // ---------------------------------------------------------
+      const passionInput = document.getElementById('passion-input');
+      const suggestionsBox = document.getElementById('search-suggestions');
+      const heroSearchForm = document.getElementById('hero-search-form');
+
+      function renderSearchSuggestions(query) {
+        const trimmed = query.trim().toLowerCase();
+        if (!trimmed) {
+          suggestionsBox.classList.add('hidden');
+          return;
+        }
+        const matches = COURSES.filter(
+          (c) =>
+            c.title.toLowerCase().includes(trimmed) ||
+            c.category.toLowerCase().includes(trimmed)
+        );
+        if (matches.length === 0) {
+          suggestionsBox.innerHTML = `<div class="px-5 py-3.5 text-xs text-slateMuted">No exact match — click <strong>Go</strong> to browse all 100+ courses.</div>`;
+        } else {
+          suggestionsBox.innerHTML = matches
+            .map(
+              (c) => `
+              <button
+                type="button"
+                data-pick-course="${c.id}"
+                class="w-full px-5 py-3 text-left flex items-center justify-between hover:bg-cream transition-colors border-b border-black/5 last:border-none"
+              >
+                <div>
+                  <span class="block text-sm font-bold text-charcoal">${c.title}</span>
+                  <span class="block text-[11px] text-slateMuted">${c.category} · ${c.duration}</span>
+                </div>
+                <span class="text-xs font-semibold text-charcoal">↗</span>
+              </button>
+            `
+            )
+            .join('');
+        }
+        suggestionsBox.classList.remove('hidden');
+
+        suggestionsBox.querySelectorAll('[data-pick-course]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const picked = COURSES.find((x) => x.id === btn.dataset.pickCourse);
+            suggestionsBox.classList.add('hidden');
+            if (picked) openCourseModal(picked);
+          });
+        });
+      }
+
+      passionInput?.addEventListener('input', (e) => renderSearchSuggestions(e.target.value));
+
+      document.addEventListener('click', (e) => {
+        if (suggestionsBox && !suggestionsBox.contains(e.target) && e.target !== passionInput) {
+          suggestionsBox.classList.add('hidden');
+        }
+      });
+
+      heroSearchForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = passionInput ? passionInput.value.trim().toLowerCase() : '';
+        suggestionsBox.classList.add('hidden');
+        const matched = COURSES.find(
+          (c) => c.title.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)
+        );
+        setActiveCategory(q && matched ? matched.category : 'all');
+        document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // ---------------------------------------------------------
+      // 6. DYNAMIC GLIDING TOP NAV INDICATOR
+      // ---------------------------------------------------------
+      const navLinks = document.querySelectorAll('.nav-link');
+      const navBar = document.getElementById('nav-active-bar');
+
+      function positionNavBar(activeLink) {
+        if (!navBar || !activeLink) return;
+        navBar.style.left = `${activeLink.offsetLeft}px`;
+        navBar.style.width = `${activeLink.offsetWidth}px`;
+        navLinks.forEach((link) => {
+          if (link === activeLink) {
+            link.classList.add('text-charcoal', 'font-semibold');
+            link.classList.remove('text-charcoal/80');
+          } else {
+            link.classList.remove('font-semibold');
+            link.classList.add('text-charcoal/80');
+          }
+        });
+      }
+
+      if (navLinks.length > 0) {
+        positionNavBar(navLinks[0]);
+        window.addEventListener('resize', () => {
+          const current = document.querySelector('.nav-link.font-semibold') || navLinks[0];
+          positionNavBar(current);
+        });
+      }
+
+      const trackedSections = document.querySelectorAll('[data-section]');
+      const sectionObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('data-section');
+              const matchingLink = document.querySelector(`.nav-link[data-nav-target="${id}"]`);
+              if (matchingLink) positionNavBar(matchingLink);
+            }
+          });
+        },
+        { rootMargin: '-35% 0px -50% 0px', threshold: 0.05 }
+      );
+      trackedSections.forEach((sec) => sectionObserver.observe(sec));
+
+      // ---------------------------------------------------------
+      // 7. CATEGORY TABS + 4-COLUMN GRID + ANIMATED MOBILE CAROUSEL
+      // ---------------------------------------------------------
+      const catTabs = document.querySelectorAll('.cat-tab');
+      const catBar = document.getElementById('category-active-bar');
+      const coursesGrid = document.getElementById('courses-grid');
+      const mobileCoursesCarousel = document.getElementById('mobile-courses-carousel');
+      const mobileCoursesTrack = document.getElementById('mobile-courses-track');
+      const mobileCoursesDots = document.getElementById('mobile-courses-dots');
+      const mobileCatGridBtn = document.getElementById('mobile-cat-grid-btn');
+      const mobileCatCarouselBtn = document.getElementById('mobile-cat-carousel-btn');
+      const mobileCatPrev = document.getElementById('mobile-cat-prev');
+      const mobileCatNext = document.getElementById('mobile-cat-next');
+
+      let currentCatList = [];
+      let mobileCatSlideIdx = 0;
+
+      function positionCategoryBar(activeTab) {
+        if (!catBar || !activeTab) return;
+        catBar.style.left = `${activeTab.offsetLeft}px`;
+        catBar.style.width = `${activeTab.offsetWidth}px`;
+        catTabs.forEach((t) => {
+          if (t === activeTab) {
+            t.classList.add('font-semibold', 'text-charcoal');
+            t.classList.remove('font-medium', 'text-charcoal/75');
+          } else {
+            t.classList.remove('font-semibold');
+            t.classList.add('font-medium', 'text-charcoal/75');
+          }
+        });
+      }
+
+      function updateMobileCatCarouselPosition() {
+        if (!mobileCoursesTrack) return;
+        const count = currentCatList.length || 1;
+        mobileCatSlideIdx = ((mobileCatSlideIdx % count) + count) % count;
+        mobileCoursesTrack.style.transform = `translate3d(-${mobileCatSlideIdx * 100}%, 0, 0)`;
+
+        if (mobileCoursesDots) {
+          mobileCoursesDots.innerHTML = currentCatList
+            .map(
+              (_, i) => `
+              <button
+                type="button"
+                data-mcat-dot="${i}"
+                aria-label="Course slide ${i + 1}"
+                class="h-2 rounded-full transition-all duration-300 ${i === mobileCatSlideIdx ? 'w-6 bg-charcoal' : 'w-2 bg-charcoal/25'}"
+              ></button>
+            `
+            )
+            .join('');
+
+          mobileCoursesDots.querySelectorAll('[data-mcat-dot]').forEach((d) => {
+            d.addEventListener('click', () => {
+              mobileCatSlideIdx = parseInt(d.dataset.mcatDot || '0', 10);
+              updateMobileCatCarouselPosition();
+            });
+          });
+        }
+      }
+
+      function renderCourses(category) {
+        currentCatList =
+          category === 'all'
+            ? COURSES.filter((c) => c.featured)
+            : COURSES.filter((c) => c.category === category);
+
+        mobileCatSlideIdx = 0;
+
+        if (coursesGrid) {
+          coursesGrid.innerHTML = currentCatList
+            .map(
+              (course, idx) => `
+              <article
+                data-course-id="${course.id}"
+                style="animation-delay: ${idx * 70}ms"
+                class="course-card course-card-enter ${course.defaultArrow ? 'is-featured-hover' : ''} group cursor-pointer"
+              >
+                <div class="relative rounded-[20px] overflow-hidden aspect-[4/4.35]" style="background-color: ${course.bg};">
+                  ${course.artwork}
+                  <span class="course-arrow-badge absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-charcoal text-sm font-bold">
+                    ↗
+                  </span>
+                </div>
+                <h3 class="course-title-text mt-4 text-[19px] font-bold tracking-[-0.02em] text-charcoal transition-colors">
+                  ${course.title}
+                </h3>
+                <p class="mt-1 text-[13px] font-medium text-slateMuted">
+                  ${course.duration}
+                </p>
+              </article>
+            `
+            )
+            .join('');
+
+          coursesGrid.querySelectorAll('[data-course-id]').forEach((card) => {
+            card.addEventListener('click', () => {
+              const course = COURSES.find((c) => c.id === card.dataset.courseId);
+              if (course) openCourseModal(course);
+            });
+          });
+        }
+
+        if (mobileCoursesTrack) {
+          mobileCoursesTrack.innerHTML = currentCatList
+            .map(
+              (course) => `
+              <article data-course-id="${course.id}" class="shrink-0 w-full cursor-pointer">
+                <div class="relative rounded-[22px] overflow-hidden aspect-[4/4.2]" style="background-color: ${course.bg};">
+                  ${course.artwork}
+                  <span class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-charcoal text-sm font-bold">
+                    ↗
+                  </span>
+                </div>
+                <div class="mt-4 flex items-baseline justify-between px-1">
+                  <h3 class="text-[20px] font-bold tracking-[-0.02em] text-charcoal">${course.title}</h3>
+                  <span class="text-[13px] font-medium text-slateMuted">${course.duration}</span>
+                </div>
+              </article>
+            `
+            )
+            .join('');
+
+          mobileCoursesTrack.querySelectorAll('[data-course-id]').forEach((card) => {
+            card.addEventListener('click', () => {
+              const course = COURSES.find((c) => c.id === card.dataset.courseId);
+              if (course) openCourseModal(course);
+            });
+          });
+        }
+
+        updateMobileCatCarouselPosition();
+      }
+
+      mobileCatGridBtn?.addEventListener('click', () => {
+        coursesGrid?.classList.remove('hidden');
+        mobileCoursesCarousel?.classList.add('hidden');
+        mobileCatGridBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-charcoal text-white transition-all';
+        mobileCatCarouselBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-charcoal border border-black/10 transition-all';
+      });
+
+      mobileCatCarouselBtn?.addEventListener('click', () => {
+        coursesGrid?.classList.add('hidden');
+        mobileCoursesCarousel?.classList.remove('hidden');
+        mobileCatCarouselBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-charcoal text-white transition-all';
+        mobileCatGridBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-charcoal border border-black/10 transition-all';
+        updateMobileCatCarouselPosition();
+      });
+
+      mobileCatPrev?.addEventListener('click', () => {
+        mobileCatSlideIdx -= 1;
+        updateMobileCatCarouselPosition();
+      });
+
+      mobileCatNext?.addEventListener('click', () => {
+        mobileCatSlideIdx += 1;
+        updateMobileCatCarouselPosition();
+      });
+
+      function setActiveCategory(category) {
+        const targetTab =
+          document.querySelector(`.cat-tab[data-category="${category}"]`) || catTabs[0];
+        positionCategoryBar(targetTab);
+        renderCourses(category);
+      }
+
+      catTabs.forEach((tab) => {
+        tab.addEventListener('click', () => setActiveCategory(tab.dataset.category));
+      });
+
+      if (catTabs.length > 0) {
+        setActiveCategory('all');
+        window.addEventListener('resize', () => {
+          const active = document.querySelector('.cat-tab.font-semibold') || catTabs[0];
+          positionCategoryBar(active);
+        });
+      }
+
+      // ---------------------------------------------------------
+      // 8. SKILLS TIMELINE PROGRESS + STUDIO PREVIEW TOGGLE
+      // ---------------------------------------------------------
+      const SKILL_VIEWS = [
+        {
+          caption: 'Leadership Workshop — Live Studio Session',
+          progressHeight: '14%',
+          img: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=88',
+        },
+        {
+          caption: 'Responsibility & Team Mentorship — Cohort Lab',
+          progressHeight: '52%',
+          img: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1400&q=88',
+        },
+        {
+          caption: 'Agile Flexibility — Interactive Creative Sprint',
+          progressHeight: '92%',
+          img: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1400&q=88',
+        },
+      ];
+
+      const skillMilestones = document.querySelectorAll('.skill-milestone');
+      const skillsShowcaseImg = document.getElementById('skills-showcase-img');
+      const skillProgressLine = document.getElementById('skill-progress-line');
+      const studioCaption = document.getElementById('studio-caption');
+
+      skillMilestones.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.skillIdx || '0', 10);
+          skillMilestones.forEach((m, i) => {
+            const circle = m.querySelector('.skill-icon-circle');
+            if (circle) {
+              if (i === idx) {
+                circle.classList.add('ring-2', 'ring-sage', 'scale-105');
+              } else {
+                circle.classList.remove('ring-2', 'ring-sage', 'scale-105');
+              }
+            }
+          });
+          if (SKILL_VIEWS[idx]) {
+            if (skillsShowcaseImg) skillsShowcaseImg.src = SKILL_VIEWS[idx].img;
+            if (skillProgressLine) skillProgressLine.style.height = SKILL_VIEWS[idx].progressHeight;
+            if (studioCaption) studioCaption.textContent = SKILL_VIEWS[idx].caption;
+          }
+        });
+      });
+
+      const studioToggleBtn = document.getElementById('studio-toggle-btn');
+      const studioLiveBadge = document.getElementById('studio-live-badge');
+      const iconPause = document.getElementById('studio-icon-pause');
+      const iconPlay = document.getElementById('studio-icon-play');
+      let studioPlaying = false;
+
+      studioToggleBtn?.addEventListener('click', () => {
+        studioPlaying = !studioPlaying;
+        if (studioPlaying) {
+          studioLiveBadge?.classList.remove('hidden');
+          studioLiveBadge?.classList.add('inline-flex');
+          iconPause?.classList.add('hidden');
+          iconPlay?.classList.remove('hidden');
+        } else {
+          studioLiveBadge?.classList.add('hidden');
+          studioLiveBadge?.classList.remove('inline-flex');
+          iconPause?.classList.remove('hidden');
+          iconPlay?.classList.add('hidden');
+        }
+      });
+
+      // ---------------------------------------------------------
+      // 9. TESTIMONIAL CAROUSEL (Smooth Slide + Touch Swipe)
+      // ---------------------------------------------------------
+      const testimonialViewport = document.getElementById('testimonial-viewport');
+      const testimonialTrack = document.getElementById('testimonial-track');
+      const prevTestimonialBtn = document.getElementById('testimonial-prev');
+      const nextTestimonialBtn = document.getElementById('testimonial-next');
+      let testimonialIndex = 0;
+      let tTouchStartX = 0;
+
+      function renderTestimonials() {
+        if (!testimonialTrack) return;
+        testimonialTrack.innerHTML = TESTIMONIALS.map(
+          (t) => `
+          <article class="testimonial-card shrink-0 w-[285px] sm:w-[295px] bg-white rounded-[18px] p-7 shadow-testimonial border border-black/[0.03] flex flex-col justify-between min-h-[245px] transition-transform duration-300 hover:-translate-y-1">
+            <p class="text-[14px] leading-[1.68] text-slateBody">
+              ${t.quote}
+            </p>
+            <div class="mt-7 flex items-center gap-3.5">
+              <img
+                src="${t.avatar}"
+                alt="${t.name}"
+                onerror="this.onerror=null;this.src='https://placehold.co/96x96/EFE0D8/18181B?text=${encodeURIComponent(t.name[0])}';"
+                class="w-11 h-11 rounded-full object-cover shrink-0"
+              />
+              <div>
+                <h3 class="text-[14px] font-bold text-charcoal leading-tight">${t.name}</h3>
+                <span class="block text-[12px] font-medium text-sage mt-0.5">${t.role}</span>
+              </div>
+            </div>
+          </article>
+        `
+        ).join('');
+      }
+
+      function updateTestimonialCarousel() {
+        if (!testimonialTrack) return;
+        const firstCard = testimonialTrack.querySelector('.testimonial-card');
+        if (!firstCard) return;
+        const cardWidth = firstCard.offsetWidth + 24;
+        const visibleCount = window.innerWidth >= 1024 ? 4 : window.innerWidth >= 640 ? 2 : 1;
+        const maxIndex = Math.max(0, TESTIMONIALS.length - visibleCount);
+        testimonialIndex = Math.max(0, Math.min(testimonialIndex, maxIndex));
+
+        testimonialTrack.style.transform = `translate3d(-${testimonialIndex * cardWidth}px, 0, 0)`;
+
+        if (prevTestimonialBtn) prevTestimonialBtn.disabled = testimonialIndex === 0;
+        if (nextTestimonialBtn) nextTestimonialBtn.disabled = testimonialIndex >= maxIndex;
+      }
+
+      renderTestimonials();
+      updateTestimonialCarousel();
+
+      prevTestimonialBtn?.addEventListener('click', () => {
+        testimonialIndex -= 1;
+        updateTestimonialCarousel();
+      });
+
+      nextTestimonialBtn?.addEventListener('click', () => {
+        testimonialIndex += 1;
+        updateTestimonialCarousel();
+      });
+
+      testimonialViewport?.addEventListener('touchstart', (e) => {
+        tTouchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+
+      testimonialViewport?.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - tTouchStartX;
+        if (Math.abs(dx) > 40) {
+          testimonialIndex += dx < 0 ? 1 : -1;
+          updateTestimonialCarousel();
+        }
+      });
+
+      window.addEventListener('resize', updateTestimonialCarousel);
+
+      // ---------------------------------------------------------
+      // 10. NEWSLETTER & MODALS
+      // ---------------------------------------------------------
+      const newsletterForm = document.getElementById('newsletter-form');
+      const newsletterFeedback = document.getElementById('newsletter-feedback');
+      newsletterForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById('newsletter-email');
+        if (newsletterFeedback) {
+          newsletterFeedback.textContent = `Subscribed ${emailInput?.value || ''} — welcome to the Skillex community!`;
+          newsletterFeedback.classList.remove('hidden');
+        }
+        newsletterForm.reset();
+      });
+
+      window.openModal = function (id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      };
+
+      window.closeModal = function (id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      window.openCourseModal = function (course) {
+        document.getElementById('course-modal-banner').style.backgroundColor = course.bg;
+        document.getElementById('course-modal-badge').textContent = course.category;
+        document.getElementById('course-modal-title').textContent = course.title;
+        document.getElementById('course-modal-duration').textContent = course.duration;
+        document.getElementById('course-modal-desc').textContent = course.description;
+        document.getElementById('course-modal-instructor').textContent = course.instructor;
+        openModal('course-modal');
+      };
+
+      ['login-modal', 'trial-modal', 'course-modal'].forEach((id) => {
+        const el = document.getElementById(id);
+        el?.addEventListener('click', (e) => {
+          if (e.target === el) closeModal(id);
+        });
+      });
+
+      document.getElementById('login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('login-feedback');
+        fb.textContent = 'Signed in successfully! Redirecting to your dashboard...';
+        fb.classList.remove('hidden');
+        setTimeout(() => {
+          fb.classList.add('hidden');
+          closeModal('login-modal');
+        }, 1100);
+      });
+
+      document.getElementById('trial-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('trial-feedback');
+        fb.textContent = 'Your 14-day Free Trial is active! All 250+ courses are unlocked.';
+        fb.classList.remove('hidden');
+        setTimeout(() => {
+          fb.classList.add('hidden');
+          closeModal('trial-modal');
+        }, 1200);
+      });
+
+      const mobileToggle = document.getElementById('mobile-menu-toggle');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+      mobileToggle?.addEventListener('click', () => mobileDrawer?.classList.toggle('hidden'));
+      document.querySelectorAll('.mobile-link').forEach((link) => {
+        link.addEventListener('click', () => mobileDrawer?.classList.add('hidden'));
+      });
+
+      const revealEls = document.querySelectorAll('.reveal');
+      const revealObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              revealObs.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      revealEls.forEach((el) => revealObs.observe(el));
+    })();
+  </script>
+</body>
+</html>

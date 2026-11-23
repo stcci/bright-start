@@ -8,6 +8,7 @@ import {
   LogIn,
   ShieldCheck,
 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import { SectionHeading } from '@/components/brightstart/SectionHeading'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 
@@ -92,10 +93,12 @@ export function LmsPortalSection({ onOpenLogin, onOpenFaq }: LmsPortalSectionPro
               {/* Left Column: Crisp Framed Image + Floating Overlapping Role Icon Dock */}
               <div className="relative pb-6 lg:col-span-5 lg:pb-0">
                 <div className="overflow-hidden rounded-[8px] border border-[#e5e7eb] bg-[#8fbdf1] shadow-xs">
-                  <img
+                  <ShimmerImage
                     src="/lms-elearning.jpg"
                     alt="BrightStart Digital eLearning & STEM LMS platform"
-                    className="aspect-[4/3.3] w-full object-contain"
+                    toneKey="lms-elearning-preview"
+                    wrapperClassName="relative block aspect-[4/3.3] w-full overflow-hidden"
+                    className="h-full w-full object-contain"
                     loading="lazy"
                   />
                 </div>

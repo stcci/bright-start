@@ -21,6 +21,7 @@ import {
   type StoryRecord,
   type StoryVisibility,
 } from '@/modules/gallery/galleryStoriesData'
+import { loadLocalGalleryState, saveLocalGalleryState } from '@/modules/gallery/localGallerySync'
 import { DEFAULT_ADMIN_FILTERS, type AdminFilterState } from '@/types'
 
 export interface UploadedMediaSubmission {
@@ -90,6 +91,42 @@ export function AdminLayout() {
   const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(
     INITIAL_STORY_CATEGORIES,
   )
+  const [localSyncHydrated, setLocalSyncHydrated] = useState(!import.meta.env.DEV)
+
+  // Hydrate shared local dev store on mount so uploads/edits persist and sync to the Public Gallery (:5174)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    let cancelled = false
+    void loadLocalGalleryState().then((snapshot) => {
+      if (cancelled) return
+      if (snapshot) {
+        if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
+        if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
+        if (Array.isArray(snapshot.galleryCategories)) {
+          setGalleryCategories(snapshot.galleryCategories)
+        }
+        if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
+      }
+      setLocalSyncHydrated(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Persist every admin gallery mutation to the local dev bridge so the Public Gallery reflects it live
+  useEffect(() => {
+    if (!import.meta.env.DEV || !localSyncHydrated) return
+    const timer = window.setTimeout(() => {
+      void saveLocalGalleryState({
+        mediaLibrary,
+        stories,
+        galleryCategories,
+        storyCategories,
+      })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [localSyncHydrated, mediaLibrary, stories, galleryCategories, storyCategories])
 
   const liveStoryCatalog = stories.map(storyToLinkedCategoryItem)
 

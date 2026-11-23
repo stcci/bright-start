@@ -29,6 +29,10 @@ export {
   type SmartPopoverProps,
 } from './overlay/SmartPopover'
 export {
+  ShimmerImage,
+  type ShimmerImageProps,
+} from './media/ShimmerImage'
+export {
   SplitTabOverlay,
   type SplitTabItem,
   type SplitTabOverlayProps,

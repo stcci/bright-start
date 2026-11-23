@@ -57,6 +57,7 @@ export interface GalleryPhotoItem {
   pillar: Exclude<GalleryPillarFilter, 'all'>
   uploadedAt: string // YYYY-MM-DD
   img: string
+  videoUrl?: string
   caption: string
   featured?: boolean
   year: string

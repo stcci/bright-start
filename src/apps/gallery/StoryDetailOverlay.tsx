@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import { ShimmerImage, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
 import { BeforeAfterSlider } from '@/apps/gallery/BeforeAfterSlider'
 import type { JourneyStoryItem, StoryMediaPhoto } from '@/apps/gallery/galleryData'
 
@@ -211,9 +211,11 @@ function StoryDetailContent({
               </div>
 
               <div className="relative flex min-h-0 flex-1 items-center justify-center bg-[#f8fafc] p-4 sm:p-6">
-                <img
+                <ShimmerImage
                   src={lightbox.photos[lightbox.index]?.img}
                   alt={lightbox.photos[lightbox.index]?.caption ?? `${lightbox.stage} photo`}
+                  toneKey={`story-lightbox-${lightbox.stage}-${lightbox.index}`}
+                  wrapperClassName="relative flex max-h-[68dvh] min-h-[240px] w-full items-center justify-center overflow-hidden rounded-xl"
                   className="max-h-[68dvh] w-auto max-w-full rounded-xl object-contain shadow-sm"
                 />
 
@@ -306,9 +308,10 @@ function StoryDetailContent({
                 className="group overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-16px_rgba(15,23,42,0.18)]"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f1f5f9]">
-                  <img
+                  <ShimmerImage
                     src={photo.img}
                     alt={`${story.schoolName} before photo ${idx + 1}`}
+                    toneKey={`${story.id}-before-${idx}-${photo.img}`}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                   <div className="absolute right-3 bottom-3 flex items-center gap-2">
@@ -388,9 +391,10 @@ function StoryDetailContent({
                 className="group overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-16px_rgba(15,23,42,0.18)]"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f1f5f9]">
-                  <img
+                  <ShimmerImage
                     src={photo.img}
                     alt={`${story.schoolName} after photo ${idx + 1}`}
+                    toneKey={`${story.id}-after-${idx}-${photo.img}`}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                   <div className="absolute right-3 bottom-3 flex items-center gap-2">
@@ -728,7 +732,12 @@ function SideSwitcherCard({
                     : 'border-transparent opacity-65 hover:opacity-100'
                 }`}
               >
-                <img src={photo.img} alt="" className="h-full w-full object-cover" />
+                <ShimmerImage
+                  src={photo.img}
+                  alt=""
+                  toneKey={`compare-thumb-${stage}-${idx}-${photo.img}`}
+                  className="h-full w-full object-cover"
+                />
               </button>
             )
           })}
@@ -836,12 +845,13 @@ function IndependentComparePane({
           photos.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
       >
-        <img
+        <ShimmerImage
           key={current.img}
           src={current.img}
           alt={`${schoolName} ${stage.toLowerCase()} photo ${activeIndex + 1}`}
+          toneKey={`compare-pane-${stage}-${activeIndex}-${current.img}`}
           draggable={false}
-          className="bs-overlay-enter h-full w-full object-cover"
+          className="h-full w-full object-cover"
         />
 
         {photos.length > 1 && (
@@ -905,7 +915,12 @@ function IndependentComparePane({
                       : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={photo.img} alt="" className="h-full w-full object-cover" />
+                  <ShimmerImage
+                  src={photo.img}
+                  alt=""
+                  toneKey={`compare-thumb-${stage}-${idx}-${photo.img}`}
+                  className="h-full w-full object-cover"
+                />
                 </button>
               )
             })}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Maximize2, MapPin, Pause, Play } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import { DISTRICTS } from '@/data/brightstart'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 import type { SchoolLightboxTarget } from '@/components/brightstart/SchoolLightboxModal'
@@ -195,9 +196,10 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
                   isCurrent ? 'z-10 scale-100 opacity-100' : 'z-0 scale-[1.04] opacity-0'
                 }`}
               >
-                <img
+                <ShimmerImage
                   src={school.img}
                   alt={`${school.name} in ${activeDistrict.name}`}
+                  toneKey={`${activeDistrict.key}-${school.name}`}
                   onError={handleImageFallback}
                   className="h-full w-full object-cover"
                 />

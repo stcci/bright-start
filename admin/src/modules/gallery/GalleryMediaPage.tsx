@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { SelectDropdown } from '@brightstart/ui'
+import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
@@ -714,9 +714,10 @@ export function GalleryMediaPage() {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <img
+                    <ShimmerImage
                       src={item.thumbnail}
                       alt={item.title}
+                      toneKey={item.id}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />

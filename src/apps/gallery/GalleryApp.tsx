@@ -10,6 +10,13 @@ import {
   type GalleryDateMode,
   type GalleryFilterState,
 } from '@/apps/gallery/galleryData'
+import {
+  fetchLocalSyncedGallerySnapshot,
+  mapSyncedGalleryCategories,
+  mapSyncedMediaToGalleryItems,
+  mapSyncedStoriesToJourneyItems,
+  type LocalSyncedGallerySnapshot,
+} from '@/apps/gallery/localGallerySync'
 import { FluidMasonryGrid } from '@/apps/gallery/FluidMasonryGrid'
 import { GallerySidebar } from '@/apps/gallery/GallerySidebar'
 import { GalleryTopbar } from '@/apps/gallery/GalleryTopbar'
@@ -63,6 +70,57 @@ export function GalleryApp({
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const [viewerAutoPlay, setViewerAutoPlay] = useState(false)
+  const [localSnapshot, setLocalSnapshot] = useState<LocalSyncedGallerySnapshot | null>(null)
+
+  // Local dev bridge: auto-sync uploads, stories, and categories from Admin (:5175) in real time
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    let active = true
+
+    const refresh = () => {
+      void fetchLocalSyncedGallerySnapshot().then((snapshot) => {
+        if (active && snapshot) setLocalSnapshot(snapshot)
+      })
+    }
+
+    refresh()
+
+    let events: EventSource | null = null
+    if (typeof EventSource !== 'undefined') {
+      events = new EventSource('/__local-gallery/events')
+      events.addEventListener('update', refresh)
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisibility)
+
+    return () => {
+      active = false
+      events?.close()
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
+
+  const allGalleryItems = useMemo(() => {
+    if (!localSnapshot?.mediaLibrary) return GALLERY_ITEMS
+    const syncedPublic = mapSyncedMediaToGalleryItems(localSnapshot)
+    const syncedIds = new Set(syncedPublic.map((item) => item.id))
+    return [...syncedPublic, ...GALLERY_ITEMS.filter((item) => !syncedIds.has(item.id))]
+  }, [localSnapshot])
+
+  const allCustomCategories = useMemo(() => {
+    if (!localSnapshot) return CUSTOM_GALLERY_CATEGORIES
+    return mapSyncedGalleryCategories(localSnapshot) ?? CUSTOM_GALLERY_CATEGORIES
+  }, [localSnapshot])
+
+  const allStories = useMemo(() => {
+    if (!localSnapshot) return JOURNEY_STORIES
+    return mapSyncedStoriesToJourneyItems(localSnapshot) ?? JOURNEY_STORIES
+  }, [localSnapshot])
 
   useEffect(() => {
     try {
@@ -139,8 +197,8 @@ export function GalleryApp({
   // Available partner schools in the active district scope (sorted A-Z) for the Partner Schools bar
   const availableSchools = useMemo(() => {
     const map = new Map<string, { name: string; districtShort: string; districtLogo: string }>()
-    for (const item of GALLERY_ITEMS) {
-      if (item.category !== 'schools') continue
+    for (const item of allGalleryItems) {
+      if (item.category !== 'schools' && !item.schoolName) continue
       if (selectedDistrictKey !== 'all' && item.districtKey !== selectedDistrictKey) continue
       const schoolKey = item.schoolName ?? item.title
       if (!map.has(schoolKey)) {
@@ -152,7 +210,7 @@ export function GalleryApp({
       }
     }
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
-  }, [selectedDistrictKey])
+  }, [allGalleryItems, selectedDistrictKey])
 
   const effectiveSelectedSchool =
     activeCategory === 'schools' &&
@@ -166,7 +224,7 @@ export function GalleryApp({
       const q = searchQuery.trim().toLowerCase()
 
       if (activeCategory === 'stories') {
-        return JOURNEY_STORIES.filter((story) => {
+        return allStories.filter((story) => {
           if (selectedDistrictKey !== 'all' && story.districtKey !== selectedDistrictKey) return false
           if (draft.year !== 'all' && story.year !== draft.year) return false
           if (!matchesDateFilter(story.uploadedAt, draft.date, draft.dateMode)) return false
@@ -179,11 +237,15 @@ export function GalleryApp({
         }).length
       }
 
-      return GALLERY_ITEMS.filter((item) => {
+      return allGalleryItems.filter((item) => {
         if (activeCategory === 'saved' && !savedIds.has(item.id)) return false
+        if (activeCategory === 'schools' && item.category !== 'schools' && !item.schoolName) {
+          return false
+        }
         if (
           activeCategory !== 'all' &&
           activeCategory !== 'saved' &&
+          activeCategory !== 'schools' &&
           item.category !== activeCategory
         ) {
           return false
@@ -205,16 +267,28 @@ export function GalleryApp({
         return true
       }).length
     },
-    [activeCategory, effectiveSelectedSchool, savedIds, searchQuery, selectedDistrictKey]
+    [
+      activeCategory,
+      allGalleryItems,
+      allStories,
+      effectiveSelectedSchool,
+      savedIds,
+      searchQuery,
+      selectedDistrictKey,
+    ]
   )
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    const matches = GALLERY_ITEMS.filter((item) => {
+    const matches = allGalleryItems.filter((item) => {
       if (activeCategory === 'saved' && !savedIds.has(item.id)) return false
+      if (activeCategory === 'schools' && item.category !== 'schools' && !item.schoolName) {
+        return false
+      }
       if (
         activeCategory !== 'all' &&
         activeCategory !== 'saved' &&
+        activeCategory !== 'schools' &&
         item.category !== activeCategory
       ) {
         return false
@@ -245,11 +319,19 @@ export function GalleryApp({
       }
       return b.uploadedAt.localeCompare(a.uploadedAt)
     })
-  }, [activeCategory, effectiveSelectedSchool, filters, savedIds, searchQuery, selectedDistrictKey])
+  }, [
+    activeCategory,
+    allGalleryItems,
+    effectiveSelectedSchool,
+    filters,
+    savedIds,
+    searchQuery,
+    selectedDistrictKey,
+  ])
 
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    const matches = JOURNEY_STORIES.filter((story) => {
+    const matches = allStories.filter((story) => {
       if (selectedDistrictKey !== 'all' && story.districtKey !== selectedDistrictKey) return false
       if (filters.year !== 'all' && story.year !== filters.year) return false
       if (!matchesDateFilter(story.uploadedAt, filters.date, filters.dateMode)) return false
@@ -266,7 +348,7 @@ export function GalleryApp({
       if (filters.sortBy === 'title') return a.title.localeCompare(b.title)
       return b.uploadedAt.localeCompare(a.uploadedAt)
     })
-  }, [filters, searchQuery, selectedDistrictKey])
+  }, [allStories, filters, searchQuery, selectedDistrictKey])
 
   function openInspector(idx: number) {
     setViewerAutoPlay(false)
@@ -292,7 +374,7 @@ export function GalleryApp({
       {/* Collapsible Minimalist White Sidebar (Persistent Icon Rail on Mobile, Full-Height on All Viewports) */}
       <GallerySidebar
         activeCategory={activeCategory}
-        customCategories={CUSTOM_GALLERY_CATEGORIES}
+        customCategories={allCustomCategories}
         selectedDistrictKey={selectedDistrictKey}
         savedCount={savedIds.size}
         collapsed={sidebarCollapsed}

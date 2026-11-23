@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Images, MapPin, X } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import { DISTRICTS } from '@/data/brightstart'
 
 export interface SchoolLightboxTarget {
@@ -198,9 +199,10 @@ function SchoolLightboxContent({
                           : 'z-0 scale-[1.04] opacity-0'
                       }`}
                     >
-                      <img
+                      <ShimmerImage
                         src={school.img}
                         alt={`${school.name} — ${district.name}`}
+                        toneKey={`lightbox-desktop-${district.key}-${school.name}`}
                         onError={handleImageFallback}
                         className={`h-full w-full object-cover transition-all duration-700 ease-out ${
                           isExpanded
@@ -339,9 +341,10 @@ function SchoolLightboxContent({
                     isCurrent ? 'z-10 opacity-100' : 'z-0 opacity-0'
                   }`}
                 >
-                  <img
+                  <ShimmerImage
                     src={school.img}
                     alt={`${school.name} — ${activeDistrict.name}`}
+                    toneKey={`lightbox-mobile-${activeDistrict.key}-${school.name}`}
                     onError={handleImageFallback}
                     className="h-full w-full object-cover"
                   />

@@ -12,6 +12,8 @@ dist
 dist-ssr
 admin/dist
 .vercel
+.local-dev-store
+public/_local-uploads
 *.local
 
 # Editor directories and files

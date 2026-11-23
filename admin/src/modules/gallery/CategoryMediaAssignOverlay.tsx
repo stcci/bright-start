@@ -19,7 +19,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { SmartPopover } from '@brightstart/ui'
+import { ShimmerImage, SmartPopover } from '@brightstart/ui'
 import {
   EXISTING_IMPACT_STORIES,
   UPLOADED_GALLERY_MEDIA,
@@ -609,9 +609,10 @@ function CategoryMediaAssignContent({
                       >
                         {/* Compact Uniform Thumbnail */}
                         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#eef2f6]">
-                          <img
+                          <ShimmerImage
                             src={item.thumbnail}
                             alt={item.title}
+                            toneKey={`assign-grid-${item.id}`}
                             loading="lazy"
                             className={`h-full w-full object-cover transition-transform duration-200 ${
                               isSelected ? 'scale-[1.03]' : 'group-hover:scale-[1.04]'
@@ -792,9 +793,10 @@ function CategoryMediaAssignContent({
                                     title="Enlarge to inspect"
                                     className="group relative h-14 w-18 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#e2e8f0]"
                                   >
-                                    <img
+                                    <ShimmerImage
                                       src={item.thumbnail}
                                       alt={item.title}
+                                      toneKey={`assign-review-${item.id}`}
                                       className="h-full w-full object-cover"
                                     />
                                     <span className="absolute inset-0 flex items-center justify-center bg-[#0f172a]/0 text-white opacity-0 transition-all group-hover:bg-[#0f172a]/45 group-hover:opacity-100">
@@ -890,9 +892,10 @@ function CategoryMediaAssignContent({
                                   title="Enlarge to inspect"
                                   className="group relative h-14 w-18 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#e2e8f0]"
                                 >
-                                  <img
+                                  <ShimmerImage
                                     src={item.thumbnail}
                                     alt={item.title}
+                                    toneKey={`assign-ready-${item.id}`}
                                     className="h-full w-full object-cover"
                                   />
                                   <span className="absolute inset-0 flex items-center justify-center bg-[#0f172a]/0 text-white opacity-0 transition-all group-hover:bg-[#0f172a]/45 group-hover:opacity-100">
@@ -1058,9 +1061,11 @@ function CategoryMediaAssignContent({
 
             {/* Full Enlarged Visual Stage */}
             <div className="relative flex max-h-[46dvh] min-h-[220px] flex-1 items-center justify-center bg-[#0f172a] lg:max-h-none lg:min-h-[440px]">
-              <img
+              <ShimmerImage
                 src={previewItem.thumbnail}
                 alt={previewItem.title}
+                toneKey={`assign-lightbox-${previewItem.id}`}
+                wrapperClassName="relative flex max-h-[46dvh] min-h-[220px] w-full items-center justify-center overflow-hidden lg:max-h-[88vh] lg:min-h-[440px]"
                 className="max-h-[46dvh] w-full object-contain lg:max-h-[88vh]"
               />
 

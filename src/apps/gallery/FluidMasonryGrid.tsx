@@ -10,6 +10,7 @@ import {
   Play,
   Share2,
 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import type { GalleryPhotoItem } from '@/apps/gallery/galleryData'
 
 interface FluidMasonryGridProps {
@@ -382,13 +383,24 @@ export function FluidMasonryGrid({
                     }}
                     className={`group relative w-full cursor-pointer overflow-hidden rounded-[16px] bg-[#f1f5f9] shadow-[0_6px_20px_-12px_rgba(23,36,58,0.16)] transition-[box-shadow,transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_18px_36px_-16px_rgba(23,36,58,0.26)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3254a0] active:scale-[0.99] ${aspectClass}`}
                   >
-                    <img
-                      src={item.img}
-                      alt={item.title}
-                      onError={handleImageFallback}
-                      className="h-full w-full object-cover transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                      loading="lazy"
-                    />
+                    {item.mediaType === 'video' && item.videoUrl ? (
+                      <video
+                        src={item.videoUrl}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="h-full w-full object-cover transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <ShimmerImage
+                        src={item.img}
+                        alt={item.title}
+                        toneKey={item.id}
+                        onError={handleImageFallback}
+                        className="h-full w-full object-cover transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                        loading="lazy"
+                      />
+                    )}
 
                     {/* Subtle Hover Scrim */}
                     <div

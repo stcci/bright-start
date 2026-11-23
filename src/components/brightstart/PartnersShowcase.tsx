@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import { PARTNERS, STCCI_PROFILE } from '@/data/brightstart'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 
@@ -37,9 +38,10 @@ export function PartnersShowcase() {
                   }`}
                 >
                   {/* Full-Bleed Real Company Photograph */}
-                  <img
+                  <ShimmerImage
                     src={partner.photo}
                     alt={`${partner.name} operations`}
+                    toneKey={`partner-desktop-${partner.key}`}
                     className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       partner.photoPos ?? 'object-center'
                     } ${isExpanded ? 'scale-[1.04]' : 'scale-100 brightness-[0.86] group-hover:scale-[1.03]'}`}
@@ -121,9 +123,10 @@ export function PartnersShowcase() {
                 key={partner.key}
                 className="relative h-[340px] w-[275px] shrink-0 overflow-hidden rounded-[22px] bg-[#17243a] shadow-lg"
               >
-                <img
+                <ShimmerImage
                   src={partner.photo}
                   alt={partner.name}
+                  toneKey={`partner-mobile-${partner.key}`}
                   className={`h-full w-full object-cover ${partner.photoPos ?? 'object-center'}`}
                   loading="lazy"
                 />

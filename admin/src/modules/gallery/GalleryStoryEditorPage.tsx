@@ -26,7 +26,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { SelectDropdown } from '@brightstart/ui'
+import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import {
   getDistrictForSchool,
@@ -39,6 +39,7 @@ import {
   type StoryRecord,
   type StoryVisibility,
 } from '@/modules/gallery/galleryStoriesData'
+import { persistLocalUploadFile } from '@/modules/gallery/localGallerySync'
 
 type StudioSection = 'photos' | 'narrative' | 'impact' | 'preview'
 type PhotoStage = 'before' | 'after'
@@ -128,7 +129,7 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
   const districtShort =
     getDistrictForSchool(schoolName) || (existingStory?.schoolName === schoolName ? (existingStory?.districtShort ?? '') : '')
 
-  function handleLocalFiles(stage: PhotoStage, files: FileList | null) {
+  async function handleLocalFiles(stage: PhotoStage, files: FileList | null) {
     if (!files || files.length === 0) return
     const nextPhotos: StoryPhotoEntry[] = []
     let err = ''
@@ -142,8 +143,11 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
         err = `"${file.name}" exceeds the 25 MB limit.`
         continue
       }
-      const url = URL.createObjectURL(file)
-      createdUrlsRef.current.push(url)
+      const persistedUrl = await persistLocalUploadFile(file)
+      const url = persistedUrl ?? URL.createObjectURL(file)
+      if (!persistedUrl) {
+        createdUrlsRef.current.push(url)
+      }
       nextPhotos.push({
         id: `${stage}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         img: url,
@@ -743,9 +747,10 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                 <div className="grid grid-cols-2 gap-0.5 bg-[#e2e8f0]">
                   <div className="relative aspect-[16/10] bg-[#f8fafc]">
                     {beforeImages[0] ? (
-                      <img
+                      <ShimmerImage
                         src={beforeImages[0].img}
                         alt="Before cover preview"
+                        toneKey={`editor-preview-before-${beforeImages[0].id}`}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -760,9 +765,10 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
 
                   <div className="relative aspect-[16/10] bg-[#f8fafc]">
                     {afterImages[0] ? (
-                      <img
+                      <ShimmerImage
                         src={afterImages[0].img}
                         alt="After cover preview"
+                        toneKey={`editor-preview-after-${afterImages[0].id}`}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -1193,9 +1199,10 @@ function PhotoStagePanel({
                 className="flex flex-col gap-3 rounded-2xl border border-[#e5e9f0] bg-[#fafbfd] p-3 sm:flex-row"
               >
                 <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-white sm:h-24 sm:w-32">
-                  <img
+                  <ShimmerImage
                     src={photo.img}
                     alt={photo.caption || `${stage} photo ${idx + 1}`}
+                    toneKey={`editor-stage-${photo.id}`}
                     className="h-full w-full object-cover"
                   />
                   {idx === 0 && (
@@ -1388,9 +1395,10 @@ function StoryMediaPickerModal({
                     }`}
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#eef2f6]">
-                      <img
+                      <ShimmerImage
                         src={item.thumbnail}
                         alt={item.title}
+                        toneKey={`story-picker-${item.id}`}
                         className="h-full w-full object-cover"
                       />
                       <span

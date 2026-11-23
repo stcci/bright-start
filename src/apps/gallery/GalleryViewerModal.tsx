@@ -15,6 +15,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { ShimmerImage } from '@brightstart/ui'
 import type { GalleryPhotoItem } from '@/apps/gallery/galleryData'
 
 interface GalleryViewerModalProps {
@@ -364,16 +365,28 @@ function GalleryViewerContent({
 
           <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
             <div className="relative flex h-full max-h-full max-w-full items-center justify-center overflow-hidden rounded-[22px] bg-white p-1.5 shadow-[0_28px_72px_-20px_rgba(23,36,58,0.22)] ring-1 ring-[#e2e8f0]">
-              <img
-                key={current.id}
-                src={current.img}
-                alt={current.title}
-                onError={handleImageFallback}
-                onClick={() => setZoomed((z) => !z)}
-                className={`h-full w-auto max-w-full cursor-zoom-in rounded-[17px] object-contain transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
-                }`}
-              />
+              {current.mediaType === 'video' && current.videoUrl ? (
+                <video
+                  key={current.id}
+                  src={current.videoUrl}
+                  controls
+                  playsInline
+                  className="h-full max-h-[76dvh] w-auto max-w-full rounded-[17px] bg-[#0f172a] object-contain"
+                />
+              ) : (
+                <ShimmerImage
+                  key={current.id}
+                  src={current.img}
+                  alt={current.title}
+                  toneKey={`viewer-${current.id}`}
+                  onError={handleImageFallback}
+                  onClick={() => setZoomed((z) => !z)}
+                  wrapperClassName="relative flex h-full min-h-[260px] min-w-[280px] max-h-full max-w-full items-center justify-center overflow-hidden rounded-[17px]"
+                  className={`h-full w-auto max-w-full cursor-zoom-in rounded-[17px] object-contain transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
+                  }`}
+                />
+              )}
 
               {/* Floating Full Screen / Exit Full Screen Button directly on the image */}
               <button
