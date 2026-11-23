@@ -49,9 +49,9 @@ const JOURNEY_STEPS = [
     number: '03',
     shortNum: '3',
     phase: 'Spaces',
-    title: 'Classroom & Lab Infrastructure',
+    title: 'Infrastructure Support',
     description:
-      'Upgrading public classrooms and science spaces into safe, modern environments where learners thrive.',
+      'Upgrading selected public schools to create safe, modern environments where learners thrive.',
     icon: LearningPavilionIcon,
     accentHex: '#0e6b40',
     badgeBgClass: 'bg-[#e6f4ec] text-[#0e6b40] border-[#bce3cd]',

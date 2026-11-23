@@ -713,7 +713,7 @@ export function GallerySidebar({
               }`}
             >
               <Globe className="h-[23px] w-[23px] shrink-0 text-[#0e6b40]" />
-              {!isCollapsedRail && <span className="truncate">Back to Main Site</span>}
+              {!isCollapsedRail && <span className="truncate">Back to Website</span>}
             </button>
 
             {isCollapsedRail && (
@@ -721,7 +721,7 @@ export function GallerySidebar({
                 role="tooltip"
                 className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 translate-x-1 rounded-lg bg-[#17243a] px-3.5 py-2 text-[14px] font-semibold whitespace-nowrap text-white opacity-0 shadow-[0_10px_24px_-6px_rgba(23,36,58,0.45)] transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/back:translate-x-0 group-hover/back:opacity-100"
               >
-                Back to Main Site
+                Back to Website
               </span>
             )}
           </div>

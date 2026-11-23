@@ -268,11 +268,12 @@ export const STCCI_PROFILE = {
   headlineTop: 'Implementing Bright Start',
   headlineBottom: 'Across Coastal Ghana.',
   summary:
-    'As the implementing partner of the Bright Start Project, the Sekondi-Takoradi Chamber of Commerce & Industry (STCCI) leads on-the-ground coordination and delivery across all seven coastal districts.',
+    'As the implementing partner of the Bright Start Project, the Sekondi-Takoradi Chamber of Commerce & Industry (STCCI) leads on-the-ground coordination and delivery across the 7 coastal districts of the Western Region of Ghana.',
   efforts: [
     'Teacher Training & STEM Workshops',
-    'Learning Materials & LMS Coordination',
-    'Classroom & Lab Infrastructure Support',
+    'Provision of Teaching & Learning Materials',
+    'Infrastructure Support',
+    'Learning Management System Coordination',
   ],
 } as const
 

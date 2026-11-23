@@ -66,10 +66,10 @@ export function HeroSection({
         {/* Desktop Sculpted Left Photo Backdrop (underlays the top-left logo seamlessly) */}
         <div className="hero-organic-mask pointer-events-none absolute inset-y-0 left-0 hidden w-[53.5%] overflow-hidden lg:block">
           <ShimmerImage
-            src="/hero-student.jpg"
-            alt="Two BrightStart students reading together at school"
+            src="/hero-student.png"
+            alt="Young student solving math equations on a classroom chalkboard"
             toneKey="hero-desktop"
-            className="h-full w-full object-cover object-[50%_30%]"
+            className="h-full w-full object-cover object-[56%_8%]"
           />
           {/* Soft top-left luminous mist so the logo blends naturally with the photo's white top fade */}
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/80 via-white/30 to-transparent" />
@@ -270,10 +270,10 @@ export function HeroSection({
         <div className="px-5 pt-2 sm:px-8 lg:hidden">
           <div className="relative h-[340px] overflow-hidden rounded-[24px] sm:h-[400px]">
             <ShimmerImage
-              src="/hero-student.jpg"
-              alt="Two BrightStart students reading together at school"
+              src="/hero-student.png"
+              alt="Young student solving math equations on a classroom chalkboard"
               toneKey="hero-mobile"
-              className="h-full w-full object-cover object-[50%_30%]"
+              className="h-full w-full object-cover object-[58%_18%]"
             />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#17243a]/50 to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
@@ -309,7 +309,7 @@ export function HeroSection({
             >
               <span className="h-2 w-2 rounded-full bg-[#f9a21a]" />
               <span className="text-[13.5px] font-semibold tracking-wide text-white">
-                We inspire
+                Inspires
               </span>
             </div>
 
@@ -327,8 +327,8 @@ export function HeroSection({
               className={`mt-5 max-w-[500px] text-[16.5px] leading-[1.7] text-[#64748b] sm:text-[17.5px] ${revealClass('delay-300')}`}
             >
               The Bright Start Project is an initiative aimed at revolutionizing public education
-              through STEM education, teacher training, and infrastructure development in coastal
-              districts.
+              through STEM education, teacher training, and infrastructure development in the 7
+              coastal districts of the Western Region of Ghana.
             </p>
 
             {/* Primary & Secondary Action Row */}
@@ -374,7 +374,7 @@ export function HeroSection({
             <div className="flex flex-1 flex-col justify-between pr-12 sm:py-1">
               <p className="text-[15px] leading-[1.6] font-medium text-[#475569]">
                 Get lesson plan clarity and real-time STEM progress tracking across all 7 coastal
-                districts.
+                districts of the Western Region of Ghana.
               </p>
               <span className="mt-2 inline-block text-[12.5px] font-semibold tracking-wide text-[#94a3b8] uppercase">
                 Jubilee &amp; TEN Partners Initiative

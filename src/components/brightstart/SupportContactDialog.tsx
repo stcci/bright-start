@@ -29,7 +29,7 @@ export function SupportContactDialog({ open, onOpenChange }: SupportContactDialo
           <img
             src="/stcci.png"
             alt="Sekondi-Takoradi Chamber of Commerce & Industry"
-            className="pointer-events-none absolute top-1/2 left-1/2 h-14 w-auto -translate-x-1/2 -translate-y-1/2 object-contain opacity-90"
+            className="pointer-events-none absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] object-contain opacity-90"
           />
 
           <button

@@ -35,7 +35,7 @@ export function SiteFooter({
             <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-40 w-[500px] rounded-full bg-[#f08a18]/12 blur-3xl" />
             <div className="relative z-10 mx-auto max-w-[720px]">
               <h2 className="font-heading text-3xl font-bold tracking-[-0.03em] text-white sm:text-[42px]">
-                Join us in transforming <span className="text-[#f9a21a]">STEM education</span>
+                Join us in inspiring <span className="text-[#f9a21a]">STEM education</span>
               </h2>
               <p className="mt-4 text-[17px] leading-relaxed text-[#cbd5e1] sm:text-[18px]">
                 Together, we can create sustainable and meaningful improvements in the educational
