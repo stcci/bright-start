@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="identity-schema" name="BrightStart Identity Schema">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ══ Title & legend ══ -->
+        <mxCell id="title" value="BRIGHTSTART — IDENTITY SCHEMA (WorkOS AuthKit + Railway Postgres)" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="200" y="10" width="1000" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend" value="* Primary key      + Foreign key      UQ Unique constraint      † Mirror only — WorkOS is source of truth      ‡ WorkOS owns — not stored here" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="200" y="40" width="1000" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ WorkOS (external — shaded) ══ -->
+        <mxCell id="workos_hdr" value="WorkOS AuthKit  (external — not in Railway DB)" style="swimlane;html=0;startSize=26;fontStyle=3;fontSize=12;fillColor=#f5f5f5;strokeColor=#999999;fontColor=#666666;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="340" height="224" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_k1" value="*" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry y="26" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r1" value="id : string  (e.g. user_01ABC…)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="26" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r2" value="‡ email : string" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="48" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r3" value="‡ email_verified : boolean" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="70" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r4" value="‡ password_hash  (bcrypt, WorkOS managed)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="92" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r5" value="‡ last_sign_in_at : timestamp" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="114" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r6" value="‡ social providers  (Google, etc.)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="136" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r7" value="‡ MFA / magic-code / password-reset" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="158" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_r8" value="metadata : jsonb  (optional app claims)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;fontColor=#666666;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="34" y="180" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="wo_note" value="Free tier: 1M MAU · No pause · Social providers included" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontColor=#999999;fontStyle=2;" vertex="1" parent="workos_hdr">
+          <mxGeometry x="4" y="202" width="336" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ identity.users ══ -->
+        <mxCell id="users_hdr" value="identity.users" style="swimlane;html=0;startSize=26;fontStyle=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="460" y="80" width="340" height="334" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_k1" value="*" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry y="26" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r1" value="id : uuid (UUIDv7)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="26" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_k2" value="UQ" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry y="48" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r2" value="workos_id : varchar(64)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="48" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r2b" value="FK anchor to WorkOS  (e.g. user_01ABC…)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="68" width="306" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_k3" value="UQ" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry y="88" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r3" value="† email : varchar(255) [lowercase]" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="88" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r4" value="full_name : varchar(150)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="110" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r5" value="phone : varchar(20), nullable" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="132" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r6" value="role : varchar(30)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="154" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r6b" value="CHECK (super_admin, content_admin, program_admin," style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="174" width="306" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r6c" value="regional_director, district_director, siso," style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="190" width="306" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r6d" value="stem_coordinator, headteacher, teacher)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="206" width="306" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r7" value="avatar_url : varchar(500), nullable" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="226" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r8" value="is_active : boolean DEFAULT true" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="248" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_k9" value="+" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry y="270" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r9" value="district_id : uuid, nullable → directory.districts" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="270" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_k10" value="+" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry y="292" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r10" value="school_id : uuid, nullable → directory.schools" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="292" width="306" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="u_r11" value="created_at : timestamptz DEFAULT now()" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="users_hdr">
+          <mxGeometry x="34" y="314" width="306" height="18" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ directory.districts (reference stub) ══ -->
+        <mxCell id="dist_hdr" value="directory.districts" style="swimlane;html=0;startSize=26;fontStyle=1;fontSize=12;fillColor=#f0f4ff;strokeColor=#28458b;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="880" y="80" width="300" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="dist_k1" value="*" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="dist_hdr">
+          <mxGeometry y="26" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="dist_r1" value="id : uuid (UUIDv7)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="dist_hdr">
+          <mxGeometry x="34" y="26" width="266" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="dist_r2" value="name : varchar(150)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="dist_hdr">
+          <mxGeometry x="34" y="48" width="266" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="dist_note" value="(full definition in directory schema)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="dist_hdr">
+          <mxGeometry x="4" y="70" width="296" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ directory.schools (reference stub) ══ -->
+        <mxCell id="school_hdr" value="directory.schools" style="swimlane;html=0;startSize=26;fontStyle=1;fontSize=12;fillColor=#f0f4ff;strokeColor=#28458b;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="880" y="220" width="300" height="114" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_k1" value="*" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="school_hdr">
+          <mxGeometry y="26" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_r1" value="id : uuid (UUIDv7)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="school_hdr">
+          <mxGeometry x="34" y="26" width="266" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_k2" value="+" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="school_hdr">
+          <mxGeometry y="48" width="34" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_r2" value="district_id : uuid → directory.districts" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="school_hdr">
+          <mxGeometry x="34" y="48" width="266" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_r3" value="name : varchar(200)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="school_hdr">
+          <mxGeometry x="34" y="70" width="266" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="sch_note" value="(full definition in directory schema)" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=8;fontSize=10;fontStyle=2;" vertex="1" parent="school_hdr">
+          <mxGeometry x="4" y="92" width="296" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ Scope rules annotation ══ -->
+        <mxCell id="scope_note" value="Role scope rules&#xa;─────────────────────&#xa;super_admin / content_admin / regional_director&#xa;  → district_id = NULL, school_id = NULL (global)&#xa;&#xa;program_admin / district_director / siso / stem_coordinator&#xa;  → district_id required, school_id = NULL&#xa;&#xa;headteacher / teacher&#xa;  → district_id required, school_id required&#xa;  (district is also derivable via school → district)" style="text;html=0;strokeColor=#cccccc;fillColor=#fffde7;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=10;fontFamily=Helvetica;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="460" width="380" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ WorkOS note ══ -->
+        <mxCell id="workos_note" value="WorkOS AuthKit handles&#xa;─────────────────────&#xa;· Email + password login&#xa;· Email verification &amp; password reset&#xa;· Magic code (OTP) login&#xa;· Google + other social providers&#xa;· Session tokens / JWTs&#xa;· 1M MAU free · No pause · US-hosted" style="text;html=0;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=10;fontFamily=Helvetica;fontStyle=2;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="340" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ Footnotes ══ -->
+        <mxCell id="fn1" value="† email is mirrored from WorkOS for display/query use; WorkOS is source of truth. Sync via webhook on email-change event." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Times New Roman;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="800" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="fn2" value="‡ Fields marked ‡ are managed entirely by WorkOS and are never stored in Railway Postgres." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Times New Roman;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="582" width="800" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="fn3" value="workos_id is the stable join key between WorkOS and Railway Postgres. Store it as UQ NOT NULL varchar(64)." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Times New Roman;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="604" width="800" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- ══ Connectors ══ -->
+
+        <!-- WorkOS → identity.users (dashed — logical, no FK) -->
+        <mxCell id="edge_workos_users" style="edgeStyle=orthogonalEdgeStyle;dashed=1;endArrow=open;endFill=0;strokeColor=#999999;" edge="1" source="workos_hdr" target="users_hdr" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_workos_label" value="workos_id links here" style="text;html=0;strokeColor=none;fillColor=none;fontSize=9;fontColor=#999999;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="400" y="168" width="52" height="28" as="geometry"/>
+        </mxCell>
+
+        <!-- identity.users → directory.districts -->
+        <mxCell id="edge_dist" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERone;exitX=1;exitY=0.82;entryX=0;entryY=0.5;strokeColor=#28458b;" edge="1" source="users_hdr" target="dist_hdr" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- identity.users → directory.schools -->
+        <mxCell id="edge_school" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERone;exitX=1;exitY=0.9;entryX=0;entryY=0.5;strokeColor=#28458b;" edge="1" source="users_hdr" target="school_hdr" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- directory.schools → directory.districts (school belongs to district) -->
+        <mxCell id="edge_sch_dist" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERone;exitX=0.5;exitY=0;entryX=0.5;entryY=1;strokeColor=#28458b;dashed=0;" edge="1" source="school_hdr" target="dist_hdr" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
