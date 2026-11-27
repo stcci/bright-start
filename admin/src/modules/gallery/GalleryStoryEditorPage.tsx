@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react'
 import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
+import { api } from '@/api'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import {
   getDistrictForSchool,
@@ -143,7 +144,13 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
         err = `"${file.name}" exceeds the 25 MB limit.`
         continue
       }
-      const persistedUrl = await persistLocalUploadFile(file)
+      let persistedUrl: string | null = null
+      try {
+        const uploaded = await api.uploadFile(file, 'stories')
+        persistedUrl = uploaded.url
+      } catch {
+        persistedUrl = await persistLocalUploadFile(file)
+      }
       const url = persistedUrl ?? URL.createObjectURL(file)
       if (!persistedUrl) {
         createdUrlsRef.current.push(url)

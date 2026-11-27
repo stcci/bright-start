@@ -27,6 +27,7 @@ import { DEFAULT_ADMIN_FILTERS, type AdminFilterState } from '@/types'
 
 export interface UploadedMediaSubmission {
   item: LinkedCategoryItem
+  objectKey?: string
   categoryId?: string | null
   categoryIds?: string[]
 }
@@ -102,18 +103,7 @@ export function AdminLayout() {
       .getGallery()
       .then((snapshot) => {
         if (cancelled) return
-        if (Array.isArray(snapshot.mediaLibrary) && snapshot.mediaLibrary.length > 0) {
-          setMediaLibrary(snapshot.mediaLibrary)
-        }
-        if (Array.isArray(snapshot.stories) && snapshot.stories.length > 0) {
-          setStories(snapshot.stories)
-        }
-        if (Array.isArray(snapshot.galleryCategories) && snapshot.galleryCategories.length > 0) {
-          setGalleryCategories(snapshot.galleryCategories)
-        }
-        if (Array.isArray(snapshot.storyCategories) && snapshot.storyCategories.length > 0) {
-          setStoryCategories(snapshot.storyCategories)
-        }
+        applySnapshot(snapshot)
       })
       .catch(() => {
         // API unavailable — static demo data already in state; fall back to local bridge in DEV
@@ -231,6 +221,30 @@ export function AdminLayout() {
         }),
       )
     }
+
+    const apiItems = submissions.map((sub) => {
+      const catIds =
+        sub.categoryIds && sub.categoryIds.length > 0
+          ? sub.categoryIds
+          : sub.categoryId
+            ? [sub.categoryId]
+            : []
+      return {
+        title: sub.item.hasTitle === false ? null : sub.item.title,
+        hasTitle: sub.item.hasTitle ?? true,
+        schoolName: sub.item.schoolName ?? null,
+        caption: sub.item.summary,
+        mediaType: sub.item.mediaType ?? ('image' as const),
+        objectKey: sub.objectKey ?? sub.item.thumbnail,
+        duration: sub.item.duration,
+        fileSizeBytes: sub.item.fileSizeBytes ?? 1,
+        visibility: sub.item.visibility ?? ('private' as const),
+        uploadedAt: sub.item.date || new Date().toISOString().slice(0, 10),
+        categoryIds: catIds,
+        primaryCategoryId: sub.categoryId ?? catIds[0] ?? null,
+      }
+    })
+    void api.createMedia(apiItems).then(applySnapshot).catch(() => {})
   }
 
   function handleUpdateMediaItem(
@@ -326,6 +340,29 @@ export function AdminLayout() {
         }
       }),
     )
+
+    const resolvedCatIds =
+      nextCategoryIds !== undefined
+        ? nextCategoryIds
+        : nextCategoryId !== undefined
+          ? nextCategoryId
+            ? [nextCategoryId]
+            : []
+          : undefined
+
+    void api
+      .updateMedia(id, {
+        title: patch.hasTitle === false ? null : patch.title,
+        hasTitle: patch.hasTitle,
+        schoolName: patch.schoolName !== undefined ? patch.schoolName || null : undefined,
+        caption: patch.summary,
+        visibility: patch.visibility,
+        uploadedAt: patch.date,
+        categoryIds: resolvedCatIds,
+        primaryCategoryId: nextCategoryId,
+      })
+      .then(applySnapshot)
+      .catch(() => {})
   }
 
   function handleBatchUpdateMediaVisibility(ids: string[], visibility: MediaVisibility) {
@@ -555,6 +592,16 @@ export function AdminLayout() {
 
     if (scope === 'gallery') {
       setGalleryCategories(updater)
+      for (const item of additions) {
+        const nextCatIds = [...new Set([...(item.categoryIds ?? []), categoryId])]
+        void api
+          .updateMedia(item.id, {
+            categoryIds: nextCatIds,
+            primaryCategoryId: item.primaryCategoryId ?? categoryId,
+          })
+          .then(applySnapshot)
+          .catch(() => {})
+      }
     } else {
       setStoryCategories(updater)
       setStories((prev) =>
@@ -564,6 +611,9 @@ export function AdminLayout() {
             : story,
         ),
       )
+      for (const item of additions) {
+        void api.updateStory(item.id, { categoryId }).then(applySnapshot).catch(() => {})
+      }
     }
   }
 
@@ -584,6 +634,18 @@ export function AdminLayout() {
 
     if (scope === 'gallery') {
       setGalleryCategories(updater)
+      const target = mediaLibrary.find((m) => m.id === itemId)
+      if (target) {
+        const nextCatIds = (target.categoryIds ?? []).filter((cid) => cid !== categoryId)
+        void api
+          .updateMedia(itemId, {
+            categoryIds: nextCatIds,
+            primaryCategoryId:
+              target.primaryCategoryId === categoryId ? (nextCatIds[0] ?? null) : target.primaryCategoryId,
+          })
+          .then(applySnapshot)
+          .catch(() => {})
+      }
     } else {
       setStoryCategories(updater)
       setStories((prev) =>
@@ -593,6 +655,7 @@ export function AdminLayout() {
             : story,
         ),
       )
+      void api.updateStory(itemId, { categoryId: null }).then(applySnapshot).catch(() => {})
     }
   }
 

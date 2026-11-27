@@ -1,6 +1,30 @@
-import { eq } from 'drizzle-orm'
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  CreateBucketCommand,
+  HeadBucketCommand,
+  PutBucketPolicyCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
+import { eq, sql } from 'drizzle-orm'
 import { createDb } from './index.ts'
-import { categories, districts, partners, schools } from './schema/index.ts'
+import {
+  categories,
+  districts,
+  impactStories,
+  mediaAssets,
+  mediaCategoryLinks,
+  partners,
+  schools,
+  storyPhotos,
+} from './schema/index.ts'
+import {
+  CUSTOM_SEED_CATEGORIES,
+  SEED_MEDIA_ASSETS,
+  SEED_S3_ASSETS,
+  SEED_STORIES,
+} from './seedGalleryData.ts'
 
 function toSlug(input: string): string {
   return input
@@ -355,12 +379,192 @@ async function seed() {
             })
         }
       }
+
+      for (const c of CUSTOM_SEED_CATEGORIES) {
+        await tx
+          .insert(categories)
+          .values({
+            scope: c.scope,
+            slug: c.slug,
+            name: c.name,
+            accentColor: c.accentColor,
+            visibility: 'public',
+            isSystem: false,
+            sortOrder: c.sortOrder,
+          })
+          .onConflictDoNothing({
+            target: [categories.scope, categories.slug],
+          })
+      }
+
+      const schoolRows = await tx.select({ id: schools.id, name: schools.name }).from(schools)
+      const schoolIdByName = new Map(schoolRows.map((s) => [s.name, s.id]))
+
+      const categoryRows = await tx
+        .select({ id: categories.id, scope: categories.scope, slug: categories.slug })
+        .from(categories)
+      const categoryIdByScopeSlug = new Map(
+        categoryRows.map((c) => [`${c.scope}:${c.slug}`, c.id]),
+      )
+
+      const [{ count: mediaCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(mediaAssets)
+
+      if (mediaCount === 0) {
+        for (const asset of SEED_MEDIA_ASSETS) {
+          const [inserted] = await tx
+            .insert(mediaAssets)
+            .values({
+              schoolId: schoolIdByName.get(asset.schoolName) ?? null,
+              title: asset.title,
+              caption: asset.caption,
+              mediaType: asset.mediaType,
+              objectKey: asset.objectKey,
+              durationSeconds: asset.durationSeconds,
+              fileSizeBytes: asset.fileSizeBytes,
+              visibility: asset.visibility,
+              uploadedAt: asset.uploadedAt,
+            })
+            .returning({ id: mediaAssets.id })
+
+          for (const [idx, slug] of asset.categorySlugs.entries()) {
+            const catId = categoryIdByScopeSlug.get(`gallery:${slug}`)
+            if (!catId) continue
+            await tx.insert(mediaCategoryLinks).values({
+              assetId: inserted.id,
+              categoryId: catId,
+              isPrimary: idx === 0,
+            })
+          }
+        }
+      }
+
+      const [{ count: storyCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(impactStories)
+
+      if (storyCount === 0) {
+        for (const story of SEED_STORIES) {
+          const categoryId = story.categorySlug
+            ? (categoryIdByScopeSlug.get(`stories:${story.categorySlug}`) ?? null)
+            : null
+          const [insertedStory] = await tx
+            .insert(impactStories)
+            .values({
+              title: story.title,
+              categoryId,
+              schoolId: schoolIdByName.get(story.schoolName) ?? null,
+              beforeDateLabel: story.beforeDateLabel,
+              afterDateLabel: story.afterDateLabel,
+              beforeSummary: story.beforeSummary,
+              afterSummary: story.afterSummary,
+              beforeStory: story.beforeNarrative,
+              intervention: story.interventionSummary,
+              afterStory: story.afterNarrative,
+              impactMetric: story.impactMetric,
+              quoteText: story.quoteText,
+              quoteAuthor: story.quoteAuthor,
+              visibility: story.visibility,
+            })
+            .returning({ id: impactStories.id })
+
+          const photoRows = [
+            ...story.beforePhotos.map((p, idx) => ({
+              storyId: insertedStory.id,
+              phase: 'before' as const,
+              objectKey: p.objectKey,
+              caption: p.caption,
+              dateLabel: p.dateLabel,
+              isCover: false,
+              sortOrder: idx,
+            })),
+            ...story.afterPhotos.map((p, idx) => ({
+              storyId: insertedStory.id,
+              phase: 'after' as const,
+              objectKey: p.objectKey,
+              caption: p.caption,
+              dateLabel: p.dateLabel,
+              isCover: idx === 0,
+              sortOrder: idx,
+            })),
+          ]
+
+          if (photoRows.length > 0) {
+            await tx.insert(storyPhotos).values(photoRows)
+          }
+        }
+      }
     })
 
-    console.log('Seeded 7 districts, 14 schools, 6 partners, and 6 system categories.')
+    await seedObjectStorage()
+    console.log(
+      'Seeded 7 districts, 14 schools, 6 partners, categories, gallery media, impact stories, and S3 object storage.',
+    )
   } finally {
     await pool.end()
   }
+}
+
+async function seedObjectStorage() {
+  const endpoint = process.env.S3_ENDPOINT
+  if (!endpoint) return
+
+  const galleryBucket = process.env.S3_GALLERY_BUCKET ?? 'brightstart-gallery'
+  const profileBucket = process.env.S3_PROFILE_BUCKET ?? 'brightstart-profile'
+
+  const s3 = new S3Client({
+    endpoint,
+    region: process.env.S3_REGION ?? 'auto',
+    forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? 'true') !== 'false',
+    credentials: {
+      accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'brightstart',
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? 'brightstart-dev-secret',
+    },
+  })
+
+  for (const bucket of [galleryBucket, profileBucket]) {
+    try {
+      await s3.send(new HeadBucketCommand({ Bucket: bucket }))
+    } catch {
+      await s3.send(new CreateBucketCommand({ Bucket: bucket }))
+    }
+  }
+
+  await s3.send(
+    new PutBucketPolicyCommand({
+      Bucket: galleryBucket,
+      Policy: JSON.stringify({
+        Version: '2012-10-17',
+        Statement: [
+          {
+            Effect: 'Allow',
+            Principal: '*',
+            Action: ['s3:GetObject'],
+            Resource: [`arn:aws:s3:::${galleryBucket}/*`],
+          },
+        ],
+      }),
+    }),
+  )
+
+  const publicRoot = path.resolve(import.meta.dirname, '../../../public')
+  let uploaded = 0
+  for (const asset of SEED_S3_ASSETS) {
+    const fullPath = path.join(publicRoot, asset.localPath)
+    if (!fs.existsSync(fullPath)) continue
+    const body = fs.readFileSync(fullPath)
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: galleryBucket,
+        Key: asset.objectKey,
+        Body: body,
+        ContentType: asset.mime,
+      }),
+    )
+    uploaded++
+  }
+  console.log(`Synced ${uploaded} default assets to S3 bucket "${galleryBucket}".`)
 }
 
 await seed()

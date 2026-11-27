@@ -121,9 +121,7 @@ export function GalleryApp({
 
   const allGalleryItems = useMemo(() => {
     if (!localSnapshot?.mediaLibrary) return GALLERY_ITEMS
-    const syncedPublic = mapSyncedMediaToGalleryItems(localSnapshot)
-    const syncedIds = new Set(syncedPublic.map((item) => item.id))
-    return [...syncedPublic, ...GALLERY_ITEMS.filter((item) => !syncedIds.has(item.id))]
+    return mapSyncedMediaToGalleryItems(localSnapshot)
   }, [localSnapshot])
 
   const allCustomCategories = useMemo(() => {

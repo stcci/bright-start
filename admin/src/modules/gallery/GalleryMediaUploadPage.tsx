@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
+import { api } from '@/api'
 import type { AdminOutletContext, UploadedMediaSubmission } from '@/components/AdminLayout'
 import {
   formatFileSize,
@@ -344,12 +345,21 @@ export function GalleryMediaUploadPage() {
       })
 
       try {
-        const [persistedUrl] = await Promise.all([
-          persistLocalUploadFile(entry.file),
+        const uploadViaApi = async () => {
+          try {
+            return await api.uploadFile(entry.file, 'media')
+          } catch {
+            const localUrl = await persistLocalUploadFile(entry.file)
+            return localUrl ? { url: localUrl, objectKey: localUrl } : null
+          }
+        }
+        const [uploaded] = await Promise.all([
+          uploadViaApi(),
           uploadQueuedMediaFile(entry, stepDelayMs),
         ])
         if (!mountedRef.current) return
 
+        const persistedUrl = uploaded?.url ?? null
         const mediaUrl = persistedUrl ?? entry.previewUrl
         const trimmedTitle = entry.title.trim()
         const hasTitle = trimmedTitle.length > 0
@@ -403,6 +413,7 @@ export function GalleryMediaUploadPage() {
         }
         succeededSubmissions.push({
           item,
+          objectKey: uploaded?.objectKey,
           categoryId: effectivePrimaryId,
           categoryIds: effectiveCatIds,
         })
