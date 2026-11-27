@@ -11,7 +11,7 @@ These rules apply across the **entire monorepo**:
 | Admin console | `admin/` | Standalone admin app (routed pages inside an Admin Shell) |
 | Shared UI library | `packages/ui/` | `@brightstart/ui` — primitives and motion tokens used by both apps |
 
-> This file includes and extends the rules from the root `AGENTS.md`. If the two ever conflict, this file wins.
+> The root `AGENTS.md` only points here. Keep all design and coding rules in this file.
 
 ---
 
