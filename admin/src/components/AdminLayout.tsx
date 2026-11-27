@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { NoticeCallout } from '@brightstart/ui'
+import { api, type GallerySnapshot } from '@/api'
 import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
 import { AdminTopbar } from '@/components/AdminTopbar'
 import { useAuth } from '@/context/useAuth'
@@ -83,54 +84,74 @@ export function AdminLayout() {
   const [comingSoonNotice, setComingSoonNotice] = useState<ComingSoonNoticeState | null>(null)
   const noticeRef = useRef<HTMLDivElement>(null)
 
-  // Shared Media Library, Stories & Category state so uploads, edits, and category links stay in sync
+  // Shared Media Library, Stories & Category state so uploads, edits, and category links stay in sync.
+  // Seeded with static demo data first; replaced by the real API snapshot on mount.
   const [mediaLibrary, setMediaLibrary] = useState<LinkedCategoryItem[]>(UPLOADED_GALLERY_MEDIA)
   const [stories, setStories] = useState<StoryRecord[]>(INITIAL_STORIES)
   const [categoryScope, setCategoryScope] = useState<CategoryScope>('gallery')
   const [galleryCategories, setGalleryCategories] = useState<CategoryRecord[]>(
     INITIAL_GALLERY_CATEGORIES,
   )
-  const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(
-    INITIAL_STORY_CATEGORIES,
-  )
-  const [localSyncHydrated, setLocalSyncHydrated] = useState(!import.meta.env.DEV)
+  const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(INITIAL_STORY_CATEGORIES)
+  const [apiHydrated, setApiHydrated] = useState(false)
 
-  // Hydrate shared local dev store on mount so uploads/edits persist and sync to the Public Gallery (:5174)
+  // Hydrate from real API on mount; fall back gracefully to static demo data on error.
   useEffect(() => {
-    if (!import.meta.env.DEV) return
     let cancelled = false
-    void loadLocalGalleryState().then((snapshot) => {
-      if (cancelled) return
-      if (snapshot) {
-        if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
-        if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
-        if (Array.isArray(snapshot.galleryCategories)) {
+    api
+      .getGallery()
+      .then((snapshot) => {
+        if (cancelled) return
+        if (Array.isArray(snapshot.mediaLibrary) && snapshot.mediaLibrary.length > 0) {
+          setMediaLibrary(snapshot.mediaLibrary)
+        }
+        if (Array.isArray(snapshot.stories) && snapshot.stories.length > 0) {
+          setStories(snapshot.stories)
+        }
+        if (Array.isArray(snapshot.galleryCategories) && snapshot.galleryCategories.length > 0) {
           setGalleryCategories(snapshot.galleryCategories)
         }
-        if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
-      }
-      setLocalSyncHydrated(true)
-    })
+        if (Array.isArray(snapshot.storyCategories) && snapshot.storyCategories.length > 0) {
+          setStoryCategories(snapshot.storyCategories)
+        }
+      })
+      .catch(() => {
+        // API unavailable — static demo data already in state; fall back to local bridge in DEV
+        if (!import.meta.env.DEV) return
+        void loadLocalGalleryState().then((local) => {
+          if (cancelled || !local) return
+          if (Array.isArray(local.mediaLibrary)) setMediaLibrary(local.mediaLibrary)
+          if (Array.isArray(local.stories)) setStories(local.stories)
+          if (Array.isArray(local.galleryCategories)) setGalleryCategories(local.galleryCategories)
+          if (Array.isArray(local.storyCategories)) setStoryCategories(local.storyCategories)
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setApiHydrated(true)
+      })
     return () => {
       cancelled = true
     }
   }, [])
 
-  // Persist every admin gallery mutation to the local dev bridge so the Public Gallery reflects it live
+  // Mirror every admin mutation to the local dev bridge so the Public Gallery (:5174) also reflects changes.
   useEffect(() => {
-    if (!import.meta.env.DEV || !localSyncHydrated) return
+    if (!import.meta.env.DEV || !apiHydrated) return
     const timer = window.setTimeout(() => {
-      void saveLocalGalleryState({
-        mediaLibrary,
-        stories,
-        galleryCategories,
-        storyCategories,
-      })
+      void saveLocalGalleryState({ mediaLibrary, stories, galleryCategories, storyCategories })
     }, 60)
     return () => window.clearTimeout(timer)
-  }, [localSyncHydrated, mediaLibrary, stories, galleryCategories, storyCategories])
+  }, [apiHydrated, mediaLibrary, stories, galleryCategories, storyCategories])
 
   const liveStoryCatalog = stories.map(storyToLinkedCategoryItem)
+
+  /** Apply a full gallery snapshot returned by any API mutation. */
+  function applySnapshot(snapshot: GallerySnapshot) {
+    if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
+    if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
+    if (Array.isArray(snapshot.galleryCategories)) setGalleryCategories(snapshot.galleryCategories)
+    if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
+  }
 
   const initials = user?.name
     ? user.name
@@ -325,6 +346,7 @@ export function AdminLayout() {
         }
       }),
     )
+    void api.batchUpdateVisibility(ids, visibility).then(applySnapshot).catch(() => {})
   }
 
   function handleDeleteMediaItems(ids: string[]) {
@@ -344,6 +366,7 @@ export function AdminLayout() {
         }
       }),
     )
+    void api.deleteMedia(ids).then(applySnapshot).catch(() => {})
   }
 
   function syncStoryIntoCategories(story: StoryRecord) {
@@ -385,6 +408,7 @@ export function AdminLayout() {
     if (story.categoryId) {
       syncStoryIntoCategories(story)
     }
+    void api.createStory(story).then(applySnapshot).catch(() => {})
   }
 
   function handleUpdateStory(id: string, patch: Partial<StoryRecord>) {
@@ -404,6 +428,7 @@ export function AdminLayout() {
     if (updatedStory) {
       syncStoryIntoCategories(updatedStory)
     }
+    void api.updateStory(id, patch).then(applySnapshot).catch(() => {})
   }
 
   function handleToggleStoryVisibility(id: string, nextVisibility: StoryVisibility) {
@@ -425,6 +450,7 @@ export function AdminLayout() {
         }
       }),
     )
+    void api.deleteStory(id).then(applySnapshot).catch(() => {})
   }
 
   function handleCreateCategory({
@@ -453,6 +479,7 @@ export function AdminLayout() {
     } else {
       setStoryCategories((prev) => [next, ...prev])
     }
+    void api.createCategory(scope, name, color).then(applySnapshot).catch(() => {})
   }
 
   function handleUpdateCategory(
@@ -478,6 +505,14 @@ export function AdminLayout() {
     } else {
       setStoryCategories(updater)
     }
+    void api
+      .updateCategory(id, {
+        name: patch.name,
+        color: patch.color,
+        visibility: patch.visibility,
+      })
+      .then(applySnapshot)
+      .catch(() => {})
   }
 
   function handleLinkCategoryItems(scope: CategoryScope, categoryId: string, itemIds: string[]) {
@@ -570,6 +605,7 @@ export function AdminLayout() {
         prev.map((story) => (story.categoryId === id ? { ...story, categoryId: null } : story)),
       )
     }
+    void api.deleteCategory(id).then(applySnapshot).catch(() => {})
   }
 
   async function handleSignOut() {

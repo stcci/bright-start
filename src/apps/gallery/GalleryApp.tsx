@@ -72,35 +72,49 @@ export function GalleryApp({
   const [viewerAutoPlay, setViewerAutoPlay] = useState(false)
   const [localSnapshot, setLocalSnapshot] = useState<LocalSyncedGallerySnapshot | null>(null)
 
-  // Local dev bridge: auto-sync uploads, stories, and categories from Admin (:5175) in real time
+  // Fetch gallery data from the real API; fall back to local dev bridge on failure.
   useEffect(() => {
-    if (!import.meta.env.DEV) return
     let active = true
 
-    const refresh = () => {
-      void fetchLocalSyncedGallerySnapshot().then((snapshot) => {
-        if (active && snapshot) setLocalSnapshot(snapshot)
-      })
+    const applyApiSnapshot = (data: LocalSyncedGallerySnapshot) => {
+      if (active) setLocalSnapshot(data)
     }
 
-    refresh()
+    const fetchApi = () => {
+      void fetch('/api/gallery', { cache: 'no-store' })
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`API ${res.status}`)
+          return res.json() as Promise<LocalSyncedGallerySnapshot>
+        })
+        .then(applyApiSnapshot)
+        .catch(() => {
+          // API unreachable — fall back to local dev bridge
+          if (!import.meta.env.DEV) return
+          void fetchLocalSyncedGallerySnapshot().then((snapshot) => {
+            if (active && snapshot) setLocalSnapshot(snapshot)
+          })
+        })
+    }
 
+    fetchApi()
+
+    // In DEV also listen to the SSE bridge for live updates from the Admin app
     let events: EventSource | null = null
-    if (typeof EventSource !== 'undefined') {
+    if (import.meta.env.DEV && typeof EventSource !== 'undefined') {
       events = new EventSource('/__local-gallery/events')
-      events.addEventListener('update', refresh)
+      events.addEventListener('update', fetchApi)
     }
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') refresh()
+      if (document.visibilityState === 'visible') fetchApi()
     }
-    window.addEventListener('focus', refresh)
+    window.addEventListener('focus', fetchApi)
     document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       active = false
       events?.close()
-      window.removeEventListener('focus', refresh)
+      window.removeEventListener('focus', fetchApi)
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])

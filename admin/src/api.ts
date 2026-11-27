@@ -3,6 +3,22 @@
  * Mirrors the STCCI Admin pattern: sends credentials and redirects to /login on 401s.
  */
 
+import type {
+  CategoryRecord,
+  LinkedCategoryItem,
+  MediaVisibility,
+  CategoryScope,
+} from '@/modules/gallery/galleryCategoriesData'
+import type { StoryRecord } from '@/modules/gallery/galleryStoriesData'
+
+/** Shape returned by every gallery mutation and the GET /api/admin/gallery snapshot. */
+export interface GallerySnapshot {
+  mediaLibrary: LinkedCategoryItem[]
+  stories: StoryRecord[]
+  galleryCategories: CategoryRecord[]
+  storyCategories: CategoryRecord[]
+}
+
 export interface ApiFetchOptions extends RequestInit {
   skipAuthRedirect?: boolean
 }
@@ -58,9 +74,11 @@ export async function apiFetch<T = Record<string, unknown>>(
 }
 
 export const api = {
-  getMe: () => apiFetch<{ success: boolean; user?: import('./types').AdminUser }>('/api/admin/me', {
-    skipAuthRedirect: true,
-  }),
+  // — Auth —
+  getMe: () =>
+    apiFetch<{ success: boolean; user?: import('./types').AdminUser }>('/api/admin/me', {
+      skipAuthRedirect: true,
+    }),
   login: (email: string, password: string) =>
     apiFetch<{ success: boolean; user: import('./types').AdminUser }>('/api/admin/login', {
       method: 'POST',
@@ -68,7 +86,113 @@ export const api = {
       skipAuthRedirect: true,
     }),
   logout: () => apiFetch<{ success: boolean }>('/api/admin/logout', { method: 'POST' }),
-  getDashboard: () => apiFetch('/api/admin/dashboard'),
-  getGallery: () => apiFetch('/api/admin/gallery'),
-  getStories: () => apiFetch('/api/admin/stories'),
+
+  // — Gallery snapshot —
+  getGallery: () => apiFetch<GallerySnapshot>('/api/admin/gallery'),
+
+  // — Media —
+  uploadFile: (file: File, folder = 'media') => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('folder', folder)
+    return apiFetch<{
+      ok: boolean
+      objectKey: string
+      url: string
+      fileSizeBytes: number
+      mediaType: 'image' | 'video'
+    }>('/api/admin/uploads', { method: 'POST', body: form })
+  },
+  createMedia: (items: {
+    title?: string | null
+    hasTitle?: boolean
+    schoolName?: string | null
+    caption?: string
+    mediaType: 'image' | 'video'
+    objectKey: string
+    thumbnailKey?: string | null
+    duration?: string
+    fileSizeBytes: number
+    visibility?: MediaVisibility
+    uploadedAt: string
+    categoryIds?: string[]
+    primaryCategoryId?: string | null
+  }[]) =>
+    apiFetch<GallerySnapshot & { ok: boolean; createdIds: string[] }>(
+      '/api/admin/gallery/media',
+      { method: 'POST', body: JSON.stringify({ items }) },
+    ),
+  updateMedia: (
+    id: string,
+    patch: {
+      title?: string | null
+      hasTitle?: boolean
+      schoolName?: string | null
+      caption?: string | null
+      visibility?: MediaVisibility
+      uploadedAt?: string
+      categoryIds?: string[]
+      primaryCategoryId?: string | null
+    },
+  ) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>(`/api/admin/gallery/media/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  batchUpdateVisibility: (ids: string[], visibility: MediaVisibility) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media-visibility', {
+      method: 'PATCH',
+      body: JSON.stringify({ ids, visibility }),
+    }),
+  deleteMedia: (ids: string[]) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media', {
+      method: 'DELETE',
+      body: JSON.stringify({ ids }),
+    }),
+
+  // — Stories —
+  createStory: (story: Omit<StoryRecord, 'updatedLabel'>) =>
+    apiFetch<GallerySnapshot & { ok: boolean; id: string }>('/api/admin/stories', {
+      method: 'POST',
+      body: JSON.stringify(story),
+    }),
+  updateStory: (id: string, patch: Partial<Omit<StoryRecord, 'id' | 'updatedLabel'>>) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>(`/api/admin/stories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deleteStory: (id: string) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>(`/api/admin/stories/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // — Categories —
+  createCategory: (scope: CategoryScope, name: string, color: string) =>
+    apiFetch<GallerySnapshot & { ok: boolean; id: string }>('/api/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify({ scope, name, color }),
+    }),
+  updateCategory: (
+    id: string,
+    patch: { name?: string; color?: string; visibility?: CategoryRecord['visibility'] },
+  ) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>(`/api/admin/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deleteCategory: (id: string) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>(`/api/admin/categories/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // — Profile avatar —
+  getAvatar: () => apiFetch<{ avatarUrl: string | null }>('/api/admin/profile/avatar'),
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return apiFetch<{ ok: boolean; avatarMediaAssetId: string; avatarUrl: string }>(
+      '/api/admin/profile/avatar',
+      { method: 'POST', body: form },
+    )
+  },
 }
