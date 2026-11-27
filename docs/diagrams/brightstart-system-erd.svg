@@ -1,0 +1,306 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1820 1150" width="100%" height="100%" style="background:#ffffff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#17243a" flood-opacity="0.08" />
+    </filter>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#28458b"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0e6b40"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#e58d0b"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#827dbd"/>
+    </marker>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#17243a"/>
+    </marker>
+  </defs>
+
+  <!-- TITLE BLOCK -->
+  <text x="40" y="38" font-size="22" font-weight="800" fill="#17243a">BRIGHTSTART WEB — INITIAL RELEASE CORE SYSTEM ERD</text>
+  <text x="40" y="62" font-size="12" fill="#6d6b67">4 Independent Schemas (identity, directory, gallery, audit) • All UUIDv7 • In-module FKs only • Cross-module references are plain logical UUIDs</text>
+
+  <!-- ============================================== -->
+  <!-- MODULE 1: identity                             -->
+  <!-- ============================================== -->
+  <g transform="translate(40, 85)">
+    <rect width="330" height="360" rx="8" fill="#f8fafd" stroke="#28458b" stroke-width="2"/>
+    <rect width="180" height="26" rx="4" fill="#28458b"/>
+    <text x="12" y="18" font-size="11" font-weight="700" fill="#ffffff">identity schema</text>
+
+    <!-- users table -->
+    <g transform="translate(18, 40)" filter="url(#card-shadow)">
+      <rect width="294" height="280" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 294 0 L 294 30 L 0 30 Z" fill="#28458b"/>
+      <text x="147" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">users</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 50)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">UQ</tspan>   email : varchar(255)</text>
+        <text y="40">     name : varchar(150)</text>
+        <text y="60">     role : varchar(30)</text>
+        <text y="78" font-size="9.5" fill="#6d6b67" font-style="italic">  CHECK (super_admin, content_admin...)</text>
+        <text y="98">     avatar_url : varchar(500)</text>
+        <text y="118">     is_active : boolean DEFAULT true</text>
+        <text y="138">     last_sign_in_at : timestamptz</text>
+        <text y="158">     created_at : timestamptz</text>
+        <text y="178">     updated_at : timestamptz</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============================================== -->
+  <!-- MODULE 2: directory                            -->
+  <!-- ============================================== -->
+  <g transform="translate(40, 470)">
+    <rect width="330" height="640" rx="8" fill="#f4fbf7" stroke="#0e6b40" stroke-width="2"/>
+    <rect width="180" height="26" rx="4" fill="#0e6b40"/>
+    <text x="12" y="18" font-size="11" font-weight="700" fill="#ffffff">directory schema</text>
+
+    <!-- districts table -->
+    <g transform="translate(18, 40)" filter="url(#card-shadow)">
+      <rect width="294" height="170" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 294 0 L 294 30 L 0 30 Z" fill="#0e6b40"/>
+      <text x="147" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">districts</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 50)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">UQ</tspan>   slug : varchar(50)</text>
+        <text y="40">     name : varchar(150)</text>
+        <text y="60">     short_name : varchar(50)</text>
+        <text y="80">     accent_color : varchar(20)</text>
+        <text y="100">     logo_url : varchar(500)</text>
+      </g>
+    </g>
+
+    <!-- schools table -->
+    <g transform="translate(18, 235)" filter="url(#card-shadow)">
+      <rect width="294" height="175" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 294 0 L 294 30 L 0 30 Z" fill="#0e6b40"/>
+      <text x="147" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">schools</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 50)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#0e6b40">FK</tspan>   district_id : uuid</text>
+        <text y="40">     name : varchar(200)</text>
+        <text y="60">     community : varchar(150)</text>
+        <text y="80"><tspan font-weight="700" fill="#28458b">UQ</tspan>   slug : varchar(150)</text>
+        <text y="100">     cover_image_url : varchar(500)</text>
+      </g>
+    </g>
+
+    <!-- In-module FK: districts -> schools -->
+    <path d="M 165 210 L 165 235" fill="none" stroke="#0e6b40" stroke-width="2" marker-end="url(#arr-green)"/>
+    <text x="175" y="225" font-size="10" font-weight="bold" fill="#0e6b40">1 : N</text>
+
+    <!-- partners table -->
+    <g transform="translate(18, 435)" filter="url(#card-shadow)">
+      <rect width="294" height="175" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 294 0 L 294 30 L 0 30 Z" fill="#0e6b40"/>
+      <text x="147" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">partners</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 50)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">UQ</tspan>   slug : varchar(50)</text>
+        <text y="40">     name : varchar(150)</text>
+        <text y="60">     short_name : varchar(50)</text>
+        <text y="80">     role_type : varchar(50)</text>
+        <text y="100">     logo_url : varchar(500)</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============================================== -->
+  <!-- MODULE 3: gallery                              -->
+  <!-- ============================================== -->
+  <g transform="translate(400, 85)">
+    <rect width="990" height="1025" rx="8" fill="#fdfaf6" stroke="#e58d0b" stroke-width="2"/>
+    <rect width="180" height="26" rx="4" fill="#e58d0b"/>
+    <text x="12" y="18" font-size="11" font-weight="700" fill="#ffffff">gallery schema</text>
+
+    <!-- media_assets table -->
+    <g transform="translate(25, 40)" filter="url(#card-shadow)">
+      <rect width="280" height="395" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 280 0 L 280 30 L 0 30 Z" fill="#28458b"/>
+      <text x="140" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">media_assets</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20" fill="#0e6b40">     school_id : uuid (LOGIC)</text>
+        <text y="40" fill="#28458b">     uploaded_by_user_id (LOGIC)</text>
+        <text y="60">     title : varchar(255)</text>
+        <text y="80">     caption : text</text>
+        <text y="100">     media_type : varchar(20)</text>
+        <text y="120"><tspan font-weight="700" fill="#28458b">UQ</tspan>   storage_key : varchar(500)</text>
+        <text y="140">     thumbnail_key : varchar(500)</text>
+        <text y="160">     mime_type : varchar(100)</text>
+        <text y="180">     file_size_bytes : bigint</text>
+        <text y="200">     width, height : integer</text>
+        <text y="220">     duration_seconds : integer</text>
+        <text y="240">     visibility : varchar(20)</text>
+        <text y="260">     captured_on : date</text>
+        <text y="280">     created_at : timestamptz</text>
+      </g>
+    </g>
+
+    <!-- media_categories table -->
+    <g transform="translate(25, 465)" filter="url(#card-shadow)">
+      <rect width="260" height="175" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 260 0 L 260 30 L 0 30 Z" fill="#28458b"/>
+      <text x="130" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">media_categories</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">UQ</tspan>   slug : varchar(100)</text>
+        <text y="40">     name : varchar(150)</text>
+        <text y="60">     description : text</text>
+        <text y="80">     visibility : varchar(20)</text>
+        <text y="100">     sort_order : integer</text>
+      </g>
+    </g>
+
+    <!-- media_category_assignments table -->
+    <g transform="translate(25, 675)" filter="url(#card-shadow)">
+      <rect width="280" height="115" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 280 0 L 280 30 L 0 30 Z" fill="#17243a"/>
+      <text x="140" y="20" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">media_category_assignments</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK,FK</tspan> media_asset_id : uuid</text>
+        <text y="20"><tspan font-weight="700" fill="#e58d0b">PK,FK</tspan> media_category_id : uuid</text>
+        <text y="40">      is_primary : boolean</text>
+      </g>
+    </g>
+
+    <!-- story_categories table -->
+    <g transform="translate(355, 40)" filter="url(#card-shadow)">
+      <rect width="260" height="155" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 260 0 L 260 30 L 0 30 Z" fill="#28458b"/>
+      <text x="130" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">story_categories</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">UQ</tspan>   slug : varchar(100)</text>
+        <text y="40">     name : varchar(150)</text>
+        <text y="60">     description : text</text>
+        <text y="80">     visibility : varchar(20)</text>
+      </g>
+    </g>
+
+    <!-- impact_stories table -->
+    <g transform="translate(345, 230)" filter="url(#card-shadow)">
+      <rect width="320" height="470" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 320 0 L 320 30 L 0 30 Z" fill="#28458b"/>
+      <text x="160" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">impact_stories</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>    id : uuid (UUIDv7)</text>
+        <text y="20" fill="#0e6b40">      school_id : uuid (LOGIC)</text>
+        <text y="40"><tspan font-weight="700" fill="#28458b">FK</tspan>     story_category_id : uuid</text>
+        <text y="60"><tspan font-weight="700" fill="#e58d0b">FK,NN</tspan>  primary_before_asset_id : uuid</text>
+        <text y="80"><tspan font-weight="700" fill="#e58d0b">FK,NN</tspan>  primary_after_asset_id : uuid</text>
+        <text y="100" fill="#28458b">      created_by_user_id (LOGIC)</text>
+        <text y="120">      title : varchar(255)</text>
+        <text y="140">      visibility : varchar(20)</text>
+        <text y="160">      summary : text</text>
+        <text y="180">      before_narrative : text</text>
+        <text y="200">      intervention : text</text>
+        <text y="220">      after_narrative : text</text>
+        <text y="240">      key_metric_value, label</text>
+        <text y="260">      quote_text, author, role</text>
+        <text y="280">      created_at, updated_at</text>
+        <text y="304" font-size="9.5" fill="#e58d0b" font-weight="bold">CHECK (primary_before &lt;&gt; primary_after)</text>
+      </g>
+    </g>
+
+    <!-- In-module FK: story_categories -> impact_stories -->
+    <path d="M 485 195 L 485 230" fill="none" stroke="#28458b" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+    <!-- In-module FKs: media_assets -> impact_stories (before/after) -->
+    <path d="M 305 320 L 345 320" fill="none" stroke="#e58d0b" stroke-width="2" marker-end="url(#arr-amber)"/>
+    <text x="312" y="312" font-size="9" font-weight="bold" fill="#e58d0b">before</text>
+
+    <path d="M 305 350 L 345 350" fill="none" stroke="#e58d0b" stroke-width="2" marker-end="url(#arr-amber)"/>
+    <text x="312" y="342" font-size="9" font-weight="bold" fill="#e58d0b">after</text>
+
+    <!-- story_media table -->
+    <g transform="translate(710, 360)" filter="url(#card-shadow)">
+      <rect width="250" height="225" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 250 0 L 250 30 L 0 30 Z" fill="#17243a"/>
+      <text x="125" y="20" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">story_media (additional)</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>    id : uuid (UUIDv7)</text>
+        <text y="20"><tspan font-weight="700" fill="#28458b">FK,NN</tspan> story_id : uuid</text>
+        <text y="40"><tspan font-weight="700" fill="#28458b">FK,NN</tspan> media_asset_id : uuid</text>
+        <text y="60">      media_role [before, after]</text>
+        <text y="80">      sort_order : integer</text>
+        <text y="100">      caption, period_label</text>
+        <text y="125" font-size="9.5" fill="#17243a" font-style="italic">UQ(story_id, role, sort_order)</text>
+      </g>
+    </g>
+
+    <!-- In-module FK: impact_stories -> story_media -->
+    <path d="M 665 460 L 710 460" fill="none" stroke="#17243a" stroke-width="2" marker-end="url(#arr-navy)"/>
+    <text x="675" y="452" font-size="10" font-weight="bold" fill="#17243a">1 : N</text>
+
+    <!-- In-module FK: media_categories -> media_category_assignments -->
+    <path d="M 155 640 L 155 675" fill="none" stroke="#17243a" stroke-width="2" marker-end="url(#arr-navy)"/>
+  </g>
+
+  <!-- ============================================== -->
+  <!-- MODULE 4: audit                                -->
+  <!-- ============================================== -->
+  <g transform="translate(1425, 85)">
+    <rect width="355" height="360" rx="8" fill="#faf7fc" stroke="#827dbd" stroke-width="2"/>
+    <rect width="180" height="26" rx="4" fill="#827dbd"/>
+    <text x="12" y="18" font-size="11" font-weight="700" fill="#ffffff">audit schema</text>
+
+    <!-- audit_logs table -->
+    <g transform="translate(20, 40)" filter="url(#card-shadow)">
+      <rect width="315" height="265" rx="6" fill="#ffffff" stroke="#17243a" stroke-width="1.5"/>
+      <path d="M 0 0 L 315 0 L 315 30 L 0 30 Z" fill="#827dbd"/>
+      <text x="157" y="20" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">audit_logs</text>
+      <g font-size="11" font-family="monospace" fill="#17243a" transform="translate(12, 48)">
+        <text y="0"><tspan font-weight="700" fill="#e58d0b">PK</tspan>   id : uuid (UUIDv7)</text>
+        <text y="20" fill="#28458b">     actor_user_id : uuid (LOGIC)</text>
+        <text y="40">     action : varchar(50)</text>
+        <text y="60">     entity_type : varchar(100)</text>
+        <text y="80">     entity_id : text (polymorphic)</text>
+        <text y="100">     old_values : jsonb</text>
+        <text y="120">     new_values : jsonb</text>
+        <text y="140">     created_at : timestamptz</text>
+        <text y="165" font-size="9.5" fill="#827dbd" font-weight="bold">APPEND-ONLY (INSERT+SELECT only)</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============================================== -->
+  <!-- CROSS-MODULE LOGICAL CONNECTORS (DASHED)       -->
+  <!-- ============================================== -->
+  <!-- users -> media_assets -->
+  <path d="M 370 210 L 425 210" fill="none" stroke="#28458b" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arr-blue)"/>
+  <text x="365" y="202" font-size="9.5" font-weight="bold" fill="#28458b">uploaded_by</text>
+
+  <!-- schools -> media_assets -->
+  <path d="M 370 760 L 425 450" fill="none" stroke="#0e6b40" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arr-green)"/>
+  <text x="380" y="600" font-size="9.5" font-weight="bold" fill="#0e6b40">school_id</text>
+
+  <!-- users -> audit_logs -->
+  <path d="M 210 85 L 210 65 L 1600 65 L 1600 125" fill="none" stroke="#827dbd" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arr-purple)"/>
+  <text x="850" y="58" font-size="10" font-weight="bold" fill="#827dbd">actor_user_id (cross-module logical reference)</text>
+
+  <!-- ARCHITECTURAL CALLOUT CARD -->
+  <g transform="translate(1425, 470)" filter="url(#card-shadow)">
+    <rect width="355" height="340" rx="6" fill="#fffdfa" stroke="#e58d0b" stroke-width="1.5"/>
+    <text x="16" y="28" font-size="13" font-weight="700" fill="#17243a">Initial Release Architecture Rules</text>
+    <text x="16" y="54" font-size="11" fill="#17243a" font-family="sans-serif">
+      <tspan x="16" dy="0" font-weight="bold">1. Independent Schemas:</tspan>
+      <tspan x="26" dy="16">identity, directory, gallery, audit</tspan>
+      <tspan x="16" dy="22" font-weight="bold">2. UUIDv7 Everywhere:</tspan>
+      <tspan x="26" dy="16">Time-ordered, index-friendly, URL-safe</tspan>
+      <tspan x="16" dy="22" font-weight="bold">3. Zero Cross-Schema Database FKs:</tspan>
+      <tspan x="26" dy="16">Cross-module refs are plain UUIDs</tspan>
+      <tspan x="26" dy="15">validated in application service code</tspan>
+      <tspan x="16" dy="22" font-weight="bold">4. Derived District:</tspan>
+      <tspan x="26" dy="16">School connects to District;</tspan>
+      <tspan x="26" dy="15">Stories/media join district via school</tspan>
+      <tspan x="16" dy="22" font-weight="bold">5. Audit Trail Security:</tspan>
+      <tspan x="26" dy="16">App role has INSERT+SELECT only</tspan>
+    </text>
+  </g>
+</svg>

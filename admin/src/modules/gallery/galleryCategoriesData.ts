@@ -99,6 +99,10 @@ export interface LinkedCategoryItem {
   /** Natural masonry card aspect hint matching the public gallery wall */
   aspectClass?: string
   summary: string
+  /** All assigned gallery category IDs (many-to-many) */
+  categoryIds?: string[]
+  /** ID of the designated primary category for badge display */
+  primaryCategoryId?: string | null
 }
 
 export interface CategoryRecord {

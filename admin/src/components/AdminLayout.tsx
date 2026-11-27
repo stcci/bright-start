@@ -26,7 +26,8 @@ import { DEFAULT_ADMIN_FILTERS, type AdminFilterState } from '@/types'
 
 export interface UploadedMediaSubmission {
   item: LinkedCategoryItem
-  categoryId: string | null
+  categoryId?: string | null
+  categoryIds?: string[]
 }
 
 export interface AdminOutletContext {
@@ -43,6 +44,7 @@ export interface AdminOutletContext {
     id: string,
     patch: Partial<LinkedCategoryItem>,
     nextCategoryId?: string | null,
+    nextCategoryIds?: string[],
   ) => void
   batchUpdateMediaVisibility: (ids: string[], visibility: MediaVisibility) => void
   deleteMediaItems: (ids: string[]) => void
@@ -177,13 +179,19 @@ export function AdminLayout() {
     const newItems = submissions.map((s) => s.item)
     setMediaLibrary((prev) => [...newItems, ...prev])
 
-    // Group new items by optional assigned category
+    // Group new items by assigned categories (supporting multiple categories per item)
     const byCategory = new Map<string, LinkedCategoryItem[]>()
     for (const sub of submissions) {
-      if (!sub.categoryId) continue
-      const list = byCategory.get(sub.categoryId) ?? []
-      list.push(sub.item)
-      byCategory.set(sub.categoryId, list)
+      const assignedIds = sub.categoryIds && sub.categoryIds.length > 0
+        ? sub.categoryIds
+        : sub.categoryId
+          ? [sub.categoryId]
+          : []
+      for (const catId of assignedIds) {
+        const list = byCategory.get(catId) ?? []
+        list.push(sub.item)
+        byCategory.set(catId, list)
+      }
     }
 
     if (byCategory.size > 0) {
@@ -208,6 +216,7 @@ export function AdminLayout() {
     id: string,
     patch: Partial<LinkedCategoryItem>,
     nextCategoryId?: string | null,
+    nextCategoryIds?: string[],
   ) {
     let updatedRecord: LinkedCategoryItem | null = null
 
@@ -219,14 +228,45 @@ export function AdminLayout() {
       }),
     )
 
-    // Sync updated metadata (and optional category change) across galleryCategories
+    // Sync updated metadata and category assignments across galleryCategories
     setGalleryCategories((prev) =>
       prev.map((cat) => {
         const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
         const existsHere = current.some((item) => item.id === id)
 
+        // Multiple category assignments takes priority if supplied
+        if (nextCategoryIds !== undefined) {
+          const shouldBeHere = nextCategoryIds.includes(cat.id)
+          if (shouldBeHere) {
+            const targetItem =
+              updatedRecord ??
+              mediaLibrary.find((m) => m.id === id) ??
+              current.find((m) => m.id === id)
+            if (!targetItem) return cat
+            const nextLinked = existsHere
+              ? current.map((item) => (item.id === id ? { ...item, ...patch } : item))
+              : [targetItem, ...current]
+            return {
+              ...cat,
+              linkedItems: nextLinked,
+              itemCount: nextLinked.length,
+              updatedLabel: 'Just now',
+            }
+          }
+          if (existsHere) {
+            const remaining = current.filter((item) => item.id !== id)
+            return {
+              ...cat,
+              linkedItems: remaining,
+              itemCount: remaining.length,
+              updatedLabel: 'Just now',
+            }
+          }
+          return cat
+        }
+
         if (nextCategoryId !== undefined) {
-          // Explicit category assignment / reassignment / untagging
+          // Explicit single category assignment / reassignment / untagging
           if (cat.id === nextCategoryId) {
             const targetItem =
               updatedRecord ??

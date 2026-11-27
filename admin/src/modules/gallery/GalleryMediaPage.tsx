@@ -72,16 +72,29 @@ export function GalleryMediaPage() {
     return () => window.clearTimeout(timer)
   }, [location.pathname, navigate, uploadedFromNav])
 
-  // Map each media ID -> assigned Gallery Category record
-  const mediaCategoryMap = useMemo(() => {
-    const map = new Map<string, CategoryRecord>()
+  // Map each media ID -> list of all assigned Gallery Category records
+  const mediaCategoriesMap = useMemo(() => {
+    const map = new Map<string, CategoryRecord[]>()
     for (const cat of galleryCategories) {
       for (const item of resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)) {
-        map.set(item.id, cat)
+        const list = map.get(item.id) ?? []
+        list.push(cat)
+        map.set(item.id, list)
       }
     }
     return map
   }, [galleryCategories, mediaLibrary])
+
+  // Map each media ID -> designated primary (or first) Gallery Category record
+  const mediaCategoryMap = useMemo(() => {
+    const map = new Map<string, CategoryRecord>()
+    for (const [id, cats] of mediaCategoriesMap.entries()) {
+      const item = mediaLibrary.find((m) => m.id === id)
+      const primary = cats.find((c) => c.id === item?.primaryCategoryId) ?? cats[0]
+      if (primary) map.set(id, primary)
+    }
+    return map
+  }, [mediaCategoriesMap, mediaLibrary])
 
   // Stats
   const totalCount = mediaLibrary.length
@@ -146,15 +159,17 @@ export function GalleryMediaPage() {
   const visibleMedia = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const filtered = mediaLibrary.filter((item) => {
-      const assignedCat = mediaCategoryMap.get(item.id)
       const isPrivate = item.visibility === 'private'
 
       if (mediaTypeFilter === 'image' && item.mediaType === 'video') return false
       if (mediaTypeFilter === 'video' && item.mediaType !== 'video') return false
 
-      if (categoryFilter === 'untagged' && assignedCat) return false
+      const assignedCats = mediaCategoriesMap.get(item.id) ?? []
+      const assignedCat = mediaCategoryMap.get(item.id)
+
+      if (categoryFilter === 'untagged' && assignedCats.length > 0) return false
       if (categoryFilter !== 'all' && categoryFilter !== 'untagged') {
-        if (assignedCat?.id !== categoryFilter) return false
+        if (!assignedCats.some((c) => c.id === categoryFilter)) return false
       }
 
       if (filters.status === 'public' && isPrivate) return false
@@ -189,6 +204,7 @@ export function GalleryMediaPage() {
     filters.sortBy,
     filters.status,
     filters.year,
+    mediaCategoriesMap,
     mediaCategoryMap,
     mediaLibrary,
     mediaTypeFilter,
@@ -678,6 +694,7 @@ export function GalleryMediaPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {visibleMedia.map((item) => {
             const assignedCat = mediaCategoryMap.get(item.id)
+            const allAssignedCats = mediaCategoriesMap.get(item.id) ?? []
             const isVideo = item.mediaType === 'video'
             const isPublic = item.visibility !== 'private'
             const isBulkSelected = bulkIds.includes(item.id)
@@ -792,22 +809,32 @@ export function GalleryMediaPage() {
                       </p>
                     )}
 
-                    <div className="pt-0.5">
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
                       {assignedCat ? (
-                        <span
-                          className="inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[10.5px] font-semibold"
-                          style={{
-                            borderColor: `${assignedCat.color}38`,
-                            backgroundColor: `${assignedCat.color}12`,
-                            color: assignedCat.color,
-                          }}
-                        >
+                        <>
                           <span
-                            className="h-1.5 w-1.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: assignedCat.color }}
-                          />
-                          <span className="truncate">{assignedCat.name}</span>
-                        </span>
+                            className="inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[10.5px] font-semibold"
+                            style={{
+                              borderColor: `${assignedCat.color}38`,
+                              backgroundColor: `${assignedCat.color}12`,
+                              color: assignedCat.color,
+                            }}
+                          >
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: assignedCat.color }}
+                            />
+                            <span className="truncate">{assignedCat.name}</span>
+                          </span>
+                          {allAssignedCats.length > 1 && (
+                            <span
+                              title={allAssignedCats.map((c) => c.name).join(', ')}
+                              className="inline-flex items-center rounded-full bg-[#f1f5f9] px-1.5 py-0.5 text-[9.5px] font-bold text-[#475569]"
+                            >
+                              +{allAssignedCats.length - 1}
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[10.5px] font-semibold text-[#64748b]">
                           <Tag className="h-2.5 w-2.5" />
@@ -843,10 +870,13 @@ export function GalleryMediaPage() {
         currentCategory={
           selectedMediaItem ? (mediaCategoryMap.get(selectedMediaItem.id) ?? null) : null
         }
+        assignedCategories={
+          selectedMediaItem ? (mediaCategoriesMap.get(selectedMediaItem.id) ?? []) : []
+        }
         galleryCategories={galleryCategories}
         onClose={() => setSelectedMediaId(null)}
-        onSave={(id, patch, nextCategoryId) => {
-          updateMediaItem(id, patch, nextCategoryId)
+        onSave={(id, patch, nextCategoryId, nextCategoryIds) => {
+          updateMediaItem(id, patch, nextCategoryId, nextCategoryIds)
           showToast('Media details updated.')
         }}
         onDelete={(id) => {

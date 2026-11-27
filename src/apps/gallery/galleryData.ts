@@ -52,6 +52,8 @@ export interface GalleryPhotoItem {
   districtAccent: string
   /** Built-in section ('schools' | 'workshop') or any admin-created custom category slug */
   category: 'schools' | 'workshop' | (string & {})
+  /** All assigned category slugs (supports multi-category media) */
+  categories?: string[]
   mediaType: GalleryMediaType
   duration?: string
   pillar: Exclude<GalleryPillarFilter, 'all'>

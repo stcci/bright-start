@@ -20,6 +20,8 @@ interface SyncedMediaItem {
   duration?: string
   visibility?: 'public' | 'private'
   summary?: string
+  categoryIds?: string[]
+  primaryCategoryId?: string | null
 }
 
 interface SyncedCategoryRecord {
@@ -113,13 +115,19 @@ export function mapSyncedMediaToGalleryItems(
   const mediaList = snapshot.mediaLibrary ?? []
   const galleryCats = snapshot.galleryCategories ?? []
 
-  // Build itemId -> assigned public gallery category slug
-  const itemToCategorySlug = new Map<string, string>()
+  // Build itemId -> primary assigned public gallery category slug and all assigned public slugs
+  const itemToPrimaryCategorySlug = new Map<string, string>()
+  const itemToAllCategorySlugs = new Map<string, string[]>()
   for (const cat of galleryCats) {
     if (cat.visibility === 'private') continue
     for (const linked of cat.linkedItems ?? []) {
-      if (!itemToCategorySlug.has(linked.id)) {
-        itemToCategorySlug.set(linked.id, cat.slug)
+      const currentList = itemToAllCategorySlugs.get(linked.id) ?? []
+      if (!currentList.includes(cat.slug)) {
+        currentList.push(cat.slug)
+        itemToAllCategorySlugs.set(linked.id, currentList)
+      }
+      if (!itemToPrimaryCategorySlug.has(linked.id)) {
+        itemToPrimaryCategorySlug.set(linked.id, cat.slug)
       }
     }
   }
@@ -134,8 +142,24 @@ export function mapSyncedMediaToGalleryItems(
         : undefined
       const uploadedAt = resolveIsoDate(item.date)
       const year = uploadedAt.slice(0, 4)
-      const assignedSlug = itemToCategorySlug.get(item.id)
+      const primaryCatFromItem = item.primaryCategoryId
+        ? galleryCats.find((c) => c.id === item.primaryCategoryId && c.visibility !== 'private')
+        : undefined
+      const assignedSlug = primaryCatFromItem?.slug ?? itemToPrimaryCategorySlug.get(item.id)
       const category = assignedSlug ?? (item.schoolName ? 'schools' : 'workshop')
+
+      const allSlugs = [...(itemToAllCategorySlugs.get(item.id) ?? [])]
+      if (item.categoryIds) {
+        for (const cid of item.categoryIds) {
+          const cat = galleryCats.find((c) => c.id === cid && c.visibility !== 'private')
+          if (cat && !allSlugs.includes(cat.slug)) {
+            allSlugs.push(cat.slug)
+          }
+        }
+      }
+      if (!allSlugs.includes(category)) {
+        allSlugs.unshift(category)
+      }
 
       return {
         id: item.id,
@@ -150,6 +174,7 @@ export function mapSyncedMediaToGalleryItems(
         districtLogo: district.logo,
         districtAccent: district.accent,
         category,
+        categories: allSlugs,
         mediaType: item.mediaType === 'video' ? 'video' : 'image',
         duration: item.duration,
         pillar: assignedSlug === 'workshop' ? 'training' : 'stem',

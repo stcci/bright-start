@@ -24,12 +24,14 @@ import {
 interface MediaDetailOverlayProps {
   item: LinkedCategoryItem | null
   currentCategory: CategoryRecord | null
+  assignedCategories?: CategoryRecord[]
   galleryCategories: CategoryRecord[]
   onClose: () => void
   onSave: (
     id: string,
     patch: Partial<LinkedCategoryItem>,
     nextCategoryId: string | null,
+    nextCategoryIds?: string[],
   ) => void
   onDelete: (id: string) => void
 }
@@ -39,6 +41,7 @@ type MediaDetailTab = 'preview' | 'edit'
 export function MediaDetailOverlay({
   item,
   currentCategory,
+  assignedCategories,
   galleryCategories,
   onClose,
   onSave,
@@ -50,6 +53,7 @@ export function MediaDetailOverlay({
       key={item.id}
       item={item}
       currentCategory={currentCategory}
+      assignedCategories={assignedCategories}
       galleryCategories={galleryCategories}
       onClose={onClose}
       onSave={onSave}
@@ -61,6 +65,7 @@ export function MediaDetailOverlay({
 function MediaDetailContent({
   item,
   currentCategory,
+  assignedCategories = [],
   galleryCategories,
   onClose,
   onSave,
@@ -68,19 +73,35 @@ function MediaDetailContent({
 }: {
   item: LinkedCategoryItem
   currentCategory: CategoryRecord | null
+  assignedCategories?: CategoryRecord[]
   galleryCategories: CategoryRecord[]
   onClose: () => void
   onSave: (
     id: string,
     patch: Partial<LinkedCategoryItem>,
     nextCategoryId: string | null,
+    nextCategoryIds?: string[],
   ) => void
   onDelete: (id: string) => void
 }) {
   const [activeTab, setActiveTab] = useState<MediaDetailTab>('preview')
   const [titleInput, setTitleInput] = useState(item.hasTitle !== false ? item.title : '')
   const [schoolInput, setSchoolInput] = useState(item.schoolName ?? '')
-  const [categoryIdInput, setCategoryIdInput] = useState(currentCategory?.id ?? '')
+
+  // Multi-category selection
+  const initialCategoryIds = () => {
+    if (item.categoryIds && item.categoryIds.length > 0) return item.categoryIds
+    if (assignedCategories && assignedCategories.length > 0) return assignedCategories.map((c) => c.id)
+    return currentCategory ? [currentCategory.id] : []
+  }
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCategoryIds)
+  const [primaryCatId, setPrimaryCatId] = useState<string | null>(() => {
+    if (item.primaryCategoryId) return item.primaryCategoryId
+    if (currentCategory) return currentCategory.id
+    const ids = initialCategoryIds()
+    return ids[0] ?? null
+  })
+
   const [dateInput, setDateInput] = useState(item.date)
   const [summaryInput, setSummaryInput] = useState(item.summary)
   const [visibilityInput, setVisibilityInput] = useState<MediaVisibility>(
@@ -112,19 +133,50 @@ function MediaDetailContent({
   ]
 
   const trimmedTitle = titleInput.trim()
+
+  const initialCatIdsStr = initialCategoryIds().slice().sort().join(',')
+  const currentCatIdsStr = selectedCategoryIds.slice().sort().join(',')
+  const initialPrimaryId = item.primaryCategoryId ?? currentCategory?.id ?? initialCategoryIds()[0] ?? null
+
   const hasChanges =
     trimmedTitle !== (item.hasTitle !== false ? item.title : '') ||
     derivedDistrict !== item.districtShort ||
     schoolInput !== (item.schoolName ?? '') ||
-    categoryIdInput !== (currentCategory?.id ?? '') ||
+    currentCatIdsStr !== initialCatIdsStr ||
+    primaryCatId !== initialPrimaryId ||
     dateInput !== item.date ||
     summaryInput.trim() !== item.summary ||
     visibilityInput !== (item.visibility === 'private' ? 'private' : 'public')
 
+  function handleToggleCategory(catId: string) {
+    setSelectedCategoryIds((prev) => {
+      if (prev.includes(catId)) {
+        const next = prev.filter((id) => id !== catId)
+        if (primaryCatId === catId) {
+          setPrimaryCatId(next[0] ?? null)
+        }
+        return next
+      } else {
+        const next = [...prev, catId]
+        if (!primaryCatId) {
+          setPrimaryCatId(catId)
+        }
+        return next
+      }
+    })
+  }
+
+  function handleSetPrimaryCategory(catId: string) {
+    if (!selectedCategoryIds.includes(catId)) {
+      setSelectedCategoryIds((prev) => [...prev, catId])
+    }
+    setPrimaryCatId(catId)
+  }
+
   function handleSubmitEdit(e: FormEvent) {
     e.preventDefault()
     const hasTitle = trimmedTitle.length > 0
-    const nextCatObj = galleryCategories.find((c) => c.id === categoryIdInput) ?? null
+    const primaryCatObj = galleryCategories.find((c) => c.id === primaryCatId) ?? null
     onSave(
       item.id,
       {
@@ -134,15 +186,18 @@ function MediaDetailContent({
         schoolName: schoolInput || undefined,
         subtitle: [
           derivedDistrict,
-          nextCatObj ? nextCatObj.name : schoolInput ? 'Partner School' : 'Media Library',
+          primaryCatObj ? primaryCatObj.name : schoolInput ? 'Partner School' : 'Media Library',
         ]
           .filter(Boolean)
           .join(' • '),
         date: dateInput,
         summary: summaryInput.trim() || item.summary,
         visibility: visibilityInput,
+        categoryIds: selectedCategoryIds,
+        primaryCategoryId: primaryCatId,
       },
-      categoryIdInput || null,
+      primaryCatId,
+      selectedCategoryIds,
     )
     setSavedNotice(true)
     window.setTimeout(() => setSavedNotice(false), 1800)
@@ -153,12 +208,24 @@ function MediaDetailContent({
     onClose()
   }
 
+  const activeAssignedCategories = galleryCategories.filter((c) =>
+    selectedCategoryIds.includes(c.id),
+  )
+
   const specRows: { label: string; value: string }[] = [
     { label: 'Title', value: item.hasTitle !== false ? item.title : 'Untitled upload' },
     { label: 'Media type', value: isVideo ? `Video (${item.duration ?? 'Clip'})` : 'Photograph' },
     { label: 'Partner school', value: item.schoolName ?? 'Not assigned to a school' },
     { label: 'District', value: item.districtShort || 'Not assigned' },
-    { label: 'Category', value: currentCategory ? currentCategory.name : 'Uncategorized' },
+    {
+      label: 'Categories',
+      value:
+        activeAssignedCategories.length > 0
+          ? activeAssignedCategories
+              .map((c) => `${c.name}${c.id === primaryCatId ? ' (Primary)' : ''}`)
+              .join(', ')
+          : 'Uncategorized',
+    },
     {
       label: 'Visibility',
       value: isPublic ? 'Public (Visible in public gallery)' : 'Private (Admin only)',
@@ -241,23 +308,37 @@ function MediaDetailContent({
           <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#eff1f5] bg-[#fafbfd] p-4 sm:p-5">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                {currentCategory ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
-                    style={{
-                      borderColor: `${currentCategory.color}38`,
-                      backgroundColor: `${currentCategory.color}12`,
-                      color: currentCategory.color,
-                    }}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: currentCategory.color }}
-                    />
-                    <span>{currentCategory.name}</span>
-                  </span>
+                {activeAssignedCategories.length > 0 ? (
+                  activeAssignedCategories.map((cat) => {
+                    const isPrimary = cat.id === primaryCatId
+                    return (
+                      <span
+                        key={cat.id}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${
+                          isPrimary ? 'ring-1' : ''
+                        }`}
+                        style={{
+                          borderColor: `${cat.color}45`,
+                          backgroundColor: `${cat.color}15`,
+                          color: cat.color,
+                          ...(isPrimary ? { ringColor: `${cat.color}60` } : {}),
+                        }}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        <span>{cat.name}</span>
+                        {isPrimary && (
+                          <span className="rounded-full bg-white/70 px-1 py-0.2 text-[9.5px] font-bold uppercase tracking-wider text-[#17243a]">
+                            Primary
+                          </span>
+                        )}
+                      </span>
+                    )
+                  })
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eaf7f0] px-2.5 py-0.5 text-[12px] font-semibold text-[#0e6b40]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[12px] font-semibold text-[#64748b]">
                     <Tag className="h-3 w-3" />
                     <span>Uncategorized</span>
                   </span>
@@ -340,32 +421,7 @@ function MediaDetailContent({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="edit-media-category"
-                  className="mb-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-[#17243a]"
-                >
-                  <Tag className="h-4 w-4 text-[#28458b]" />
-                  <span>Gallery Category</span>
-                </label>
-                <SelectDropdown
-                  id="edit-media-category"
-                  ariaLabel="Gallery Category"
-                  size="lg"
-                  value={categoryIdInput}
-                  onChange={setCategoryIdInput}
-                  options={[
-                    { value: '', label: 'Uncategorized' },
-                    ...galleryCategories.map((cat) => ({
-                      value: cat.id,
-                      label: cat.name,
-                      dotColor: cat.color,
-                    })),
-                  ]}
-                />
-              </div>
-
+            <div className="space-y-4">
               <div>
                 <label
                   htmlFor="edit-media-date"
@@ -381,6 +437,97 @@ function MediaDetailContent({
                   onChange={(e) => setDateInput(e.target.value)}
                   className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] font-semibold text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white"
                 />
+              </div>
+
+              {/* Multi-Category Assignment Section */}
+              <div className="rounded-2xl border border-[#e5e9f0] bg-[#fafbfd] p-4">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Tag className="h-4 w-4 text-[#28458b]" />
+                    <span className="text-[14px] font-semibold text-[#17243a]">
+                      Gallery Categories
+                    </span>
+                    {selectedCategoryIds.length > 0 && (
+                      <span className="rounded-full bg-[#eff4fb] px-2 py-0.5 text-[11px] font-bold text-[#28458b]">
+                        {selectedCategoryIds.length} selected
+                      </span>
+                    )}
+                  </div>
+                  {selectedCategoryIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategoryIds([])
+                        setPrimaryCatId(null)
+                      }}
+                      className="text-[12px] font-medium text-[#64748b] hover:text-[#cc2222]"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+
+                <p className="mb-3 text-[12px] leading-relaxed text-[#64748b]">
+                  Assign this media item to one or more categories. When assigned to multiple, select which one serves as the <strong className="font-semibold text-[#17243a]">Primary</strong> display badge.
+                </p>
+
+                <div className="space-y-2">
+                  {galleryCategories.map((cat) => {
+                    const isSelected = selectedCategoryIds.includes(cat.id)
+                    const isPrimary = cat.id === primaryCatId
+
+                    return (
+                      <div
+                        key={cat.id}
+                        onClick={() => handleToggleCategory(cat.id)}
+                        className={`bs-tactile flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors ${
+                          isSelected
+                            ? 'border-[#28458b]/30 bg-white shadow-xs'
+                            : 'border-[#e2e8f0] bg-white/70 hover:border-[#cbd5e1] hover:bg-white'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleToggleCategory(cat.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="h-4 w-4 rounded border-[#cbd5e1] text-[#28458b] focus:ring-[#28458b]"
+                          />
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          <span className="truncate text-[13.5px] font-medium text-[#17243a]">
+                            {cat.name}
+                          </span>
+                        </div>
+
+                        {isSelected && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex shrink-0 items-center gap-1.5"
+                          >
+                            {isPrimary ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#0e6b40]/10 px-2 py-0.5 text-[11px] font-bold text-[#0e6b40]">
+                                <Check className="h-3 w-3" />
+                                <span>Primary Badge</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSetPrimaryCategory(cat.id)}
+                                className="bs-tactile rounded-full border border-[#cbd5e1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#64748b] hover:border-[#28458b] hover:text-[#28458b]"
+                              >
+                                Set as primary
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
 

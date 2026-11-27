@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import {
@@ -45,6 +45,8 @@ interface QueuedUploadFile {
   summary: string
   schoolOverride: string
   categoryOverride: string
+  categoryIdsOverride?: string[]
+  primaryCategoryIdOverride?: string | null
   visibilityOverride: '' | MediaVisibility
   /** undefined = use batch default, null = cleared / no date, string = custom YYYY-MM-DD */
   dateOverride?: string | null
@@ -66,6 +68,8 @@ interface BatchDefaultsSnapshot {
   schoolName: string
   districtShort: string
   defaultCategoryId: string
+  defaultCategoryIds: string[]
+  defaultPrimaryCategoryId: string | null
   captureDate: string | null
   visibility: MediaVisibility
 }
@@ -126,6 +130,8 @@ export function GalleryMediaUploadPage() {
   // Batch defaults
   const [schoolName, setSchoolName] = useState<string>('')
   const [defaultCategoryId, setDefaultCategoryId] = useState<string>('')
+  const [defaultCategoryIds, setDefaultCategoryIds] = useState<string[]>([])
+  const [defaultPrimaryCategoryId, setDefaultPrimaryCategoryId] = useState<string | null>(null)
   const [captureDate, setCaptureDate] = useState<string | null>(null)
   const [visibility, setVisibility] = useState<MediaVisibility>('public')
 
@@ -158,6 +164,8 @@ export function GalleryMediaUploadPage() {
     schoolName,
     districtShort: derivedDistrictShort,
     defaultCategoryId,
+    defaultCategoryIds,
+    defaultPrimaryCategoryId,
     captureDate,
     visibility,
   }
@@ -256,17 +264,41 @@ export function GalleryMediaUploadPage() {
     const effectiveSchool =
       entry.schoolOverride === '__none__' ? '' : entry.schoolOverride || schoolName
     const effectiveDistrict = getDistrictForSchool(effectiveSchool)
-    const effectiveCatId =
-      entry.categoryOverride === '__untagged__'
-        ? null
-        : entry.categoryOverride || defaultCategoryId || null
-    const effectiveCat = galleryCategories.find((c) => c.id === effectiveCatId) ?? null
+
+    let effectiveCatIds: string[] = []
+    let effectivePrimaryId: string | null = null
+
+    if (entry.categoryIdsOverride !== undefined) {
+      effectiveCatIds = entry.categoryIdsOverride
+      effectivePrimaryId =
+        entry.primaryCategoryIdOverride ?? effectiveCatIds[0] ?? null
+    } else if (entry.categoryOverride === '__untagged__') {
+      effectiveCatIds = []
+      effectivePrimaryId = null
+    } else if (entry.categoryOverride) {
+      effectiveCatIds = [entry.categoryOverride]
+      effectivePrimaryId = entry.categoryOverride
+    } else {
+      effectiveCatIds =
+        defaultCategoryIds.length > 0
+          ? defaultCategoryIds
+          : defaultCategoryId
+            ? [defaultCategoryId]
+            : []
+      effectivePrimaryId =
+        defaultPrimaryCategoryId ?? effectiveCatIds[0] ?? null
+    }
+
+    const effectiveCat = galleryCategories.find((c) => c.id === effectivePrimaryId) ?? null
     const effectiveVisibility: MediaVisibility = entry.visibilityOverride || visibility
     const effectiveDate = entry.dateOverride !== undefined ? entry.dateOverride : captureDate
+
     return {
       effectiveDistrict,
       effectiveSchool,
-      effectiveCatId,
+      effectiveCatId: effectivePrimaryId,
+      effectiveCatIds,
+      effectivePrimaryId,
       effectiveCat,
       effectiveVisibility,
       effectiveDate,
@@ -324,7 +356,8 @@ export function GalleryMediaUploadPage() {
         const {
           effectiveDistrict,
           effectiveSchool,
-          effectiveCatId,
+          effectiveCatIds,
+          effectivePrimaryId,
           effectiveCat,
           effectiveVisibility,
           effectiveDate,
@@ -356,6 +389,8 @@ export function GalleryMediaUploadPage() {
           fileSizeBytes: entry.file.size,
           fileSizeLabel: entry.fileSizeLabel,
           aspectClass: idx % 3 === 1 ? 'aspect-[4/5]' : 'aspect-[4/3]',
+          categoryIds: effectiveCatIds,
+          primaryCategoryId: effectivePrimaryId,
           summary:
             entry.summary.trim() ||
             (effectiveSchool
@@ -366,7 +401,11 @@ export function GalleryMediaUploadPage() {
         if (!persistedUrl) {
           committedUrlsRef.current.add(entry.previewUrl)
         }
-        succeededSubmissions.push({ item, categoryId: effectiveCatId })
+        succeededSubmissions.push({
+          item,
+          categoryId: effectivePrimaryId,
+          categoryIds: effectiveCatIds,
+        })
         succeededCount += 1
       } catch (err) {
         if (!mountedRef.current) return
@@ -604,6 +643,7 @@ export function GalleryMediaUploadPage() {
                     effectiveDistrict,
                     effectiveSchool,
                     effectiveCat,
+                    effectiveCatIds,
                     effectiveVisibility,
                     effectiveDate,
                   } = resolveEffective(entry)
@@ -707,20 +747,27 @@ export function GalleryMediaUploadPage() {
 
                             <div className="flex flex-wrap items-center gap-1 pt-0.5">
                               {effectiveCat ? (
-                                <span
-                                  className="inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold"
-                                  style={{
-                                    borderColor: `${effectiveCat.color}38`,
-                                    backgroundColor: `${effectiveCat.color}12`,
-                                    color: effectiveCat.color,
-                                  }}
-                                >
+                                <>
                                   <span
-                                    className="h-1.5 w-1.5 shrink-0 rounded-full"
-                                    style={{ backgroundColor: effectiveCat.color }}
-                                  />
-                                  <span className="truncate">{effectiveCat.name}</span>
-                                </span>
+                                    className="inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                                    style={{
+                                      borderColor: `${effectiveCat.color}38`,
+                                      backgroundColor: `${effectiveCat.color}12`,
+                                      color: effectiveCat.color,
+                                    }}
+                                  >
+                                    <span
+                                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                      style={{ backgroundColor: effectiveCat.color }}
+                                    />
+                                    <span className="truncate">{effectiveCat.name}</span>
+                                  </span>
+                                  {effectiveCatIds.length > 1 && (
+                                    <span className="inline-flex items-center rounded-full bg-[#f1f5f9] px-1.5 py-0.5 text-[9px] font-bold text-[#475569]">
+                                      +{effectiveCatIds.length - 1}
+                                    </span>
+                                  )}
+                                </>
                               ) : (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[10px] font-semibold text-[#64748b]">
                                   <Tag className="h-2.5 w-2.5" />
@@ -878,28 +925,103 @@ export function GalleryMediaUploadPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="upload-batch-category"
-                  className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-[#475569]"
-                >
-                  <Tag className="h-3.5 w-3.5 text-[#28458b]" />
-                  <span>Category (Optional)</span>
-                </label>
-                <SelectDropdown
-                  id="upload-batch-category"
-                  ariaLabel="Category"
-                  disabled={isUploading}
-                  value={defaultCategoryId}
-                  onChange={setDefaultCategoryId}
-                  options={[
-                    { value: '', label: 'Leave uncategorized' },
-                    ...galleryCategories.map((cat) => ({
-                      value: cat.id,
-                      label: cat.name,
-                      dotColor: cat.color,
-                    })),
-                  ]}
-                />
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-1.5 text-[12px] font-semibold text-[#475569]">
+                    <Tag className="h-3.5 w-3.5 text-[#28458b]" />
+                    <span>Categories (Optional)</span>
+                  </label>
+                  {defaultCategoryIds.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isUploading}
+                      onClick={() => {
+                        setDefaultCategoryIds([])
+                        setDefaultPrimaryCategoryId(null)
+                        setDefaultCategoryId('')
+                      }}
+                      className="text-[11px] font-semibold text-[#64748b] transition-colors hover:text-[#cc2222]"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2">
+                  {galleryCategories.map((cat) => {
+                    const isSelected = defaultCategoryIds.includes(cat.id)
+                    const isPrimary = cat.id === defaultPrimaryCategoryId
+
+                    return (
+                      <div
+                        key={cat.id}
+                        onClick={() => {
+                          if (isUploading) return
+                          if (isSelected) {
+                            const next = defaultCategoryIds.filter((id) => id !== cat.id)
+                            setDefaultCategoryIds(next)
+                            const nextPrimary = isPrimary ? (next[0] ?? null) : defaultPrimaryCategoryId
+                            setDefaultPrimaryCategoryId(nextPrimary)
+                            setDefaultCategoryId(nextPrimary ?? '')
+                          } else {
+                            const next = [...defaultCategoryIds, cat.id]
+                            setDefaultCategoryIds(next)
+                            const nextPrimary = defaultPrimaryCategoryId ?? cat.id
+                            setDefaultPrimaryCategoryId(nextPrimary)
+                            setDefaultCategoryId(nextPrimary)
+                          }
+                        }}
+                        className={`bs-tactile flex cursor-pointer items-center justify-between gap-2 rounded-lg p-2 text-[12px] transition-colors ${
+                          isSelected
+                            ? 'border border-[#28458b]/25 bg-white shadow-xs'
+                            : 'border border-transparent hover:bg-white'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={isUploading}
+                            onChange={() => {}}
+                            className="h-3.5 w-3.5 rounded border-[#cbd5e1] text-[#28458b]"
+                          />
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          <span className="truncate font-medium text-[#17243a]">
+                            {cat.name}
+                          </span>
+                        </div>
+
+                        {isSelected && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="shrink-0"
+                          >
+                            {isPrimary ? (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#0e6b40]/10 px-1.5 py-0.5 text-[9.5px] font-bold text-[#0e6b40]">
+                                <Check className="h-2.5 w-2.5" />
+                                <span>Primary</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isUploading}
+                                onClick={() => {
+                                  setDefaultPrimaryCategoryId(cat.id)
+                                  setDefaultCategoryId(cat.id)
+                                }}
+                                className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#28458b]"
+                              >
+                                Set primary
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
 
               <div>
@@ -955,6 +1077,8 @@ export function GalleryMediaUploadPage() {
               summary: '',
               schoolOverride: '',
               categoryOverride: '',
+              categoryIdsOverride: undefined,
+              primaryCategoryIdOverride: undefined,
               visibilityOverride: '',
               dateOverride: undefined,
             })
@@ -1111,6 +1235,8 @@ function QueuedItemSettingsModal({
       | 'summary'
       | 'schoolOverride'
       | 'categoryOverride'
+      | 'categoryIdsOverride'
+      | 'primaryCategoryIdOverride'
       | 'visibilityOverride'
       | 'dateOverride'
     >,
@@ -1120,7 +1246,33 @@ function QueuedItemSettingsModal({
   const [title, setTitle] = useState(entry.title)
   const [summary, setSummary] = useState(entry.summary)
   const [schoolOverride, setSchoolOverride] = useState(entry.schoolOverride)
-  const [categoryOverride, setCategoryOverride] = useState(entry.categoryOverride)
+
+  const isCustomCategoriesInitial =
+    entry.categoryIdsOverride !== undefined ||
+    (Boolean(entry.categoryOverride) && entry.categoryOverride !== '')
+
+  const [useCustomCategories, setUseCustomCategories] = useState(isCustomCategoriesInitial)
+
+  const initialCatIds: string[] = useMemo(() => {
+    if (entry.categoryIdsOverride !== undefined) return entry.categoryIdsOverride
+    if (entry.categoryOverride === '__untagged__') return []
+    if (entry.categoryOverride) return [entry.categoryOverride]
+    if (batchDefaults.defaultCategoryIds.length > 0) return batchDefaults.defaultCategoryIds
+    if (batchDefaults.defaultCategoryId) return [batchDefaults.defaultCategoryId]
+    return []
+  }, [entry.categoryIdsOverride, entry.categoryOverride, batchDefaults.defaultCategoryIds, batchDefaults.defaultCategoryId])
+
+  const initialPrimaryId: string | null = useMemo(() => {
+    if (entry.primaryCategoryIdOverride !== undefined) return entry.primaryCategoryIdOverride
+    if (entry.categoryOverride === '__untagged__') return null
+    if (entry.categoryOverride) return entry.categoryOverride
+    if (batchDefaults.defaultPrimaryCategoryId) return batchDefaults.defaultPrimaryCategoryId
+    return initialCatIds[0] ?? null
+  }, [entry.primaryCategoryIdOverride, entry.categoryOverride, batchDefaults.defaultPrimaryCategoryId, initialCatIds])
+
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialCatIds)
+  const [primaryCatId, setPrimaryCatId] = useState<string | null>(initialPrimaryId)
+
   const [visibilityOverride, setVisibilityOverride] = useState<'' | MediaVisibility>(
     entry.visibilityOverride,
   )
@@ -1139,20 +1291,57 @@ function QueuedItemSettingsModal({
   const derivedDistrict = getDistrictForSchool(effectiveSchool)
   const effectiveDateValue = dateOverride !== undefined ? dateOverride : batchDefaults.captureDate
 
+  function handleToggleCategory(catId: string) {
+    setSelectedCategoryIds((prev) => {
+      const exists = prev.includes(catId)
+      if (exists) {
+        const next = prev.filter((id) => id !== catId)
+        if (primaryCatId === catId) {
+          setPrimaryCatId(next[0] ?? null)
+        }
+        return next
+      } else {
+        const next = [...prev, catId]
+        if (!primaryCatId) {
+          setPrimaryCatId(catId)
+        }
+        return next
+      }
+    })
+  }
+
+  function handleSetPrimaryCategory(catId: string) {
+    if (!selectedCategoryIds.includes(catId)) {
+      setSelectedCategoryIds((prev) => [...prev, catId])
+    }
+    setPrimaryCatId(catId)
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     onSave({
       title,
       summary,
       schoolOverride,
-      categoryOverride,
+      categoryOverride: useCustomCategories ? (selectedCategoryIds[0] ?? '__untagged__') : '',
+      categoryIdsOverride: useCustomCategories ? selectedCategoryIds : undefined,
+      primaryCategoryIdOverride: useCustomCategories ? primaryCatId : undefined,
       visibilityOverride,
       dateOverride,
     })
   }
 
-  const defaultCatLabel =
-    galleryCategories.find((c) => c.id === batchDefaults.defaultCategoryId)?.name ?? 'Uncategorized'
+  const batchAssignedCats = useMemo(() => {
+    const ids =
+      batchDefaults.defaultCategoryIds.length > 0
+        ? batchDefaults.defaultCategoryIds
+        : batchDefaults.defaultCategoryId
+          ? [batchDefaults.defaultCategoryId]
+          : []
+    return ids
+      .map((id) => galleryCategories.find((c) => c.id === id))
+      .filter((c): c is CategoryRecord => Boolean(c))
+  }, [batchDefaults.defaultCategoryIds, batchDefaults.defaultCategoryId, galleryCategories])
 
   return (
     <div
@@ -1314,70 +1503,181 @@ function QueuedItemSettingsModal({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="queued-item-category"
-                  className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#475569]"
-                >
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#475569]">
                   <Tag className="h-3.5 w-3.5 text-[#28458b]" />
-                  <span>Category</span>
+                  <span>Categories</span>
                 </label>
-                <SelectDropdown
-                  id="queued-item-category"
-                  ariaLabel="Category"
-                  value={categoryOverride}
-                  onChange={setCategoryOverride}
-                  options={[
-                    { value: '', label: `Batch default (${defaultCatLabel})` },
-                    { value: '__untagged__', label: 'Uncategorized' },
-                    ...galleryCategories.map((cat) => ({
-                      value: cat.id,
-                      label: cat.name,
-                      dotColor: cat.color,
-                    })),
-                  ]}
-                />
+                {useCustomCategories ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseCustomCategories(false)
+                      setSelectedCategoryIds(
+                        batchDefaults.defaultCategoryIds.length > 0
+                          ? batchDefaults.defaultCategoryIds
+                          : batchDefaults.defaultCategoryId
+                            ? [batchDefaults.defaultCategoryId]
+                            : [],
+                      )
+                      setPrimaryCatId(
+                        batchDefaults.defaultPrimaryCategoryId ??
+                          batchDefaults.defaultCategoryIds[0] ??
+                          batchDefaults.defaultCategoryId ??
+                          null,
+                      )
+                    }}
+                    className="text-[11.5px] font-semibold text-[#28458b] hover:underline"
+                  >
+                    Revert to batch default
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setUseCustomCategories(true)}
+                    className="text-[11.5px] font-semibold text-[#28458b] hover:underline"
+                  >
+                    Customize for this item
+                  </button>
+                )}
               </div>
 
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="queued-item-date"
-                    className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#475569]"
-                  >
-                    <Calendar className="h-3.5 w-3.5 text-[#94a3b8]" />
-                    <span>Capture Date</span>
-                  </label>
-                  <div className="flex items-center gap-2 text-[11px] font-semibold">
-                    {dateOverride !== undefined && (
-                      <button
-                        type="button"
-                        onClick={() => setDateOverride(undefined)}
-                        className="text-[#28458b] hover:underline"
-                      >
-                        Use batch
-                      </button>
-                    )}
-                    {effectiveDateValue !== null && (
-                      <button
-                        type="button"
-                        onClick={() => setDateOverride(null)}
-                        className="text-[#64748b] hover:text-[#cc2222]"
-                      >
-                        Clear
-                      </button>
+              {!useCustomCategories ? (
+                <div className="rounded-xl border border-dashed border-[#dce3ee] bg-[#fafbfd] p-3 text-[12.5px]">
+                  <p className="text-[11.5px] font-medium text-[#64748b]">
+                    Inheriting from batch defaults:
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {batchAssignedCats.length === 0 ? (
+                      <span className="text-[12px] italic text-[#94a3b8]">
+                        Leave uncategorized
+                      </span>
+                    ) : (
+                      batchAssignedCats.map((cat: CategoryRecord) => {
+                        const isPrimary =
+                          cat.id ===
+                          (batchDefaults.defaultPrimaryCategoryId ?? batchAssignedCats[0]?.id)
+                        return (
+                          <span
+                            key={cat.id}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#dce3ee] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#17243a]"
+                          >
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: cat.color }}
+                            />
+                            <span>{cat.name}</span>
+                            {isPrimary && batchAssignedCats.length > 1 && (
+                              <span className="rounded-full bg-[#0e6b40]/10 px-1.5 py-0.2 text-[9.5px] font-bold text-[#0e6b40]">
+                                Primary
+                              </span>
+                            )}
+                          </span>
+                        )
+                      })
                     )}
                   </div>
                 </div>
-                <input
-                  id="queued-item-date"
-                  type="date"
-                  value={effectiveDateValue ?? ''}
-                  onChange={(e) => setDateOverride(e.target.value || null)}
-                  className="h-10 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3 text-[13.5px] font-semibold text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white"
-                />
+              ) : (
+                <div className="space-y-2 rounded-xl border border-[#dce3ee] bg-[#fafbfd] p-3">
+                  <p className="text-[11.5px] leading-relaxed text-[#64748b]">
+                    Assign one or more categories. Set one as primary for the main display badge.
+                  </p>
+                  <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                    {galleryCategories.map((cat) => {
+                      const isSelected = selectedCategoryIds.includes(cat.id)
+                      const isPrimary = cat.id === primaryCatId
+                      return (
+                        <div
+                          key={cat.id}
+                          onClick={() => handleToggleCategory(cat.id)}
+                          className={`bs-tactile flex cursor-pointer items-center justify-between gap-2.5 rounded-lg border p-2 text-[12.5px] transition-colors ${
+                            isSelected
+                              ? 'border-[#28458b]/30 bg-white shadow-xs'
+                              : 'border-[#e2e8f0] bg-white/70 hover:border-[#cbd5e1] hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleCategory(cat.id)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="h-3.5 w-3.5 rounded border-[#cbd5e1] text-[#28458b] focus:ring-[#28458b]"
+                            />
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: cat.color }}
+                            />
+                            <span className="truncate font-medium text-[#17243a]">{cat.name}</span>
+                          </div>
+                          {isSelected && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex shrink-0 items-center gap-1"
+                            >
+                              {isPrimary ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#0e6b40]/10 px-2 py-0.5 text-[10px] font-bold text-[#0e6b40]">
+                                  <Check className="h-2.5 w-2.5" />
+                                  <span>Primary</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetPrimaryCategory(cat.id)}
+                                  className="bs-tactile rounded-full border border-[#cbd5e1] bg-white px-2 py-0.5 text-[10px] font-medium text-[#64748b] hover:border-[#28458b] hover:text-[#28458b]"
+                                >
+                                  Set primary
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="queued-item-date"
+                  className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#475569]"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-[#94a3b8]" />
+                  <span>Capture Date</span>
+                </label>
+                <div className="flex items-center gap-2 text-[11px] font-semibold">
+                  {dateOverride !== undefined && (
+                    <button
+                      type="button"
+                      onClick={() => setDateOverride(undefined)}
+                      className="text-[#28458b] hover:underline"
+                    >
+                      Use batch
+                    </button>
+                  )}
+                  {effectiveDateValue !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setDateOverride(null)}
+                      className="text-[#64748b] hover:text-[#cc2222]"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
+              <input
+                id="queued-item-date"
+                type="date"
+                value={effectiveDateValue ?? ''}
+                onChange={(e) => setDateOverride(e.target.value || null)}
+                className="h-10 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3 text-[13.5px] font-semibold text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white"
+              />
             </div>
           </div>
 

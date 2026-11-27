@@ -198,7 +198,11 @@ export function GalleryApp({
   const availableSchools = useMemo(() => {
     const map = new Map<string, { name: string; districtShort: string; districtLogo: string }>()
     for (const item of allGalleryItems) {
-      if (item.category !== 'schools' && !item.schoolName) continue
+      const isSchoolItem =
+        item.category === 'schools' ||
+        Boolean(item.categories?.includes('schools')) ||
+        Boolean(item.schoolName)
+      if (!isSchoolItem) continue
       if (selectedDistrictKey !== 'all' && item.districtKey !== selectedDistrictKey) continue
       const schoolKey = item.schoolName ?? item.title
       if (!map.has(schoolKey)) {
@@ -239,16 +243,16 @@ export function GalleryApp({
 
       return allGalleryItems.filter((item) => {
         if (activeCategory === 'saved' && !savedIds.has(item.id)) return false
-        if (activeCategory === 'schools' && item.category !== 'schools' && !item.schoolName) {
-          return false
-        }
-        if (
-          activeCategory !== 'all' &&
-          activeCategory !== 'saved' &&
-          activeCategory !== 'schools' &&
-          item.category !== activeCategory
-        ) {
-          return false
+        if (activeCategory === 'schools') {
+          const isSchool =
+            item.category === 'schools' ||
+            Boolean(item.categories?.includes('schools')) ||
+            Boolean(item.schoolName)
+          if (!isSchool) return false
+        } else if (activeCategory !== 'all' && activeCategory !== 'saved') {
+          const inCategory =
+            item.category === activeCategory || Boolean(item.categories?.includes(activeCategory))
+          if (!inCategory) return false
         }
         if (selectedDistrictKey !== 'all' && item.districtKey !== selectedDistrictKey) return false
         if (
@@ -282,16 +286,16 @@ export function GalleryApp({
     const q = searchQuery.trim().toLowerCase()
     const matches = allGalleryItems.filter((item) => {
       if (activeCategory === 'saved' && !savedIds.has(item.id)) return false
-      if (activeCategory === 'schools' && item.category !== 'schools' && !item.schoolName) {
-        return false
-      }
-      if (
-        activeCategory !== 'all' &&
-        activeCategory !== 'saved' &&
-        activeCategory !== 'schools' &&
-        item.category !== activeCategory
-      ) {
-        return false
+      if (activeCategory === 'schools') {
+        const isSchool =
+          item.category === 'schools' ||
+          Boolean(item.categories?.includes('schools')) ||
+          Boolean(item.schoolName)
+        if (!isSchool) return false
+      } else if (activeCategory !== 'all' && activeCategory !== 'saved') {
+        const inCategory =
+          item.category === activeCategory || Boolean(item.categories?.includes(activeCategory))
+        if (!inCategory) return false
       }
       if (selectedDistrictKey !== 'all' && item.districtKey !== selectedDistrictKey) return false
       if (
