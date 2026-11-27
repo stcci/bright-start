@@ -39,25 +39,22 @@ Add `headers` rules to `vercel.json` to give browsers and Vercel's CDN edge a 1-
 When the admin portal uploads images to a database/storage backend, the caching strategy shifts
 to a **two-layer approach**.
 
-### Layer 1 — Object Storage + CDN (image files)
+### Layer 1 — Cloudflare R2 object storage + delivery
 
-**Do not store image blobs in the database.** Instead:
+**Do not store image blobs or generated CDN URLs in PostgreSQL.** Keep object storage details in the media metadata layer:
 
-1. Admin uploads image → Backend receives file → Stores it to **Cloudflare R2** (or AWS S3 / Supabase Storage)
-2. Storage service returns a public CDN URL
-3. Backend saves that URL string to the database (e.g. `https://cdn.brightstart.org/images/school-1.jpg`)
-4. Frontend fetches URLs from the API and renders `<img src={cdnUrl} />`
+1. The authenticated backend authorizes the upload and creates a media-asset row with a UUID and a unique R2 object key (for example, `schools/<school-id>/<asset-id>/original.webp`).
+2. The backend uploads the file to R2, or issues a short-lived, constrained upload URL for a direct browser upload. Keep R2 credentials server-side and verify upload completion before marking the asset ready.
+3. Store the object key (and any separate `thumbnail_key`) on the media-asset row. Other domain rows, such as a user's profile, reference the asset by UUID (`avatar_media_asset_id`) rather than copying the object key or URL.
+4. The API returns a delivery URL constructed from the configured delivery domain and the stored key. The frontend renders that URL in `<img src={imageUrl} />`.
 
-Cloudflare R2 serves files through Cloudflare's global edge network automatically.
-Images are cached at the CDN level — browsers and intermediate proxies respect the CDN's
-`Cache-Control` headers without any extra configuration in the app.
+For public media, connect an R2 bucket to a production custom domain such as `cdn.brightstart.org` and configure Cloudflare cache rules for the desired file types and TTL. R2's public `r2.dev` URL is for development, not production. Custom-domain access enables Cloudflare Cache; only certain file extensions are cached by default, so configure rules intentionally. Use immutable, versioned object keys when files are replaced, or purge the cached URL when replacing an object at the same key.
 
-**Recommended storage**:
-| Service | Why |
-|---|---|
-| Cloudflare R2 | No egress fees, global CDN, pairs well with Cloudflare Workers if used later |
-| AWS S3 + CloudFront | Industry standard, slightly more setup |
-| Supabase Storage | Best if using Supabase as the database (built-in CDN) |
+Keep the gallery catalog and profile-media records distinct. The existing `gallery.media_assets` is gallery-scoped: do not insert avatars there. Use a separate profile-media table referenced by `identity.users.avatar_media_asset_id`. The gallery API must return only assets linked through gallery relations and allowed by the story's public/private status; never build the gallery by listing every R2 object or every asset record.
+
+Recommended default: use a public R2 bucket/custom domain for intentionally public gallery/school images and a separate private R2 bucket for profile images. Serve private profile media through an authorization-aware Worker or short-lived signed URLs, and do not put private responses in a shared public cache. A key prefix such as `avatars/` helps organize objects but is **not** an access-control boundary in a public bucket.
+
+Cloudflare Images is an optional image-management/transformation product; it is not required just to store original files in R2. Add it only if managed resizing, variants, or image transformation is needed. The current storage plan is R2.
 
 ### Layer 2 — API Response Caching (gallery lists & metadata)
 
@@ -100,6 +97,7 @@ They do **not** conflict with backend image CDN URLs — they only govern files 
 | Phase | Action | Packages |
 |---|---|---|
 | Now (prototype) | Add `vercel.json` cache headers for `public/` assets | None |
-| Backend phase | Set up Cloudflare R2 (or S3) for image storage | None (infra config) |
+| Backend phase | Set up Cloudflare R2, a production custom delivery domain, and intentional public/private cache rules | None (infra config) |
+| Backend phase | Store object keys in media-asset records; reference those records from domain tables instead of persisting CDN URLs | None (schema/API design) |
 | Backend phase | Add TanStack Query for API response caching | `@tanstack/react-query` |
 | Long-term | Consider image optimization (WebP conversion, resizing) at upload time | Backend-side (sharp, etc.) |
