@@ -14,14 +14,6 @@ interface SchoolLightboxModalProps {
   onOpenGallery?: () => void
 }
 
-function handleImageFallback(e: React.SyntheticEvent<HTMLImageElement>) {
-  const el = e.currentTarget
-  if (!el.dataset.fallbackApplied) {
-    el.dataset.fallbackApplied = 'true'
-    el.src = '/teach.png'
-  }
-}
-
 export function SchoolLightboxModal({
   target,
   onClose,
@@ -204,7 +196,7 @@ function SchoolLightboxContent({
                         src={school.img}
                         alt={`${school.name} — ${district.name}`}
                         toneKey={`lightbox-desktop-${district.key}-${school.name}`}
-                        onError={handleImageFallback}
+                        onError={undefined}
                         className={`h-full w-full object-cover transition-all duration-700 ease-out ${
                           isExpanded
                             ? 'brightness-100'
@@ -260,9 +252,11 @@ function SchoolLightboxContent({
                 >
                   <div className="flex min-w-0 items-center gap-4">
                     <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-white p-1.5 shadow-lg ring-2 ring-white/30">
-                      <img
+                      <ShimmerImage
                         src={district.logo}
                         alt={`${district.name} logo`}
+                        fallbackVariant="logo"
+                        minDelayMs={0}
                         className="h-full w-full object-contain"
                       />
                     </span>
@@ -318,9 +312,11 @@ function SchoolLightboxContent({
                       boxShadow: '0 0 0 2px #ffffff, 0 4px 12px rgba(0,0,0,0.45)',
                     }}
                   >
-                    <img
+                    <ShimmerImage
                       src={district.logo}
                       alt={`${district.short} logo`}
+                      fallbackVariant="logo"
+                      minDelayMs={0}
                       className="h-full w-full object-contain"
                     />
                   </span>
@@ -346,7 +342,7 @@ function SchoolLightboxContent({
                     src={school.img}
                     alt={`${school.name} — ${activeDistrict.name}`}
                     toneKey={`lightbox-mobile-${activeDistrict.key}-${school.name}`}
-                    onError={handleImageFallback}
+                    onError={undefined}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -410,9 +406,11 @@ function SchoolLightboxContent({
                   }`}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white p-0.5">
-                    <img
+                    <ShimmerImage
                       src={district.logo}
                       alt={district.short}
+                      fallbackVariant="logo"
+                      minDelayMs={0}
                       className="h-full w-full object-contain"
                     />
                   </span>

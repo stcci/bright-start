@@ -52,14 +52,6 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
     setCursor((prev) => ({ districtIdx: prev.districtIdx, schoolIdx: idx }))
   }
 
-  function handleImageFallback(e: React.SyntheticEvent<HTMLImageElement>) {
-    const target = e.currentTarget
-    if (!target.dataset.fallbackApplied) {
-      target.dataset.fallbackApplied = 'true'
-      target.src = '/teach.png'
-    }
-  }
-
   // Percentage height for the animated vertical progress spine on the left list
   const spineProgressPct =
     districts.length > 1 ? Math.round((activeDistrictIdx / (districts.length - 1)) * 100) : 100
@@ -112,9 +104,11 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
                       : undefined
                   }
                 >
-                  <img
+                  <ShimmerImage
                     src={district.logo}
                     alt={`${district.name} official logo`}
+                    fallbackVariant="logo"
+                    minDelayMs={0}
                     className="h-full w-full object-contain"
                     loading="lazy"
                   />
@@ -201,7 +195,6 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
                   src={school.img}
                   alt={`${school.name} in ${activeDistrict.name}`}
                   toneKey={`${activeDistrict.key}-${school.name}`}
-                  onError={handleImageFallback}
                   className="h-full w-full object-cover"
                 />
               </div>

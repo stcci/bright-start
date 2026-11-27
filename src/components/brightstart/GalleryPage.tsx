@@ -8,14 +8,6 @@ interface GalleryPageProps {
   onOpenLightbox: (target: SchoolLightboxTarget) => void
 }
 
-function handleImageFallback(e: React.SyntheticEvent<HTMLImageElement>) {
-  const target = e.currentTarget
-  if (!target.dataset.fallbackApplied) {
-    target.dataset.fallbackApplied = 'true'
-    target.src = '/teach.png'
-  }
-}
-
 export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
   const { districts } = useDirectory()
   const [selectedDistrictKey, setSelectedDistrictKey] = useState<string>('all')
@@ -108,9 +100,11 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
                 }`}
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white p-0.5">
-                  <img
+                  <ShimmerImage
                     src={district.logo}
                     alt=""
+                    fallbackVariant="logo"
+                    minDelayMs={0}
                     className="h-full w-full object-contain"
                     loading="lazy"
                   />
@@ -135,7 +129,6 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
                   src={school.img}
                   alt={`${school.name} — ${district.name}`}
                   toneKey={`gallerypage-${district.key}-${school.name}`}
-                  onError={handleImageFallback}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />
@@ -147,9 +140,11 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
                 {/* Top-Left District Crest Pill */}
                 <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-2 rounded-full bg-white/95 py-1 pr-3 pl-1.5 text-[11px] font-bold text-[#17243a] shadow-sm backdrop-blur-md">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white p-0.5">
-                    <img
+                    <ShimmerImage
                       src={district.logo}
                       alt=""
+                      fallbackVariant="logo"
+                      minDelayMs={0}
                       className="h-full w-full object-contain"
                       loading="lazy"
                     />

@@ -5,6 +5,14 @@ import { STCCI_PROFILE } from '@/data/brightstart'
 import { useDirectory } from '@/data/useDirectory'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 
+function handleLogoFallback(e: React.SyntheticEvent<HTMLImageElement>) {
+  const el = e.currentTarget
+  if (!el.dataset.fallbackApplied) {
+    el.dataset.fallbackApplied = 'true'
+    el.src = '/logo.PNG'
+  }
+}
+
 export function PartnersShowcase() {
   const { partners, stcci } = useDirectory()
   const [expandedIdx, setExpandedIdx] = useState(0)
@@ -72,8 +80,9 @@ export function PartnersShowcase() {
                       }`}
                     >
                       <img
-                        src={partner.logo}
+                        src={partner.logo || '/logo.PNG'}
                         alt={partner.name}
+                        onError={handleLogoFallback}
                         className="max-h-11 w-auto max-w-[220px] object-contain sm:max-h-12 sm:max-w-[245px]"
                       />
                     </div>
@@ -145,8 +154,9 @@ export function PartnersShowcase() {
                     }`}
                   >
                     <img
-                      src={partner.logo}
+                      src={partner.logo || '/logo.PNG'}
                       alt={partner.name}
+                      onError={handleLogoFallback}
                       className="max-h-9 w-auto max-w-[180px] object-contain"
                     />
                   </div>
@@ -243,8 +253,9 @@ export function PartnersShowcase() {
                 </a>
 
                 <img
-                  src={stcci.logo}
+                  src={stcci.logo || '/logo.PNG'}
                   alt={stcci.name}
+                  onError={handleLogoFallback}
                   className="h-16 w-auto object-contain sm:h-20"
                   loading="lazy"
                 />

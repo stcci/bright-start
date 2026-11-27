@@ -38,12 +38,18 @@ export interface ShimmerImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   wrapperClassName?: string
   /** Explicit placeholder hex color override if desired. */
   toneColor?: string
+  /** Fallback appearance when src is missing or fails to load: 'cover' (white bg + centered BrightStart logo) or 'logo' (BrightStart logo). */
+  fallbackVariant?: 'cover' | 'logo'
 }
+
+const DEFAULT_BRIGHTSTART_LOGO = '/logo.PNG'
 
 /**
  * Progressive Pinterest-style image component with varied tonal shimmer placeholders.
  * Displays a colored shimmer surface for 500ms–1000ms (or until the image finishes loading,
  * whichever is later) and cross-fades smoothly into the real photograph.
+ * Falls back to a white surface with centered BrightStart logo (cover) or BrightStart logo (logo)
+ * when `src` is missing or fails to load.
  */
 export function ShimmerImage({
   src,
@@ -52,6 +58,7 @@ export function ShimmerImage({
   minDelayMs,
   wrapperClassName,
   toneColor,
+  fallbackVariant = 'cover',
   ...imgProps
 }: ShimmerImageProps) {
   const seed = toneKey ?? `${src ?? ''}|${alt}`
@@ -67,6 +74,7 @@ export function ShimmerImage({
       tone={resolvedTone}
       delayMs={resolvedDelay}
       wrapperClassName={wrapperClassName}
+      fallbackVariant={fallbackVariant}
       {...imgProps}
     />
   )
@@ -76,6 +84,7 @@ interface ShimmerImageInnerProps extends ImgHTMLAttributes<HTMLImageElement> {
   tone: string
   delayMs: number
   wrapperClassName?: string
+  fallbackVariant: 'cover' | 'logo'
 }
 
 function ShimmerImageInner({
@@ -83,12 +92,16 @@ function ShimmerImageInner({
   delayMs,
   wrapperClassName = 'relative block h-full w-full overflow-hidden',
   className = 'h-full w-full object-cover',
+  fallbackVariant,
+  src,
+  alt = '',
   onLoad,
   onError,
   ...imgProps
 }: ShimmerImageInnerProps) {
   const imgRef = useRef<HTMLImageElement>(null)
   const [imgReady, setImgReady] = useState(false)
+  const [hasError, setHasError] = useState(!src)
   const [delayDone, setDelayDone] = useState(delayMs <= 0)
 
   // Enforce the staggered 500ms–1000ms shimmer window
@@ -102,9 +115,17 @@ function ShimmerImageInner({
 
   // Handle already-cached images + safety reveal timeout so no image stays hidden
   useEffect(() => {
+    if (!src) return
     const el = imgRef.current
-    if (el && el.complete && el.naturalWidth > 0) {
-      const raf = window.requestAnimationFrame(() => setImgReady(true))
+    if (el && el.complete) {
+      if (el.naturalWidth > 0) {
+        const raf = window.requestAnimationFrame(() => setImgReady(true))
+        return () => window.cancelAnimationFrame(raf)
+      }
+      const raf = window.requestAnimationFrame(() => {
+        setHasError(true)
+        setImgReady(true)
+      })
       return () => window.cancelAnimationFrame(raf)
     }
 
@@ -112,7 +133,7 @@ function ShimmerImageInner({
       setImgReady(true)
     }, 3500)
     return () => window.clearTimeout(fallbackTimer)
-  }, [])
+  }, [src])
 
   const isRevealed = imgReady && delayDone
 
@@ -122,8 +143,9 @@ function ShimmerImageInner({
   }
 
   function handleError(e: SyntheticEvent<HTMLImageElement>) {
-    onError?.(e)
+    setHasError(true)
     setImgReady(true)
+    onError?.(e)
   }
 
   return (
@@ -132,18 +154,38 @@ function ShimmerImageInner({
       <span
         aria-hidden="true"
         style={{ backgroundColor: tone }}
-        className={`bs-shimmer-layer ${isRevealed ? 'opacity-0' : 'opacity-100'}`}
+        className={`bs-shimmer-layer ${isRevealed || hasError ? 'opacity-0' : 'opacity-100'}`}
       />
 
-      <img
-        ref={imgRef}
-        {...imgProps}
-        onLoad={handleLoad}
-        onError={handleError}
-        className={`${className} transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isRevealed ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {hasError ? (
+        fallbackVariant === 'logo' ? (
+          <img
+            src={DEFAULT_BRIGHTSTART_LOGO}
+            alt={alt}
+            className="h-full w-full object-contain bg-white"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center bg-white p-6">
+            <img
+              src={DEFAULT_BRIGHTSTART_LOGO}
+              alt={alt}
+              className="max-h-[48%] max-w-[52%] h-auto w-auto object-contain"
+            />
+          </span>
+        )
+      ) : (
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          {...imgProps}
+          onLoad={handleLoad}
+          onError={handleError}
+          className={`${className} transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isRevealed ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
     </span>
   )
 }

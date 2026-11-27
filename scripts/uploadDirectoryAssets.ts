@@ -11,7 +11,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { PutBucketPolicyCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 const S3_ENDPOINT = process.env.S3_ENDPOINT ?? 'http://localhost:9000'
 const S3_REGION = process.env.S3_REGION ?? 'auto'
@@ -92,5 +92,23 @@ for (const asset of ASSETS) {
   console.log(`  ✓  ${asset.objectKey} (${(body.byteLength / 1024).toFixed(0)} KB)`)
   uploaded++
 }
+
+// Ensure the gallery bucket allows public read (GetObject) for browser delivery
+await s3.send(
+  new PutBucketPolicyCommand({
+    Bucket: S3_GALLERY_BUCKET,
+    Policy: JSON.stringify({
+      Version: '2012-10-17',
+      Statement: [
+        {
+          Effect: 'Allow',
+          Principal: '*',
+          Action: ['s3:GetObject'],
+          Resource: [`arn:aws:s3:::${S3_GALLERY_BUCKET}/*`],
+        },
+      ],
+    }),
+  }),
+)
 
 console.log(`\nDone. ${uploaded} uploaded, ${skipped} skipped.`)
