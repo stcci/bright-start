@@ -1,0 +1,40 @@
+import { serve } from '@hono/node-server'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { env } from './env.ts'
+import { authRoutes } from './routes/auth.ts'
+import { directoryRoutes } from './routes/directory.ts'
+import { galleryRoutes } from './routes/gallery.ts'
+import { healthRoutes } from './routes/health.ts'
+import { uploadRoutes } from './routes/uploads.ts'
+
+const app = new Hono()
+
+app.use(
+  '/api/*',
+  cors({
+    origin: env.corsOrigins,
+    credentials: true,
+  }),
+)
+
+app.route('/api', healthRoutes)
+app.route('/api', directoryRoutes)
+app.route('/api', authRoutes)
+app.route('/api', uploadRoutes)
+app.route('/api', galleryRoutes)
+
+app.onError((err, c) => {
+  console.error(err)
+  return c.json({ error: 'Internal server error' }, 500)
+})
+
+serve(
+  {
+    fetch: app.fetch,
+    port: env.port,
+  },
+  (info) => {
+    console.log(`BrightStart API listening on http://localhost:${info.port}`)
+  },
+)

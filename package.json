@@ -5,15 +5,19 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "admin"
+    "admin",
+    "api"
   ],
   "scripts": {
     "dev": "vite",
     "dev:admin": "npm --workspace=admin run dev",
+    "dev:api": "npm --workspace=api run dev",
     "build": "tsc -b && vite build",
     "build:admin": "npm --workspace=admin run build",
+    "build:api": "npm --workspace=api run build",
     "lint": "oxlint",
     "lint:admin": "npm --workspace=admin run lint",
+    "lint:api": "npm --workspace=api run lint",
     "preview": "vite preview"
   },
   "dependencies": {

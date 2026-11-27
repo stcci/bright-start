@@ -27,3 +27,4 @@ public/_local-uploads
 *.sln
 *.sw?
 .env*
+!.env.example
