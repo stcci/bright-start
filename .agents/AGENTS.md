@@ -60,7 +60,7 @@ Before finishing any change, search the diff for forbidden icon names and charac
 
 The full primitive and semantic scale (blue 50-900, amber, gray, status) is defined in `src/styles/tokens.ts` and mirrored as `--color-bs-*` theme variables in `src/index.css`. **Use the tokens/theme variables; do not invent new hex values.** If a needed color is missing, add it to the token files rather than hard-coding it in a component.
 
-`tokens.ts` also contains a separate TEN partner green (`ten.green`, `#1a5e2a`). It is a partner color, not the STCCI green above. Do not swap one for the other.
+STCCI Green (`#0e6b40`) is the only brand green. The `ten.green` token resolves to the same value. Do not introduce a second brand green.
 
 ### 3.2 Typography
 

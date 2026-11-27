@@ -26,7 +26,7 @@ export const PRIMITIVE_COLORS = {
   white: '#ffffff',
   ten: {
     red: '#cc2222',
-    green: '#1a5e2a',
+    green: '#0e6b40',
     yellow: '#e8c800',
   },
   status: {
