@@ -10,7 +10,7 @@ What to build and how it should look is defined in [`AGENTS.md`](./AGENTS.md). R
 1. Clone the repo, or `git pull origin main`, so you are on the latest `main`.
 2. Read `.agents/AGENTS.md` and `.agents/CLAUDE.md` in full.
 3. Confirm git identity is configured (section 1) and authentication works (section 4).
-4. Create or switch to a task branch (section 2). Never start work on `main`.
+4. Work on `main` by default; only create or switch to a task branch when the owner explicitly asks (section 2).
 5. Restate the task in one or two sentences and flag anything unclear before coding.
 
 ---
@@ -35,19 +35,19 @@ git config --global pull.rebase false
 
 ## 2. Branching & Commits
 
-- **`main` is protected by convention.** Never commit or push directly to `main`.
-- Work on a short-lived branch created from the latest `main`:
+- **Work on `main` by default.** Commit to `main` and push directly to `main` when asked to push.
+- **Branch on demand only:** create a short-lived branch from the latest `main` only when the owner explicitly requests a branch, using these prefixes:
   - `feat/<short-description>` for new features
   - `fix/<short-description>` for bug fixes
   - `chore/<short-description>` for tooling, dependencies, config
   - `docs/<short-description>` for documentation only
   - Lowercase, hyphen-separated, specific (`feat/gallery-bulk-categorize`, not `feat/updates`).
-- One logical change per branch. Do not mix unrelated fixes into the same branch.
+- One logical change per branch or commit series. Do not mix unrelated fixes into the same commit.
 - **Commit messages:** a single imperative sentence in sentence case, matching the existing history, e.g. `Add shimmer skeletons to gallery masonry grid`. Add a body only when the *why* is not obvious. No emoji.
 - Commit small, coherent steps. Never commit build output (`dist`, `admin/dist`), `node_modules`, local uploads (`public/_local-uploads`, `.local-dev-store`) or `.env*` files.
 - Stage files by name (`git add <path>`). Do not use `git add -A` or `git add .` without reviewing `git status` first.
 - **Never** force-push, rewrite published history, delete remote branches or tags, or change repository settings unless the owner explicitly asks.
-- Merging into `main` happens through a pull request that the owner reviews. Do not merge your own PR unless told to.
+- When working on a requested branch, merging into `main` happens through a pull request that the owner reviews (do not merge your own PR unless told to).
 
 ### Git file checkpoints (on demand only)
 
@@ -61,8 +61,8 @@ git config --global pull.rebase false
 
 1. Run the full validation (section 5). Do not push failing work.
 2. Review `git diff --staged` for secrets, debug code, stray files and forbidden icons (see `AGENTS.md` section 2).
-3. Push the task branch: `git push -u origin <branch>`.
-4. Open a pull request against `main` (or give the owner the compare link) with the summary in section 6.
+3. Push directly to `main` (`git push origin main`), or push the requested branch (`git push -u origin <branch>`).
+4. If working on a requested branch, open a pull request against `main` (or give the owner the compare link) with the summary in section 6.
 
 Only push when the owner has asked for it or approved it.
 
