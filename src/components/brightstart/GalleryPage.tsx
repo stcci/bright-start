@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { MapPin, Maximize2 } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
-import { DISTRICTS } from '@/data/brightstart'
+import { useDirectory } from '@/data/useDirectory'
 import type { SchoolLightboxTarget } from '@/components/brightstart/SchoolLightboxModal'
 
 interface GalleryPageProps {
@@ -17,16 +17,17 @@ function handleImageFallback(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
+  const { districts } = useDirectory()
   const [selectedDistrictKey, setSelectedDistrictKey] = useState<string>('all')
 
   const totalSchools = useMemo(
-    () => DISTRICTS.reduce((sum, district) => sum + district.schools.length, 0),
-    []
+    () => districts.reduce((sum, district) => sum + district.schools.length, 0),
+    [districts]
   )
 
   const visibleSchools = useMemo(
     () =>
-      DISTRICTS.flatMap((district, districtIdx) => {
+      districts.flatMap((district, districtIdx) => {
         if (selectedDistrictKey !== 'all' && district.key !== selectedDistrictKey) {
           return []
         }
@@ -37,7 +38,7 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
           schoolIdx,
         }))
       }),
-    [selectedDistrictKey]
+    [districts, selectedDistrictKey]
   )
 
   return (
@@ -91,7 +92,7 @@ export function GalleryPage({ onOpenLightbox }: GalleryPageProps) {
             </span>
           </button>
 
-          {DISTRICTS.map((district) => {
+          {districts.map((district) => {
             const isActive = selectedDistrictKey === district.key
             return (
               <button

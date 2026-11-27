@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Maximize2, MapPin, Pause, Play } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
-import { DISTRICTS } from '@/data/brightstart'
+import { useDirectory } from '@/data/useDirectory'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 import type { SchoolLightboxTarget } from '@/components/brightstart/SchoolLightboxModal'
 
@@ -12,12 +12,13 @@ interface CoastalDistrictsSectionProps {
 const SLIDE_INTERVAL_MS = 4500
 
 export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSectionProps) {
+  const { districts } = useDirectory()
   const [cursor, setCursor] = useState({ districtIdx: 0, schoolIdx: 0 })
   const [isPlaying, setIsPlaying] = useState(true)
 
   const activeDistrictIdx = cursor.districtIdx
   const activeSchoolIdx = cursor.schoolIdx
-  const activeDistrict = DISTRICTS[activeDistrictIdx] ?? DISTRICTS[0]
+  const activeDistrict = districts[activeDistrictIdx] ?? districts[0]
   const activeSchool = activeDistrict.schools[activeSchoolIdx] ?? activeDistrict.schools[0]
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
 
     const timer = window.setTimeout(() => {
       setCursor((prev) => {
-        const currentDistrict = DISTRICTS[prev.districtIdx] ?? DISTRICTS[0]
+        const currentDistrict = districts[prev.districtIdx] ?? districts[0]
         const nextSchoolIdx = prev.schoolIdx + 1
 
         if (nextSchoolIdx < currentDistrict.schools.length) {
@@ -34,14 +35,14 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
 
         // Finished all schools in this district -> advance to the next district (looping back to 0)
         return {
-          districtIdx: (prev.districtIdx + 1) % DISTRICTS.length,
+          districtIdx: (prev.districtIdx + 1) % districts.length,
           schoolIdx: 0,
         }
       })
     }, SLIDE_INTERVAL_MS)
 
     return () => window.clearTimeout(timer)
-  }, [cursor, isPlaying])
+  }, [cursor, isPlaying, districts])
 
   function handleSelectDistrict(idx: number) {
     setCursor({ districtIdx: idx, schoolIdx: 0 })
@@ -61,7 +62,7 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
 
   // Percentage height for the animated vertical progress spine on the left list
   const spineProgressPct =
-    DISTRICTS.length > 1 ? Math.round((activeDistrictIdx / (DISTRICTS.length - 1)) * 100) : 100
+    districts.length > 1 ? Math.round((activeDistrictIdx / (districts.length - 1)) * 100) : 100
 
   return (
     <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
@@ -83,7 +84,7 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
             }}
           />
 
-          {DISTRICTS.map((district, idx) => {
+          {districts.map((district, idx) => {
             const isActive = idx === activeDistrictIdx
             return (
               <button
@@ -279,7 +280,7 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
             />
             <span className="font-semibold text-[#334155]">
               {isPlaying
-                ? `District 0${activeDistrictIdx + 1} of 0${DISTRICTS.length} • Auto-touring all 7 coastal districts`
+                ? `District 0${activeDistrictIdx + 1} of 0${districts.length} • Auto-touring all 7 coastal districts`
                 : `Paused on ${activeSchool.name}`}
             </span>
           </div>

@@ -31,15 +31,13 @@ directoryRoutes.get('/directory', async (c) => {
       name: d.name,
       shortName: d.shortName,
       accentColor: d.accentColor,
-      logoUrl: d.logoKey ? resolveGalleryPublicUrl(`legacy/${d.logoKey}`) : null,
+      logoUrl: d.logoKey ? resolveGalleryPublicUrl(d.logoKey) : null,
       schools: (schoolsByDistrict.get(d.id) ?? []).map((s) => ({
         id: s.id,
         slug: s.slug,
         name: s.name,
         community: s.community,
-        coverImageUrl: s.coverImageKey
-          ? resolveGalleryPublicUrl(`legacy/${s.coverImageKey}`)
-          : null,
+        coverImageUrl: s.coverImageKey ? resolveGalleryPublicUrl(s.coverImageKey) : null,
       })),
     })),
     partners: partnerRows.map((p) => ({
@@ -53,6 +51,8 @@ directoryRoutes.get('/directory', async (c) => {
       accentColor: p.accentColor,
       logoKey: p.logoKey,
       photoKey: p.photoKey,
+      logoUrl: p.logoKey ? resolveGalleryPublicUrl(p.logoKey) : null,
+      photoUrl: p.photoKey ? resolveGalleryPublicUrl(p.photoKey) : null,
     })),
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Images, MapPin, X } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
-import { DISTRICTS } from '@/data/brightstart'
+import { useDirectory } from '@/data/useDirectory'
 
 export interface SchoolLightboxTarget {
   districtIdx: number
@@ -52,6 +52,7 @@ function SchoolLightboxContent({
   onClose,
   onOpenGallery,
 }: SchoolLightboxContentProps) {
+  const { districts } = useDirectory()
   const [activeDistrictIdx, setActiveDistrictIdx] = useState(initialDistrictIdx)
   const [activeSchoolIdx, setActiveSchoolIdx] = useState(initialSchoolIdx)
 
@@ -64,10 +65,10 @@ function SchoolLightboxContent({
       if (e.key === 'Escape') {
         onClose()
       } else if (e.key === 'ArrowRight') {
-        const count = (DISTRICTS[activeDistrictIdx] ?? DISTRICTS[0]).schools.length
+        const count = (districts[activeDistrictIdx] ?? districts[0]).schools.length
         setActiveSchoolIdx((prev) => (prev + 1) % count)
       } else if (e.key === 'ArrowLeft') {
-        const count = (DISTRICTS[activeDistrictIdx] ?? DISTRICTS[0]).schools.length
+        const count = (districts[activeDistrictIdx] ?? districts[0]).schools.length
         setActiveSchoolIdx((prev) => (prev - 1 + count) % count)
       }
     }
@@ -77,9 +78,9 @@ function SchoolLightboxContent({
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = prevOverflow
     }
-  }, [activeDistrictIdx, onClose])
+  }, [activeDistrictIdx, districts, onClose])
 
-  const activeDistrict = DISTRICTS[activeDistrictIdx] ?? DISTRICTS[0]
+  const activeDistrict = districts[activeDistrictIdx] ?? districts[0]
   const activeSchool = activeDistrict.schools[activeSchoolIdx] ?? activeDistrict.schools[0]
 
   function handlePrevSchool(e: React.MouseEvent) {
@@ -144,7 +145,7 @@ function SchoolLightboxContent({
 
         {/* Desktop & Tablet Persistent-Node Liquid Accordion Stage */}
         <div className="hidden h-[580px] w-full items-center gap-2.5 md:flex lg:h-[645px] lg:gap-3">
-          {DISTRICTS.map((district, idx) => {
+          {districts.map((district, idx) => {
             const isExpanded = idx === activeDistrictIdx
             const distFromActive = Math.abs(idx - activeDistrictIdx)
             const targetHeight = isExpanded
@@ -395,7 +396,7 @@ function SchoolLightboxContent({
           </div>
 
           <div className="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1">
-            {DISTRICTS.map((district, idx) => {
+            {districts.map((district, idx) => {
               const isExpanded = idx === activeDistrictIdx
               return (
                 <button

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
-import { PARTNERS, STCCI_PROFILE } from '@/data/brightstart'
+import { STCCI_PROFILE } from '@/data/brightstart'
+import { useDirectory } from '@/data/useDirectory'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 
 export function PartnersShowcase() {
+  const { partners, stcci } = useDirectory()
   const [expandedIdx, setExpandedIdx] = useState(0)
 
   return (
@@ -15,7 +17,7 @@ export function PartnersShowcase() {
         <ScrollReveal className="lg:col-span-8" scale>
           {/* Desktop & Tablet Accordion Strip (>= md) */}
           <div className="hidden h-[470px] gap-3.5 md:flex lg:h-[510px]">
-            {PARTNERS.map((partner, idx) => {
+            {partners.map((partner, idx) => {
               const isExpanded = idx === expandedIdx
               return (
                 <article
@@ -118,7 +120,7 @@ export function PartnersShowcase() {
 
           {/* Mobile Horizontal Snap Cards (< md) */}
           <div className="flex gap-3.5 overflow-x-auto pb-2 md:hidden">
-            {PARTNERS.map((partner) => (
+            {partners.map((partner) => (
               <article
                 key={partner.key}
                 className="relative h-[340px] w-[275px] shrink-0 overflow-hidden rounded-[22px] bg-[#17243a] shadow-lg"
@@ -231,7 +233,7 @@ export function PartnersShowcase() {
 
               <div className="flex flex-wrap items-center gap-6">
                 <a
-                  href={STCCI_PROFILE.url}
+                  href={stcci.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#ea5426] px-7 py-3.5 font-heading text-[16px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(234,84,38,0.45)] hover:-translate-y-0.5 hover:bg-[#dc3509]"
@@ -241,8 +243,8 @@ export function PartnersShowcase() {
                 </a>
 
                 <img
-                  src={STCCI_PROFILE.logo}
-                  alt={STCCI_PROFILE.name}
+                  src={stcci.logo}
+                  alt={stcci.name}
                   className="h-16 w-auto object-contain sm:h-20"
                   loading="lazy"
                 />

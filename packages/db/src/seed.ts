@@ -26,7 +26,7 @@ const SEED_DISTRICTS = [
       {
         name: 'Miemia M/A Basic School',
         community: 'Miemia',
-        coverImageKey: 'schools/miemia.jpg',
+        coverImageKey: null,
       },
     ],
   },
