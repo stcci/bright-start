@@ -1,0 +1,6 @@
+interface:
+  display_name: "AttendSys Backup Design Port"
+  short_description: "Port components from GitHub backup to Vite/React"
+  default_prompt: "Use $backup-design-port to inspect and port a design or component from the AttendSys backup repository."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,4 @@
+interface:
+  display_name: "BrightStart Motion Design"
+  short_description: "Apply the BrightStart motion language"
+  default_prompt: "Use $brightstart-motion-design to design or review motion for this BrightStart interface."

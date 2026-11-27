@@ -1,0 +1,6 @@
+interface:
+  display_name: "BrightStart Raw Execution"
+  short_description: "Make one bounded mechanical edit without optional checks"
+  default_prompt: "Use $raw-execution for this precisely bounded mechanical BrightStart edit."
+policy:
+  allow_implicit_invocation: false

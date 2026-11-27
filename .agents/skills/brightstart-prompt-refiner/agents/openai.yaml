@@ -1,0 +1,4 @@
+interface:
+  display_name: "BrightStart Prompt Refiner"
+  short_description: "Refine BrightStart implementation requests"
+  default_prompt: "Use $brightstart-prompt-refiner to turn this rough BrightStart request into an implementation-ready prompt."

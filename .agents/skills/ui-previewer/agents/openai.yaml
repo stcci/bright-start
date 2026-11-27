@@ -1,0 +1,6 @@
+interface:
+  display_name: "AttendSys UI Previewer"
+  short_description: "Stage, preview, and promote components in the isolated previewer"
+  default_prompt: "Use $ui-previewer to stage, preview, or promote this AttendSys UI component."
+policy:
+  allow_implicit_invocation: false

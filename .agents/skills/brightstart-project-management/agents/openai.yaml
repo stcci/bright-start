@@ -1,0 +1,4 @@
+interface:
+  display_name: "BrightStart Project Management"
+  short_description: "Plan and track BrightStart engineering work"
+  default_prompt: "Use $brightstart-project-management to plan, review, or hand off this BrightStart work."
