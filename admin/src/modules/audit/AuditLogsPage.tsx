@@ -73,21 +73,28 @@ export function AuditLogsPage() {
   const [refreshTick, setRefreshTick] = useState(0)
   const [fetchError, setFetchError] = useState('')
 
-  // Map global topbar date/year filters into API from/to ISO bounds
+  const sortOrder: 'newest' | 'oldest' = filters.sortBy === 'oldest' ? 'oldest' : 'newest'
+
+  // Map global topbar date/year filters into exact API bounds
   const dateBounds = useMemo(() => {
     if (filters.date) {
       if (filters.dateMode === 'on') {
-        return { from: filters.date, to: filters.date }
+        return { from: filters.date, to: filters.date, before: undefined, after: undefined }
       }
       if (filters.dateMode === 'before') {
-        return { from: undefined, to: filters.date }
+        return { from: undefined, to: undefined, before: filters.date, after: undefined }
       }
-      return { from: filters.date, to: undefined }
+      return { from: undefined, to: undefined, before: undefined, after: filters.date }
     }
     if (filters.year !== 'all') {
-      return { from: `${filters.year}-01-01`, to: `${filters.year}-12-31` }
+      return {
+        from: `${filters.year}-01-01`,
+        to: `${filters.year}-12-31`,
+        before: undefined,
+        after: undefined,
+      }
     }
-    return { from: undefined, to: undefined }
+    return { from: undefined, to: undefined, before: undefined, after: undefined }
   }, [filters.date, filters.dateMode, filters.year])
 
   useEffect(() => {
@@ -98,6 +105,9 @@ export function AuditLogsPage() {
         search: searchQuery,
         from: dateBounds.from,
         to: dateBounds.to,
+        before: dateBounds.before,
+        after: dateBounds.after,
+        sort: sortOrder,
         page: logsPage,
         pageSize: PAGE_SIZE,
       })
@@ -116,7 +126,17 @@ export function AuditLogsPage() {
     return () => {
       cancelled = true
     }
-  }, [schemaFilter, searchQuery, dateBounds.from, dateBounds.to, logsPage, refreshTick])
+  }, [
+    schemaFilter,
+    searchQuery,
+    dateBounds.from,
+    dateBounds.to,
+    dateBounds.before,
+    dateBounds.after,
+    sortOrder,
+    logsPage,
+    refreshTick,
+  ])
 
   useEffect(() => {
     let cancelled = false
@@ -127,6 +147,9 @@ export function AuditLogsPage() {
         search: searchQuery,
         from: dateBounds.from,
         to: dateBounds.to,
+        before: dateBounds.before,
+        after: dateBounds.after,
+        sort: sortOrder,
         page: loginsPage,
         pageSize: PAGE_SIZE,
       })
@@ -145,7 +168,18 @@ export function AuditLogsPage() {
     return () => {
       cancelled = true
     }
-  }, [range, roleFilter, searchQuery, dateBounds.from, dateBounds.to, loginsPage, refreshTick])
+  }, [
+    range,
+    roleFilter,
+    searchQuery,
+    dateBounds.from,
+    dateBounds.to,
+    dateBounds.before,
+    dateBounds.after,
+    sortOrder,
+    loginsPage,
+    refreshTick,
+  ])
 
   const handleExportCsv = useCallback(() => {
     const stamp = new Date().toISOString().slice(0, 10)

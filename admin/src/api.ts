@@ -385,6 +385,9 @@ export const api = {
     search?: string
     from?: string
     to?: string
+    before?: string
+    after?: string
+    sort?: 'newest' | 'oldest'
     page?: number
     pageSize?: number
   }) => {
@@ -393,6 +396,9 @@ export const api = {
     if (params.search?.trim()) qs.set('search', params.search.trim())
     if (params.from) qs.set('from', params.from)
     if (params.to) qs.set('to', params.to)
+    if (params.before) qs.set('before', params.before)
+    if (params.after) qs.set('after', params.after)
+    if (params.sort) qs.set('sort', params.sort)
     if (params.page) qs.set('page', String(params.page))
     if (params.pageSize) qs.set('pageSize', String(params.pageSize))
     const query = qs.toString()
@@ -404,6 +410,9 @@ export const api = {
     search?: string
     from?: string
     to?: string
+    before?: string
+    after?: string
+    sort?: 'newest' | 'oldest'
     page?: number
     pageSize?: number
   }) => {
@@ -413,6 +422,9 @@ export const api = {
     if (params.search?.trim()) qs.set('search', params.search.trim())
     if (params.from) qs.set('from', params.from)
     if (params.to) qs.set('to', params.to)
+    if (params.before) qs.set('before', params.before)
+    if (params.after) qs.set('after', params.after)
+    if (params.sort) qs.set('sort', params.sort)
     if (params.page) qs.set('page', String(params.page))
     if (params.pageSize) qs.set('pageSize', String(params.pageSize))
     const query = qs.toString()

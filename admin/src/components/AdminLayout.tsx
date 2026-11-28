@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { NoticeCallout } from '@brightstart/ui'
 import { api, type GallerySnapshot } from '@/api'
 import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
-import { AdminTopbar } from '@/components/AdminTopbar'
+import { AdminTopbar, type TopbarFilterCapabilities } from '@/components/AdminTopbar'
 import { useAuth } from '@/context/useAuth'
 import type { DirectorySnapshot } from '@/modules/directory/directoryTypes'
 import {
@@ -799,6 +799,40 @@ export function AdminLayout() {
                     actionTo: '/gallery/upload',
                   }
 
+  const filterCapabilities: TopbarFilterCapabilities | undefined = isAuditRoute
+    ? {
+        showVisibility: false,
+        showYear: true,
+        showDate: true,
+        sortOptions: [
+          { key: 'newest', label: 'Newest' },
+          { key: 'oldest', label: 'Oldest' },
+        ],
+      }
+    : isDirectoryPartnersRoute
+      ? {
+          showVisibility: true,
+          showYear: false,
+          showDate: false,
+          sortOptions: [
+            { key: 'newest', label: 'Newest' },
+            { key: 'oldest', label: 'Oldest' },
+            { key: 'title', label: 'A–Z' },
+          ],
+        }
+      : isDirectoryRoute
+        ? {
+            showVisibility: false,
+            showYear: false,
+            showDate: false,
+            sortOptions: [
+              { key: 'newest', label: 'Newest' },
+              { key: 'oldest', label: 'Oldest' },
+              { key: 'title', label: 'A–Z' },
+            ],
+          }
+        : undefined
+
   function handlePrimaryTopbarAction() {
     if (isDirectoryRoute || isAuditRoute) {
       directoryPrimaryActionRef.current?.()
@@ -846,6 +880,7 @@ export function AdminLayout() {
             placeholder={routeMeta.placeholder}
             searchQuery={searchQuery}
             filters={filters}
+            filterCapabilities={filterCapabilities}
             actionLabel={routeMeta.actionLabel}
             actionIcon={routeMeta.actionIcon}
             userInitials={initials}

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, asc, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, ilike, lt, lte, or, sql, type SQL } from 'drizzle-orm'
 import { auditLogs, dailyLoginStats, districts, loginEvents, users } from '@brightstart/db'
 import { db } from '../lib/db.ts'
 import { requireAdmin, type AuthVariables, type UserRole } from '../lib/session.ts'
@@ -46,6 +46,9 @@ adminAuditRoutes.get('/admin/audit/logs', async (c) => {
   const search = c.req.query('search')?.trim() ?? ''
   const fromDate = parseIsoDayStart(c.req.query('from'))
   const toDate = parseIsoDayEnd(c.req.query('to'))
+  const beforeDate = parseIsoDayStart(c.req.query('before'))
+  const afterDate = parseIsoDayEnd(c.req.query('after'))
+  const sortParam = c.req.query('sort')?.trim().toLowerCase() === 'oldest' ? 'oldest' : 'newest'
   const page = parsePositiveInt(c.req.query('page'), 1, 1000)
   const pageSize = parsePositiveInt(c.req.query('pageSize'), 25, 100)
   const offset = (page - 1) * pageSize
@@ -59,6 +62,12 @@ adminAuditRoutes.get('/admin/audit/logs', async (c) => {
   }
   if (toDate) {
     conditions.push(lte(auditLogs.createdAt, toDate))
+  }
+  if (beforeDate) {
+    conditions.push(lt(auditLogs.createdAt, beforeDate))
+  }
+  if (afterDate) {
+    conditions.push(gt(auditLogs.createdAt, afterDate))
   }
   if (search) {
     const pattern = `%${search}%`
@@ -93,7 +102,7 @@ adminAuditRoutes.get('/admin/audit/logs', async (c) => {
       .from(auditLogs)
       .leftJoin(users, eq(auditLogs.actorId, users.id))
       .where(whereClause)
-      .orderBy(desc(auditLogs.createdAt))
+      .orderBy(sortParam === 'oldest' ? asc(auditLogs.createdAt) : desc(auditLogs.createdAt))
       .limit(pageSize)
       .offset(offset),
     db
@@ -159,6 +168,9 @@ adminAuditRoutes.get('/admin/audit/logins', async (c) => {
   const search = c.req.query('search')?.trim() ?? ''
   const fromDate = parseIsoDayStart(c.req.query('from'))
   const toDate = parseIsoDayEnd(c.req.query('to'))
+  const beforeDate = parseIsoDayStart(c.req.query('before'))
+  const afterDate = parseIsoDayEnd(c.req.query('after'))
+  const sortParam = c.req.query('sort')?.trim().toLowerCase() === 'oldest' ? 'oldest' : 'newest'
   const page = parsePositiveInt(c.req.query('page'), 1, 1000)
   const pageSize = parsePositiveInt(c.req.query('pageSize'), 25, 100)
   const offset = (page - 1) * pageSize
@@ -172,12 +184,9 @@ adminAuditRoutes.get('/admin/audit/logins', async (c) => {
     rangeStart.setUTCHours(0, 0, 0, 0)
   }
 
-  const effectiveFrom =
-    fromDate && rangeStart
-      ? fromDate > rangeStart
-        ? fromDate
-        : rangeStart
-      : (fromDate ?? rangeStart)
+  // When an explicit date/year filter is active, honor it directly instead of silently clipping by the 30d tab
+  const hasExplicitDateFilter = Boolean(fromDate || toDate || beforeDate || afterDate)
+  const effectiveFrom = hasExplicitDateFilter ? fromDate : rangeStart
 
   const conditions: SQL[] = []
   if (roleParam && VALID_ROLES.has(roleParam)) {
@@ -189,12 +198,17 @@ adminAuditRoutes.get('/admin/audit/logins', async (c) => {
   if (toDate) {
     conditions.push(lte(loginEvents.loggedInAt, toDate))
   }
+  if (beforeDate) {
+    conditions.push(lt(loginEvents.loggedInAt, beforeDate))
+  }
+  if (afterDate) {
+    conditions.push(gt(loginEvents.loggedInAt, afterDate))
+  }
   if (search) {
     const pattern = `%${search}%`
     const searchCond = or(
       ilike(users.fullName, pattern),
       ilike(users.email, pattern),
-      ilike(sql`coalesce(${loginEvents.ipAddress}::text, '')`, pattern),
       ilike(sql`coalesce(${districts.shortName}, '')`, pattern),
     )
     if (searchCond) conditions.push(searchCond)
@@ -208,6 +222,12 @@ adminAuditRoutes.get('/admin/audit/logins', async (c) => {
   }
   if (toDate) {
     trendConditions.push(lte(dailyLoginStats.day, toDate.toISOString().slice(0, 10)))
+  }
+  if (beforeDate) {
+    trendConditions.push(lt(dailyLoginStats.day, beforeDate.toISOString().slice(0, 10)))
+  }
+  if (afterDate) {
+    trendConditions.push(gt(dailyLoginStats.day, afterDate.toISOString().slice(0, 10)))
   }
   if (roleParam && VALID_ROLES.has(roleParam)) {
     trendConditions.push(eq(dailyLoginStats.role, roleParam))
@@ -233,7 +253,7 @@ adminAuditRoutes.get('/admin/audit/logins', async (c) => {
       .innerJoin(users, eq(loginEvents.userId, users.id))
       .leftJoin(districts, eq(loginEvents.districtId, districts.id))
       .where(whereClause)
-      .orderBy(desc(loginEvents.loggedInAt))
+      .orderBy(sortParam === 'oldest' ? asc(loginEvents.loggedInAt) : desc(loginEvents.loggedInAt))
       .limit(pageSize)
       .offset(offset),
     db

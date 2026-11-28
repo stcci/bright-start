@@ -22,10 +22,18 @@ interface AddCategoryPopoverConfig {
   onCreateCategory: (payload: { name: string; color: string; scope: CategoryScope }) => void
 }
 
+export interface TopbarFilterCapabilities {
+  showVisibility?: boolean
+  showYear?: boolean
+  showDate?: boolean
+  sortOptions?: { key: AdminSortBy; label: string }[]
+}
+
 interface AdminTopbarProps {
   placeholder: string
   searchQuery: string
   filters: AdminFilterState
+  filterCapabilities?: TopbarFilterCapabilities
   actionLabel: string
   actionIcon?: 'plus' | 'download'
   userInitials: string
@@ -62,12 +70,20 @@ const SORT_OPTIONS: { key: AdminSortBy; label: string }[] = [
   { key: 'title', label: 'A–Z' },
 ]
 
-function countFilters(f: AdminFilterState): number {
+function countFilters(
+  f: AdminFilterState,
+  caps: {
+    showVisibility: boolean
+    showYear: boolean
+    showDate: boolean
+    allowedSorts: Set<AdminSortBy>
+  },
+): number {
   return (
-    (f.status !== 'all' ? 1 : 0) +
-    (f.year !== 'all' ? 1 : 0) +
-    (f.date ? 1 : 0) +
-    (f.sortBy !== 'newest' ? 1 : 0)
+    (caps.showVisibility && f.status !== 'all' ? 1 : 0) +
+    (caps.showYear && f.year !== 'all' ? 1 : 0) +
+    (caps.showDate && f.date ? 1 : 0) +
+    (f.sortBy !== 'newest' && caps.allowedSorts.has(f.sortBy) ? 1 : 0)
   )
 }
 
@@ -83,6 +99,7 @@ export function AdminTopbar({
   placeholder,
   searchQuery,
   filters,
+  filterCapabilities,
   actionLabel,
   actionIcon = 'plus',
   userInitials,
@@ -113,8 +130,18 @@ export function AdminTopbar({
 
   const statusOptions = VISIBILITY_OPTIONS
   const statusHeading = 'Visibility'
-  const activeFilterCount = countFilters(filters)
-  const draftFilterCount = countFilters(draftFilters)
+  const showVisibility = filterCapabilities?.showVisibility ?? true
+  const showYear = filterCapabilities?.showYear ?? true
+  const showDate = filterCapabilities?.showDate ?? true
+  const sortOptions = filterCapabilities?.sortOptions ?? SORT_OPTIONS
+  const caps = {
+    showVisibility,
+    showYear,
+    showDate,
+    allowedSorts: new Set(sortOptions.map((s) => s.key)),
+  }
+  const activeFilterCount = countFilters(filters, caps)
+  const draftFilterCount = countFilters(draftFilters, caps)
 
   useEffect(() => {
     return () => {
@@ -264,123 +291,133 @@ export function AdminTopbar({
 
           <div className="mt-5 space-y-5">
             {/* 1. Visibility / Status */}
-            <div>
-              <p className="mb-2 text-[14px] font-semibold text-[#17243a]">{statusHeading}</p>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f3f5f9] p-1">
-                {statusOptions.map((opt) => {
-                  const isActive = draftFilters.status === opt.key
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => patchDraft({ status: opt.key })}
-                      className={`bs-tactile rounded-lg py-2 text-[14px] font-semibold ${
-                        isActive
-                          ? 'bg-[#28458b] text-white shadow-xs'
-                          : 'text-[#475569] hover:text-[#17243a]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  )
-                })}
+            {showVisibility && (
+              <div>
+                <p className="mb-2 text-[14px] font-semibold text-[#17243a]">{statusHeading}</p>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f3f5f9] p-1">
+                  {statusOptions.map((opt) => {
+                    const isActive = draftFilters.status === opt.key
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => patchDraft({ status: opt.key })}
+                        className={`bs-tactile rounded-lg py-2 text-[14px] font-semibold ${
+                          isActive
+                            ? 'bg-[#28458b] text-white shadow-xs'
+                            : 'text-[#475569] hover:text-[#17243a]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 2. Year */}
-            <div>
-              <p className="mb-2 text-[14px] font-semibold text-[#17243a]">Year</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {YEAR_OPTIONS.map((yr) => {
-                  const isActive = draftFilters.year === yr
-                  return (
-                    <button
-                      key={yr}
-                      type="button"
-                      onClick={() =>
-                        patchDraft({
-                          year: yr,
-                          date: yr === 'all' ? draftFilters.date : '',
-                        })
-                      }
-                      className={`bs-tactile rounded-xl border py-2 text-[14px] font-semibold ${
-                        isActive
-                          ? 'border-[#28458b] bg-[#28458b] text-white'
-                          : 'border-[#e2e8f0] bg-white text-[#475569] hover:border-[#cbd5e1] hover:text-[#17243a]'
-                      }`}
-                    >
-                      {yr === 'all' ? 'Any' : yr}
-                    </button>
-                  )
-                })}
+            {showYear && (
+              <div>
+                <p className="mb-2 text-[14px] font-semibold text-[#17243a]">Year</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {YEAR_OPTIONS.map((yr) => {
+                    const isActive = draftFilters.year === yr
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() =>
+                          patchDraft({
+                            year: yr,
+                            date: yr === 'all' ? draftFilters.date : '',
+                          })
+                        }
+                        className={`bs-tactile rounded-xl border py-2 text-[14px] font-semibold ${
+                          isActive
+                            ? 'border-[#28458b] bg-[#28458b] text-white'
+                            : 'border-[#e2e8f0] bg-white text-[#475569] hover:border-[#cbd5e1] hover:text-[#17243a]'
+                        }`}
+                      >
+                        {yr === 'all' ? 'Any' : yr}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 3. Specific Date (Before / On / After) */}
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="admin-date-filter"
-                  className="text-[14px] font-semibold text-[#17243a]"
-                >
-                  Date
-                </label>
-                {draftFilters.date && (
-                  <button
-                    type="button"
-                    onClick={() => patchDraft({ date: '' })}
-                    className="text-[13px] font-semibold text-[#cc2222] hover:underline"
+            {showDate && (
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label
+                    htmlFor="admin-date-filter"
+                    className="text-[14px] font-semibold text-[#17243a]"
                   >
-                    Clear
-                  </button>
-                )}
-              </div>
-
-              <input
-                id="admin-date-filter"
-                type="date"
-                value={draftFilters.date}
-                onChange={(e) =>
-                  patchDraft({
-                    date: e.target.value,
-                    year: e.target.value ? 'all' : draftFilters.year,
-                  })
-                }
-                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14.5px] font-medium text-[#17243a] transition-colors focus:border-[#28458b] focus:bg-white focus:outline-none"
-              />
-
-              <div
-                className={`mt-2 grid grid-cols-3 gap-1 rounded-xl bg-[#f3f5f9] p-1 transition-opacity duration-150 ${
-                  draftFilters.date ? 'opacity-100' : 'opacity-55'
-                }`}
-              >
-                {DATE_MODE_OPTIONS.map((mode) => {
-                  const isActive = draftFilters.dateMode === mode.key
-                  return (
+                    Date
+                  </label>
+                  {draftFilters.date && (
                     <button
-                      key={mode.key}
                       type="button"
-                      onClick={() => patchDraft({ dateMode: mode.key })}
-                      className={`bs-tactile rounded-lg py-1.5 text-[13.5px] font-semibold ${
-                        isActive
-                          ? draftFilters.date
-                            ? 'bg-[#28458b] text-white shadow-xs'
-                            : 'bg-white text-[#17243a] shadow-xs'
-                          : 'text-[#64748b] hover:text-[#17243a]'
-                      }`}
+                      onClick={() => patchDraft({ date: '' })}
+                      className="text-[13px] font-semibold text-[#cc2222] hover:underline"
                     >
-                      {mode.label}
+                      Clear
                     </button>
-                  )
-                })}
+                  )}
+                </div>
+
+                <input
+                  id="admin-date-filter"
+                  type="date"
+                  value={draftFilters.date}
+                  onChange={(e) =>
+                    patchDraft({
+                      date: e.target.value,
+                      year: e.target.value ? 'all' : draftFilters.year,
+                    })
+                  }
+                  className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14.5px] font-medium text-[#17243a] transition-colors focus:border-[#28458b] focus:bg-white focus:outline-none"
+                />
+
+                <div
+                  className={`mt-2 grid grid-cols-3 gap-1 rounded-xl bg-[#f3f5f9] p-1 transition-opacity duration-150 ${
+                    draftFilters.date ? 'opacity-100' : 'opacity-55'
+                  }`}
+                >
+                  {DATE_MODE_OPTIONS.map((mode) => {
+                    const isActive = draftFilters.dateMode === mode.key
+                    return (
+                      <button
+                        key={mode.key}
+                        type="button"
+                        onClick={() => patchDraft({ dateMode: mode.key })}
+                        className={`bs-tactile rounded-lg py-1.5 text-[13.5px] font-semibold ${
+                          isActive
+                            ? draftFilters.date
+                              ? 'bg-[#28458b] text-white shadow-xs'
+                              : 'bg-white text-[#17243a] shadow-xs'
+                            : 'text-[#64748b] hover:text-[#17243a]'
+                        }`}
+                      >
+                        {mode.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 4. Sort */}
             <div>
               <p className="mb-2 text-[14px] font-semibold text-[#17243a]">Sort</p>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f3f5f9] p-1">
-                {SORT_OPTIONS.map((opt) => {
+              <div
+                className={`grid gap-1 rounded-xl bg-[#f3f5f9] p-1 ${
+                  sortOptions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                }`}
+              >
+                {sortOptions.map((opt) => {
                   const isActive = draftFilters.sortBy === opt.key
                   return (
                     <button
@@ -628,7 +665,7 @@ export function AdminTopbar({
       activeChips={
         activeFilterCount > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {filters.status !== 'all' && (
+            {showVisibility && filters.status !== 'all' && (
               <button
                 type="button"
                 onClick={() => onQuickPatchFilters({ ...filters, status: 'all' })}
@@ -642,7 +679,7 @@ export function AdminTopbar({
               </button>
             )}
 
-            {filters.year !== 'all' && (
+            {showYear && filters.year !== 'all' && (
               <button
                 type="button"
                 onClick={() => onQuickPatchFilters({ ...filters, year: 'all' })}
@@ -654,7 +691,7 @@ export function AdminTopbar({
               </button>
             )}
 
-            {filters.date && (
+            {showDate && filters.date && (
               <button
                 type="button"
                 onClick={() => onQuickPatchFilters({ ...filters, date: '' })}
@@ -673,14 +710,14 @@ export function AdminTopbar({
               </button>
             )}
 
-            {filters.sortBy !== 'newest' && (
+            {filters.sortBy !== 'newest' && caps.allowedSorts.has(filters.sortBy) && (
               <button
                 type="button"
                 onClick={() => onQuickPatchFilters({ ...filters, sortBy: 'newest' })}
                 className="bs-tactile inline-flex items-center gap-2 rounded-full border border-[#b9cff4] bg-[#eff5ff] px-3.5 py-1.5 text-[14px] font-semibold text-[#17243a] shadow-[0_6px_16px_-6px_rgba(23,36,58,0.18)] hover:border-[#28458b] hover:bg-[#e4eeff]"
               >
                 <span>
-                  Sort: {SORT_OPTIONS.find((s) => s.key === filters.sortBy)?.label ?? filters.sortBy}
+                  Sort: {sortOptions.find((s) => s.key === filters.sortBy)?.label ?? filters.sortBy}
                 </span>
                 <X className="h-4 w-4 text-[#28458b]" />
               </button>
