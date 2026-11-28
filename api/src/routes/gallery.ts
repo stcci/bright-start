@@ -148,6 +148,9 @@ async function buildGallerySnapshot(publicOnly: boolean) {
       ? resolveGalleryPublicUrl(asset.thumbnailKey)
       : deliveryUrl
 
+    const isPlayableVideo =
+      asset.mediaType === 'video' && /\.(mp4|webm|mov|m4v|ogg)$/i.test(asset.objectKey)
+
     return {
       id: asset.id,
       title: asset.title ?? school?.name ?? 'Untitled Media',
@@ -159,7 +162,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
       districtShort: district?.shortName ?? '',
       date: asset.uploadedAt,
       thumbnail: asset.mediaType === 'video' ? thumbUrl : deliveryUrl,
-      videoUrl: asset.mediaType === 'video' ? deliveryUrl : undefined,
+      videoUrl: isPlayableVideo ? deliveryUrl : undefined,
       mediaType: asset.mediaType as 'image' | 'video',
       duration: formatDuration(asset.durationSeconds),
       visibility: asset.visibility as 'public' | 'private',
