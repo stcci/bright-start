@@ -17,11 +17,15 @@ export const s3 = new S3Client({
   },
 })
 
+export const PUBLIC_IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
+export const PRIVATE_AVATAR_CACHE_CONTROL = 'private, max-age=300'
+
 export async function uploadObject(params: {
   bucket: string
   key: string
   body: Uint8Array
   contentType: string
+  cacheControl?: string
 }): Promise<void> {
   await s3.send(
     new PutObjectCommand({
@@ -29,6 +33,7 @@ export async function uploadObject(params: {
       Key: params.key,
       Body: params.body,
       ContentType: params.contentType,
+      CacheControl: params.cacheControl ?? PUBLIC_IMMUTABLE_CACHE_CONTROL,
     }),
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   DISTRICTS,
   PARTNERS,
@@ -59,6 +59,13 @@ export interface DirectoryState {
 
 const STATIC_DISTRICT_BY_KEY = new Map(DISTRICTS.map((d) => [d.key, d]))
 const STATIC_PARTNER_BY_KEY = new Map(PARTNERS.map((p) => [p.key, p]))
+
+const FALLBACK_DIRECTORY_STATE: DirectoryState = {
+  districts: DISTRICTS,
+  partners: PARTNERS,
+  stcci: STCCI_PROFILE,
+  fromApi: false,
+}
 
 function mapApiDistricts(apiDistricts: ApiDistrict[]): District[] {
   return apiDistricts.map((d) => {
@@ -122,74 +129,36 @@ function mapApiPartners(apiPartners: ApiPartner[]): {
   }
 }
 
-let cachedState: DirectoryState | null = null
-let inflightPromise: Promise<DirectoryState> | null = null
-
 async function fetchDirectoryState(): Promise<DirectoryState> {
-  if (cachedState) return cachedState
-  if (inflightPromise) return inflightPromise
+  const res = await fetch('/api/directory')
+  if (!res.ok) throw new Error(`API ${res.status}`)
+  const data = (await res.json()) as ApiDirectoryResponse
 
-  const promise = fetch('/api/directory')
-    .then(async (res) => {
-      if (!res.ok) throw new Error(`API ${res.status}`)
-      return res.json() as Promise<ApiDirectoryResponse>
-    })
-    .then((data): DirectoryState => {
-      const districts =
-        Array.isArray(data.districts) && data.districts.length > 0
-          ? mapApiDistricts(data.districts)
-          : DISTRICTS
-      const mappedPartners =
-        Array.isArray(data.partners) && data.partners.length > 0
-          ? mapApiPartners(data.partners)
-          : { partners: PARTNERS, stcci: STCCI_PROFILE }
+  const districts =
+    Array.isArray(data.districts) && data.districts.length > 0
+      ? mapApiDistricts(data.districts)
+      : DISTRICTS
+  const mappedPartners =
+    Array.isArray(data.partners) && data.partners.length > 0
+      ? mapApiPartners(data.partners)
+      : { partners: PARTNERS, stcci: STCCI_PROFILE }
 
-      const resolved: DirectoryState = {
-        districts,
-        partners: mappedPartners.partners,
-        stcci: mappedPartners.stcci,
-        fromApi: true,
-      }
-      cachedState = resolved
-      return resolved
-    })
-    .catch((): DirectoryState => ({
-      districts: DISTRICTS,
-      partners: PARTNERS,
-      stcci: STCCI_PROFILE,
-      fromApi: false,
-    }))
-    .finally(() => {
-      inflightPromise = null
-    })
-
-  inflightPromise = promise
-  return promise
+  return {
+    districts,
+    partners: mappedPartners.partners,
+    stcci: mappedPartners.stcci,
+    fromApi: true,
+  }
 }
 
 export function useDirectory(): DirectoryState {
-  const [state, setState] = useState<DirectoryState>(
-    () =>
-      cachedState ?? {
-        districts: DISTRICTS,
-        partners: PARTNERS,
-        stcci: STCCI_PROFILE,
-        fromApi: false,
-      },
-  )
+  const { data } = useQuery<DirectoryState>({
+    queryKey: ['directory', 'public'],
+    queryFn: fetchDirectoryState,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    placeholderData: FALLBACK_DIRECTORY_STATE,
+  })
 
-  useEffect(() => {
-    if (cachedState?.fromApi) return
-    let cancelled = false
-    void fetchDirectoryState().then((next) => {
-      if (!cancelled && next.fromApi) {
-        setState(next)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  return state
+  return data ?? FALLBACK_DIRECTORY_STATE
 }

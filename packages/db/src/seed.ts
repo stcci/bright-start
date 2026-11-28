@@ -560,6 +560,7 @@ async function seedObjectStorage() {
         Key: asset.objectKey,
         Body: body,
         ContentType: asset.mime,
+        CacheControl: 'public, max-age=31536000, immutable',
       }),
     )
     uploaded++

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { NoticeCallout } from '@brightstart/ui'
 import { api, type GallerySnapshot } from '@/api'
 import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
@@ -100,52 +101,60 @@ export function AdminLayout() {
   )
   const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(INITIAL_STORY_CATEGORIES)
   const [apiHydrated, setApiHydrated] = useState(false)
-  const [directory, setDirectory] = useState<DirectorySnapshot>({
-    districts: [],
-    schools: [],
-    partners: [],
-    users: [],
-  })
-  const [directoryLoading, setDirectoryLoading] = useState(true)
+  const queryClient = useQueryClient()
   const directoryPrimaryActionRef = useRef<(() => void) | null>(null)
 
   const registerDirectoryAction = useCallback((handler: (() => void) | null) => {
     directoryPrimaryActionRef.current = handler
   }, [])
 
-  const applyDirectorySnapshot = useCallback((snapshot: DirectorySnapshot) => {
-    setDirectory({
-      districts: Array.isArray(snapshot.districts) ? snapshot.districts : [],
-      schools: Array.isArray(snapshot.schools) ? snapshot.schools : [],
-      partners: Array.isArray(snapshot.partners) ? snapshot.partners : [],
-      users: Array.isArray(snapshot.users) ? snapshot.users : [],
-    })
-  }, [])
+  const { data: directoryData, isLoading: directoryLoading } = useQuery<DirectorySnapshot>({
+    queryKey: ['admin', 'directory'],
+    queryFn: () => api.getAdminDirectory(),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+  })
 
-  // Hydrate Directory snapshot from real PostgreSQL API
+  const directory: DirectorySnapshot = directoryData ?? {
+    districts: [],
+    schools: [],
+    partners: [],
+    users: [],
+  }
+
+  const applyDirectorySnapshot = useCallback(
+    (snapshot: DirectorySnapshot) => {
+      queryClient.setQueryData<DirectorySnapshot>(['admin', 'directory'], {
+        districts: Array.isArray(snapshot.districts) ? snapshot.districts : [],
+        schools: Array.isArray(snapshot.schools) ? snapshot.schools : [],
+        partners: Array.isArray(snapshot.partners) ? snapshot.partners : [],
+        users: Array.isArray(snapshot.users) ? snapshot.users : [],
+      })
+    },
+    [queryClient],
+  )
+
+  /** Apply a full gallery snapshot returned by any API mutation. */
+  const applySnapshot = useCallback(
+    (snapshot: GallerySnapshot) => {
+      queryClient.setQueryData(['admin', 'gallery'], snapshot)
+      if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
+      if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
+      if (Array.isArray(snapshot.galleryCategories)) setGalleryCategories(snapshot.galleryCategories)
+      if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
+    },
+    [queryClient],
+  )
+
+  // Hydrate gallery snapshot through TanStack Query cache; fall back to local dev bridge on failure.
   useEffect(() => {
     let cancelled = false
-    api
-      .getAdminDirectory()
-      .then((snapshot) => {
-        if (!cancelled) applyDirectorySnapshot(snapshot)
+    queryClient
+      .fetchQuery({
+        queryKey: ['admin', 'gallery'],
+        queryFn: () => api.getGallery(),
+        staleTime: 2 * 60 * 1000,
       })
-      .catch(() => {
-        // Keep empty directory gracefully if API is unavailable
-      })
-      .finally(() => {
-        if (!cancelled) setDirectoryLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [applyDirectorySnapshot])
-
-  // Hydrate from real API on mount; fall back gracefully to static demo data on error.
-  useEffect(() => {
-    let cancelled = false
-    api
-      .getGallery()
       .then((snapshot) => {
         if (cancelled) return
         applySnapshot(snapshot)
@@ -167,7 +176,7 @@ export function AdminLayout() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [queryClient, applySnapshot])
 
   // Mirror every admin mutation to the local dev bridge so the Public Gallery (:5174) also reflects changes.
   useEffect(() => {
@@ -179,14 +188,6 @@ export function AdminLayout() {
   }, [apiHydrated, mediaLibrary, stories, galleryCategories, storyCategories])
 
   const liveStoryCatalog = stories.map(storyToLinkedCategoryItem)
-
-  /** Apply a full gallery snapshot returned by any API mutation. */
-  function applySnapshot(snapshot: GallerySnapshot) {
-    if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
-    if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
-    if (Array.isArray(snapshot.galleryCategories)) setGalleryCategories(snapshot.galleryCategories)
-    if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
-  }
 
   const initials = user?.name
     ? user.name

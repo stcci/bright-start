@@ -113,18 +113,22 @@ function ShimmerImageInner({
     return () => window.clearTimeout(timer)
   }, [delayMs])
 
-  // Handle already-cached images + safety reveal timeout so no image stays hidden
+  // Handle already-cached images immediately (skip artificial shimmer hold) + safety reveal timeout
   useEffect(() => {
     if (!src) return
     const el = imgRef.current
     if (el && el.complete) {
       if (el.naturalWidth > 0) {
-        const raf = window.requestAnimationFrame(() => setImgReady(true))
+        const raf = window.requestAnimationFrame(() => {
+          setImgReady(true)
+          setDelayDone(true)
+        })
         return () => window.cancelAnimationFrame(raf)
       }
       const raf = window.requestAnimationFrame(() => {
         setHasError(true)
         setImgReady(true)
+        setDelayDone(true)
       })
       return () => window.cancelAnimationFrame(raf)
     }
@@ -178,6 +182,7 @@ function ShimmerImageInner({
           ref={imgRef}
           src={src}
           alt={alt}
+          decoding="async"
           {...imgProps}
           onLoad={handleLoad}
           onError={handleError}

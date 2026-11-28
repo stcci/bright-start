@@ -13,6 +13,7 @@ import {
 import { env } from '../env.ts'
 import { recordAuditLog } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
+import { sendCachedJson } from '../lib/httpCache.ts'
 import { deleteObject, resolveGalleryPublicUrl } from '../lib/s3.ts'
 import { requireAdmin, type AuthVariables } from '../lib/session.ts'
 
@@ -316,10 +317,10 @@ async function buildGallerySnapshot(publicOnly: boolean) {
   }
 }
 
-// Public read-only endpoint
+// Public read-only endpoint (HTTP cache + ETag revalidation)
 galleryRoutes.get('/gallery', async (c) => {
   const snapshot = await buildGallerySnapshot(true)
-  return c.json(snapshot)
+  return sendCachedJson(c, snapshot, 'public, max-age=30, stale-while-revalidate=300')
 })
 
 // Admin snapshot endpoint

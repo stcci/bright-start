@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { asc, eq } from 'drizzle-orm'
 import { districts, partners, schools } from '@brightstart/db'
 import { db } from '../lib/db.ts'
+import { sendCachedJson } from '../lib/httpCache.ts'
 import { resolveGalleryPublicUrl } from '../lib/s3.ts'
 
 export const directoryRoutes = new Hono()
@@ -24,35 +25,39 @@ directoryRoutes.get('/directory', async (c) => {
     schoolsByDistrict.set(s.districtId, list)
   }
 
-  return c.json({
-    districts: districtRows.map((d) => ({
-      id: d.id,
-      slug: d.slug,
-      name: d.name,
-      shortName: d.shortName,
-      accentColor: d.accentColor,
-      logoUrl: d.logoKey ? resolveGalleryPublicUrl(d.logoKey) : null,
-      schools: (schoolsByDistrict.get(d.id) ?? []).map((s) => ({
-        id: s.id,
-        slug: s.slug,
-        name: s.name,
-        community: s.community,
-        coverImageUrl: s.coverImageKey ? resolveGalleryPublicUrl(s.coverImageKey) : null,
+  return sendCachedJson(
+    c,
+    {
+      districts: districtRows.map((d) => ({
+        id: d.id,
+        slug: d.slug,
+        name: d.name,
+        shortName: d.shortName,
+        accentColor: d.accentColor,
+        logoUrl: d.logoKey ? resolveGalleryPublicUrl(d.logoKey) : null,
+        schools: (schoolsByDistrict.get(d.id) ?? []).map((s) => ({
+          id: s.id,
+          slug: s.slug,
+          name: s.name,
+          community: s.community,
+          coverImageUrl: s.coverImageKey ? resolveGalleryPublicUrl(s.coverImageKey) : null,
+        })),
       })),
-    })),
-    partners: partnerRows.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      shortName: p.shortName,
-      roleType: p.roleType,
-      tagline: p.tagline,
-      websiteUrl: p.websiteUrl,
-      accentColor: p.accentColor,
-      logoKey: p.logoKey,
-      photoKey: p.photoKey,
-      logoUrl: p.logoKey ? resolveGalleryPublicUrl(p.logoKey) : null,
-      photoUrl: p.photoKey ? resolveGalleryPublicUrl(p.photoKey) : null,
-    })),
-  })
+      partners: partnerRows.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        shortName: p.shortName,
+        roleType: p.roleType,
+        tagline: p.tagline,
+        websiteUrl: p.websiteUrl,
+        accentColor: p.accentColor,
+        logoKey: p.logoKey,
+        photoKey: p.photoKey,
+        logoUrl: p.logoKey ? resolveGalleryPublicUrl(p.logoKey) : null,
+        photoUrl: p.photoKey ? resolveGalleryPublicUrl(p.photoKey) : null,
+      })),
+    },
+    'public, max-age=60, stale-while-revalidate=300',
+  )
 })

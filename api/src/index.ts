@@ -21,6 +21,11 @@ app.use(
   }),
 )
 
+app.use('/api/admin/*', async (c, next) => {
+  await next()
+  c.header('Cache-Control', 'no-store')
+})
+
 app.route('/api', healthRoutes)
 app.route('/api', directoryRoutes)
 app.route('/api', adminDirectoryRoutes)

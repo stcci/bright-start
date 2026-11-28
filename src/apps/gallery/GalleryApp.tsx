@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, ChevronDown, X } from 'lucide-react'
 import { SmartPopover } from '@brightstart/ui'
 import {
@@ -70,54 +71,38 @@ export function GalleryApp({
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const [viewerAutoPlay, setViewerAutoPlay] = useState(false)
-  const [localSnapshot, setLocalSnapshot] = useState<LocalSyncedGallerySnapshot | null>(null)
+  const queryClient = useQueryClient()
 
-  // Fetch gallery data from the real API; fall back to local dev bridge on failure.
+  // Cached public gallery snapshot via TanStack Query (5 min staleTime, 30 min gcTime).
+  // Route transitions reuse the warm cache immediately; in DEV, SSE invalidates on admin edits.
+  const { data: localSnapshot = null } = useQuery<LocalSyncedGallerySnapshot | null>({
+    queryKey: ['gallery', 'public'],
+    queryFn: async () => {
+      try {
+        const res = await fetch('/api/gallery')
+        if (!res.ok) throw new Error(`API ${res.status}`)
+        return (await res.json()) as LocalSyncedGallerySnapshot
+      } catch {
+        if (!import.meta.env.DEV) return null
+        return fetchLocalSyncedGallerySnapshot()
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  })
+
   useEffect(() => {
-    let active = true
-
-    const applyApiSnapshot = (data: LocalSyncedGallerySnapshot) => {
-      if (active) setLocalSnapshot(data)
+    if (!import.meta.env.DEV || typeof EventSource === 'undefined') return
+    const events = new EventSource('/__local-gallery/events')
+    const handleUpdate = () => {
+      void queryClient.invalidateQueries({ queryKey: ['gallery', 'public'] })
     }
-
-    const fetchApi = () => {
-      void fetch('/api/gallery', { cache: 'no-store' })
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`API ${res.status}`)
-          return res.json() as Promise<LocalSyncedGallerySnapshot>
-        })
-        .then(applyApiSnapshot)
-        .catch(() => {
-          // API unreachable — fall back to local dev bridge
-          if (!import.meta.env.DEV) return
-          void fetchLocalSyncedGallerySnapshot().then((snapshot) => {
-            if (active && snapshot) setLocalSnapshot(snapshot)
-          })
-        })
-    }
-
-    fetchApi()
-
-    // In DEV also listen to the SSE bridge for live updates from the Admin app
-    let events: EventSource | null = null
-    if (import.meta.env.DEV && typeof EventSource !== 'undefined') {
-      events = new EventSource('/__local-gallery/events')
-      events.addEventListener('update', fetchApi)
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') fetchApi()
-    }
-    window.addEventListener('focus', fetchApi)
-    document.addEventListener('visibilitychange', onVisibility)
-
+    events.addEventListener('update', handleUpdate)
     return () => {
-      active = false
-      events?.close()
-      window.removeEventListener('focus', fetchApi)
-      document.removeEventListener('visibilitychange', onVisibility)
+      events.removeEventListener('update', handleUpdate)
+      events.close()
     }
-  }, [])
+  }, [queryClient])
 
   const allGalleryItems = useMemo(() => {
     if (!localSnapshot?.mediaLibrary) return GALLERY_ITEMS

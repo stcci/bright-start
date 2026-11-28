@@ -6,6 +6,8 @@ import { env } from '../env.ts'
 import { recordAuditLog } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
 import {
+  PRIVATE_AVATAR_CACHE_CONTROL,
+  PUBLIC_IMMUTABLE_CACHE_CONTROL,
   deleteObject,
   getSignedProfileObjectUrl,
   resolveGalleryPublicUrl,
@@ -61,6 +63,7 @@ uploadRoutes.post('/admin/uploads', requireAdmin, async (c) => {
     key: objectKey,
     body: bytes,
     contentType: mime,
+    cacheControl: PUBLIC_IMMUTABLE_CACHE_CONTROL,
   })
 
   return c.json({
@@ -129,6 +132,7 @@ uploadRoutes.post('/admin/profile/avatar', requireAdmin, async (c) => {
     key: objectKey,
     body: bytes,
     contentType: file.type,
+    cacheControl: PRIVATE_AVATAR_CACHE_CONTROL,
   })
 
   const previousAvatarId = user.avatarMediaAssetId
