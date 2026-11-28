@@ -246,10 +246,16 @@ export function DirectorySchoolsPage() {
               key={idx}
               className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white"
             >
-              <div className="bs-shimmer-layer aspect-[16/10] w-full" />
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#e5e7eb]">
+                <span aria-hidden="true" className="bs-shimmer-layer" />
+              </div>
               <div className="space-y-2.5 p-4">
-                <div className="bs-shimmer-layer h-4 w-3/4 rounded-full" />
-                <div className="bs-shimmer-layer h-3.5 w-1/2 rounded-full" />
+                <div className="relative h-4 w-3/4 overflow-hidden rounded-full bg-[#e5e7eb]">
+                  <span aria-hidden="true" className="bs-shimmer-layer" />
+                </div>
+                <div className="relative h-3.5 w-1/2 overflow-hidden rounded-full bg-[#edece8]">
+                  <span aria-hidden="true" className="bs-shimmer-layer" />
+                </div>
               </div>
             </div>
           ))}

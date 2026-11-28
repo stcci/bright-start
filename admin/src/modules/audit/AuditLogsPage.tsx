@@ -407,7 +407,12 @@ export function AuditLogsPage() {
           {logsLoading && !logsData ? (
             <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="bs-shimmer-layer h-12 w-full rounded-xl" />
+                <div
+                  key={idx}
+                  className="relative h-12 w-full overflow-hidden rounded-xl bg-[#edece8]"
+                >
+                  <span aria-hidden="true" className="bs-shimmer-layer" />
+                </div>
               ))}
             </div>
           ) : (logsData?.items.length ?? 0) === 0 ? (
@@ -628,7 +633,12 @@ export function AuditLogsPage() {
           {loginsLoading && !loginsData ? (
             <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3">
               {Array.from({ length: 5 }).map((_, idx) => (
-                <div key={idx} className="bs-shimmer-layer h-12 w-full rounded-xl" />
+                <div
+                  key={idx}
+                  className="relative h-12 w-full overflow-hidden rounded-xl bg-[#edece8]"
+                >
+                  <span aria-hidden="true" className="bs-shimmer-layer" />
+                </div>
               ))}
             </div>
           ) : (loginsData?.items.length ?? 0) === 0 ? (
