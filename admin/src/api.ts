@@ -107,10 +107,6 @@ export async function apiFetch<T = Record<string, unknown>>(
 
 export const api = {
   // — Auth —
-  getAuthConfig: () =>
-    apiFetch<{ workosEnabled: boolean; devAuthEnabled: boolean }>('/api/admin/auth/config', {
-      skipAuthRedirect: true,
-    }),
   getMe: () =>
     apiFetch<{ success: boolean; user?: import('./types').AdminUser }>('/api/admin/me', {
       skipAuthRedirect: true,
@@ -121,10 +117,13 @@ export const api = {
       body: JSON.stringify({ email, password }),
       skipAuthRedirect: true,
     }),
-  logout: () =>
-    apiFetch<{ success: boolean; logoutUrl?: string | null }>('/api/admin/logout', {
+  forgotPassword: (email: string) =>
+    apiFetch<{ success: boolean }>('/api/admin/forgot-password', {
       method: 'POST',
+      body: JSON.stringify({ email }),
+      skipAuthRedirect: true,
     }),
+  logout: () => apiFetch<{ success: boolean }>('/api/admin/logout', { method: 'POST' }),
 
   // — Gallery snapshot —
   getGallery: () => apiFetch<GallerySnapshot>('/api/admin/gallery'),
@@ -229,6 +228,11 @@ export const api = {
   updateProfile: (payload: { fullName: string; phone?: string | null }) =>
     apiFetch<{ ok: boolean; profile: AdminProfileRecord }>('/api/admin/profile', {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    apiFetch<{ ok: boolean }>('/api/admin/profile/password', {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
   getAvatar: () => apiFetch<{ avatarUrl: string | null }>('/api/admin/profile/avatar'),
@@ -352,6 +356,7 @@ export const api = {
     fullName: string
     email: string
     phone?: string | null
+    password?: string
     role: DirectoryUserRole
     districtId?: string | null
     schoolId?: string | null
@@ -367,6 +372,7 @@ export const api = {
       fullName?: string
       email?: string
       phone?: string | null
+      password?: string
       role?: DirectoryUserRole
       districtId?: string | null
       schoolId?: string | null

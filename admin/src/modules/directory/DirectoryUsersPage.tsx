@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useOutletContext } from 'react-router-dom'
 import {
   Building2,
+  Eye,
+  EyeOff,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   Pencil,
@@ -14,7 +17,7 @@ import {
   UserX,
   Users,
 } from 'lucide-react'
-import { SelectDropdown, type SelectOptionGroup } from '@brightstart/ui'
+import { ConfirmationModal, SelectDropdown, type SelectOptionGroup } from '@brightstart/ui'
 import { api } from '@/api'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
@@ -56,12 +59,16 @@ export function DirectoryUsersPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [role, setRole] = useState<DirectoryUserRole>('teacher')
   const [districtId, setDistrictId] = useState('')
   const [schoolId, setSchoolId] = useState('')
   const [isActive, setIsActive] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [toggleTarget, setToggleTarget] = useState<DirectoryUser | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [toggleError, setToggleError] = useState('')
   const [formError, setFormError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<DirectoryUser | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -72,6 +79,8 @@ export function DirectoryUsersPage() {
     setFullName('')
     setEmail('')
     setPhone('')
+    setPassword('')
+    setShowPassword(false)
     setRole('teacher')
     setDistrictId(directory.districts[0]?.id ?? '')
     setSchoolId(directory.schools[0]?.id ?? '')
@@ -90,6 +99,8 @@ export function DirectoryUsersPage() {
     setFullName(target.fullName)
     setEmail(target.email)
     setPhone(target.phone ?? '')
+    setPassword('')
+    setShowPassword(false)
     setRole(target.role)
     setDistrictId(target.districtId ?? directory.districts[0]?.id ?? '')
     setSchoolId(target.schoolId ?? directory.schools[0]?.id ?? '')
@@ -174,6 +185,14 @@ export function DirectoryUsersPage() {
       setFormError('Full name and email address are required.')
       return
     }
+    if (!editingUser && password.trim().length < 8) {
+      setFormError('Set an initial password of at least 8 characters so this person can sign in.')
+      return
+    }
+    if (editingUser && password.trim().length > 0 && password.trim().length < 8) {
+      setFormError('New password must be at least 8 characters.')
+      return
+    }
     if (selectedRoleMeta.scope === 'district' && !districtId) {
       setFormError('Select a district for this role.')
       return
@@ -190,6 +209,7 @@ export function DirectoryUsersPage() {
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim() || null,
+        ...(password.trim() ? { password } : {}),
         role,
         districtId:
           selectedRoleMeta.scope === 'district'
@@ -212,12 +232,16 @@ export function DirectoryUsersPage() {
     }
   }
 
-  async function handleToggleActive(target: DirectoryUser) {
-    if (target.id === currentUser?.id) return
-    setTogglingId(target.id)
+  async function handleConfirmToggleActive() {
+    if (!toggleTarget || toggleTarget.id === currentUser?.id) return
+    setToggleError('')
+    setTogglingId(toggleTarget.id)
     try {
-      const snapshot = await api.updateUser(target.id, { isActive: !target.isActive })
+      const snapshot = await api.updateUser(toggleTarget.id, { isActive: !toggleTarget.isActive })
       applyDirectorySnapshot(snapshot)
+      setToggleTarget(null)
+    } catch (err) {
+      setToggleError(err instanceof Error ? err.message : 'Unable to update account status.')
     } finally {
       setTogglingId(null)
     }
@@ -491,7 +515,8 @@ export function DirectoryUsersPage() {
                           type="button"
                           disabled={isSelf || togglingId === entry.id}
                           onClick={() => {
-                            void handleToggleActive(entry)
+                            setToggleError('')
+                            setToggleTarget(entry)
                           }}
                           title={
                             isSelf
@@ -630,6 +655,54 @@ export function DirectoryUsersPage() {
                 className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
               />
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="user-password"
+              className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+            >
+              {editingUser ? (
+                <>
+                  New password <span className="font-normal text-[#94a3b8]">(optional)</span>
+                </>
+              ) : (
+                'Initial password'
+              )}
+            </label>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+              <input
+                id="user-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required={!editingUser}
+                minLength={8}
+                maxLength={128}
+                disabled={submitting}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={
+                  editingUser
+                    ? 'Leave blank to keep current password'
+                    : 'Minimum 8 characters'
+                }
+                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-11 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#94a3b8] hover:text-[#17243a]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="mt-1 text-[12px] text-[#64748b]">
+              {editingUser
+                ? 'Enter a new password only if you want to reset sign-in access for this account.'
+                : 'Share this password securely with the user so they can sign in with their email.'}
+            </p>
           </div>
 
           <div>
@@ -773,57 +846,75 @@ export function DirectoryUsersPage() {
         </form>
       </DirectoryModal>
 
+      {/* Deactivate / Reactivate Account Confirmation Modal */}
+      <ConfirmationModal
+        open={Boolean(toggleTarget)}
+        variant={toggleTarget?.isActive ? 'danger' : 'save'}
+        icon={toggleTarget?.isActive ? UserX : UserCheck}
+        title={
+          toggleTarget
+            ? toggleTarget.isActive
+              ? `Deactivate ${toggleTarget.fullName}?`
+              : `Reactivate ${toggleTarget.fullName}?`
+            : undefined
+        }
+        description={
+          toggleTarget
+            ? toggleTarget.isActive
+              ? `Deactivating ${toggleTarget.fullName} (${toggleTarget.email}) will block them from signing in until reactivated.`
+              : `Reactivating ${toggleTarget.fullName} (${toggleTarget.email}) will restore their sign-in access.`
+            : undefined
+        }
+        confirmLabel={
+          togglingId !== null
+            ? toggleTarget?.isActive
+              ? 'Deactivating…'
+              : 'Reactivating…'
+            : toggleTarget?.isActive
+              ? 'Deactivate account'
+              : 'Reactivate account'
+        }
+        cancelLabel="Cancel"
+        isConfirming={togglingId !== null}
+        onConfirm={handleConfirmToggleActive}
+        onClose={() => setToggleTarget(null)}
+      >
+        {toggleError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {toggleError}
+          </div>
+        )}
+      </ConfirmationModal>
+
       {/* Delete Confirmation Modal */}
-      <DirectoryModal
+      <ConfirmationModal
         open={Boolean(deleteTarget)}
-        kicker="Directory · Confirm Removal"
+        variant="danger"
+        icon={Trash2}
         title="Delete user account?"
-        subtitle={
+        description={
           deleteTarget
             ? `Delete ${deleteTarget.fullName} (${deleteTarget.email})? Users with authored content should be deactivated instead.`
             : undefined
         }
-        busy={deleting}
+        confirmLabel={deleting ? 'Deleting…' : 'Delete user'}
+        cancelLabel="Cancel"
+        isConfirming={deleting}
+        onConfirm={handleConfirmDelete}
         onClose={() => setDeleteTarget(null)}
       >
-        <div className="space-y-4">
-          {deleteError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-            >
-              {deleteError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
-              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={deleting}
-              aria-busy={deleting}
-              onClick={handleConfirmDelete}
-              className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#cc2222] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Deleting…</span>
-                </>
-              ) : (
-                <span>Delete user</span>
-              )}
-            </button>
+        {deleteError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {deleteError}
           </div>
-        </div>
-      </DirectoryModal>
+        )}
+      </ConfirmationModal>
     </div>
   )
 }

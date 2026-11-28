@@ -124,6 +124,7 @@ const FRIENDLY_ACTION_LABELS: Record<string, string> = {
   'identity.user_updated': 'Updated user account',
   'identity.user_deleted': 'Removed user account',
   'identity.profile_updated': 'Updated own profile',
+  'identity.password_changed': 'Changed password',
   'user.avatar_updated': 'Updated profile photo',
   'user.avatar_removed': 'Removed profile photo',
 }

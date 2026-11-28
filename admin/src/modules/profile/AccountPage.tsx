@@ -7,8 +7,11 @@ import {
   Camera,
   Check,
   Clock,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
+  Lock,
   LogOut,
   Mail,
   Phone,
@@ -16,7 +19,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
-import { ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, ShimmerImage } from '@brightstart/ui'
 import { api, type AdminProfileRecord } from '@/api'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
 import { useAuth } from '@/context/useAuth'
@@ -63,6 +66,17 @@ export function AccountPage() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarRemoving, setAvatarRemoving] = useState(false)
   const [avatarError, setAvatarError] = useState('')
+
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPasswords, setShowPasswords] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [passwordMessage, setPasswordMessage] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [removeAvatarModalOpen, setRemoveAvatarModalOpen] = useState(false)
+  const [signOutModalOpen, setSignOutModalOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -158,6 +172,7 @@ export function AccountPage() {
       await api.deleteAvatar()
       setProfile((prev) => (prev ? { ...prev, avatarUrl: null } : prev))
       updateCurrentUser({ avatarUrl: null })
+      setRemoveAvatarModalOpen(false)
     } catch (err) {
       setAvatarError(err instanceof Error ? err.message : 'Unable to remove profile photo.')
     } finally {
@@ -165,9 +180,47 @@ export function AccountPage() {
     }
   }
 
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault()
+    setPasswordError('')
+    setPasswordMessage('')
+
+    if (!currentPassword) {
+      setPasswordError('Please enter your current password.')
+      return
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.')
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      await api.changePassword({ currentPassword, newPassword })
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordMessage('Password updated successfully.')
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'Unable to update password.')
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
   async function handleSignOut() {
-    await logout()
-    navigate('/login', { replace: true })
+    setIsSigningOut(true)
+    try {
+      await logout()
+      setSignOutModalOpen(false)
+      navigate('/login', { replace: true })
+    } finally {
+      setIsSigningOut(false)
+    }
   }
 
   return (
@@ -296,9 +349,7 @@ export function AccountPage() {
                         type="button"
                         disabled={avatarUploading || avatarRemoving || isPreviewMode}
                         aria-busy={avatarRemoving}
-                        onClick={() => {
-                          void handleRemoveAvatar()
-                        }}
+                        onClick={() => setRemoveAvatarModalOpen(true)}
                         className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white px-3.5 py-2 text-[13.5px] font-semibold text-[#64748b] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#cc2222] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {avatarRemoving ? (
@@ -461,6 +512,159 @@ export function AccountPage() {
                 </div>
               </form>
             </section>
+
+            {/* Change Password Card */}
+            <section className="rounded-[22px] border border-[#e6eaf0] bg-white p-6">
+              <div className="flex items-start justify-between gap-3 border-b border-[#f1f3f6] pb-4">
+                <div>
+                  <h2 className="font-heading text-[17px] font-bold text-[#17243a]">
+                    Change password
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-[#64748b]">
+                    Use a strong password of at least 8 characters to keep your account secure.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((prev) => !prev)}
+                  className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#dce3ee] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#475569] hover:border-[#28458b] hover:text-[#28458b]"
+                >
+                  {showPasswords ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" />
+                      <span>Hide</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Show</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="mt-5 space-y-4" noValidate>
+                {passwordError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+                  >
+                    {passwordError}
+                  </div>
+                )}
+
+                {passwordMessage && (
+                  <div
+                    role="status"
+                    className="inline-flex w-full items-center gap-2 rounded-xl border border-[#ccebd9] bg-[#ecfdf3] px-3.5 py-2.5 text-[13.5px] font-semibold text-[#0e6b40]"
+                  >
+                    <Check className="h-4 w-4 shrink-0" />
+                    <span>{passwordMessage}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="account-current-password"
+                    className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+                  >
+                    Current password
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                    <input
+                      id="account-current-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      disabled={changingPassword || isPreviewMode}
+                      value={currentPassword}
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value)
+                        if (passwordMessage) setPasswordMessage('')
+                      }}
+                      placeholder="Enter your current password"
+                      className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-3.5 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12 disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="account-new-password"
+                      className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+                    >
+                      New password
+                    </label>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                      <input
+                        id="account-new-password"
+                        type={showPasswords ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        disabled={changingPassword || isPreviewMode}
+                        value={newPassword}
+                        onChange={(e) => {
+                          setNewPassword(e.target.value)
+                          if (passwordMessage) setPasswordMessage('')
+                        }}
+                        placeholder="Minimum 8 characters"
+                        className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-3.5 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12 disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="account-confirm-password"
+                      className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+                    >
+                      Confirm new password
+                    </label>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                      <input
+                        id="account-confirm-password"
+                        type={showPasswords ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        disabled={changingPassword || isPreviewMode}
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value)
+                          if (passwordMessage) setPasswordMessage('')
+                        }}
+                        placeholder="Re-enter new password"
+                        className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-3.5 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12 disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end border-t border-[#f1f3f6] pt-4">
+                  <button
+                    type="submit"
+                    disabled={
+                      changingPassword ||
+                      isPreviewMode ||
+                      !currentPassword ||
+                      !newPassword ||
+                      !confirmPassword
+                    }
+                    aria-busy={changingPassword}
+                    className="bs-tactile inline-flex min-w-[152px] items-center justify-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(40,69,139,0.5)] hover:bg-[#17243a] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-[#64748b] disabled:shadow-none"
+                  >
+                    {changingPassword ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Updating…</span>
+                      </>
+                    ) : (
+                      <span>Update password</span>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
 
           {/* Right Column: Security & Recent Sign-Ins */}
@@ -485,9 +689,7 @@ export function AccountPage() {
                     <KeyRound className="h-4 w-4 text-[#0e6b40]" />
                     <span>Sign-in Method</span>
                   </dt>
-                  <dd className="font-semibold text-[#17243a]">
-                    {profile?.authProvider === 'workos' ? 'Single Sign-On' : 'Email & Password'}
-                  </dd>
+                  <dd className="font-semibold text-[#17243a]">Email &amp; Password</dd>
                 </div>
 
                 {profile && (
@@ -522,9 +724,7 @@ export function AccountPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  void handleSignOut()
-                }}
+                onClick={() => setSignOutModalOpen(true)}
                 className="bs-tactile mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#fecaca] bg-[#fef2f2] py-2.5 font-heading text-[13.5px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
@@ -572,6 +772,41 @@ export function AccountPage() {
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        open={removeAvatarModalOpen}
+        variant="danger"
+        icon={Trash2}
+        title="Remove profile photo?"
+        description="Your current profile photo will be permanently deleted and replaced with your initials."
+        confirmLabel={avatarRemoving ? 'Removing…' : 'Remove photo'}
+        cancelLabel="Cancel"
+        isConfirming={avatarRemoving}
+        onConfirm={handleRemoveAvatar}
+        onClose={() => setRemoveAvatarModalOpen(false)}
+      >
+        {avatarError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13px] font-medium text-[#b91c1c]"
+          >
+            {avatarError}
+          </div>
+        )}
+      </ConfirmationModal>
+
+      <ConfirmationModal
+        open={signOutModalOpen}
+        variant="danger"
+        icon={LogOut}
+        title="Sign out?"
+        description="You'll be returned to the sign-in screen. Any unsaved work will be lost."
+        confirmLabel={isSigningOut ? 'Signing out…' : 'Sign out'}
+        cancelLabel="Cancel"
+        isConfirming={isSigningOut}
+        onConfirm={handleSignOut}
+        onClose={() => setSignOutModalOpen(false)}
+      />
     </div>
   )
 }

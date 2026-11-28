@@ -6,7 +6,6 @@ import { adminAuditRoutes } from './routes/adminAudit.ts'
 import { adminDirectoryRoutes } from './routes/adminDirectory.ts'
 import { adminProfileRoutes } from './routes/adminProfile.ts'
 import { authRoutes } from './routes/auth.ts'
-import { workosAuthRoutes } from './routes/workosAuth.ts'
 import { directoryRoutes } from './routes/directory.ts'
 import { galleryRoutes } from './routes/gallery.ts'
 import { healthRoutes } from './routes/health.ts'
@@ -33,7 +32,6 @@ app.route('/api', adminDirectoryRoutes)
 app.route('/api', adminAuditRoutes)
 app.route('/api', adminProfileRoutes)
 app.route('/api', authRoutes)
-app.route('/api', workosAuthRoutes)
 app.route('/api', uploadRoutes)
 app.route('/api', galleryRoutes)
 

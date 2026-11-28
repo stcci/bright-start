@@ -7,6 +7,13 @@ import { recordAuditLog } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
 import { resolveGalleryPublicUrl } from '../lib/s3.ts'
 import { requireAdmin, type AuthVariables, type UserRole } from '../lib/session.ts'
+import {
+  extractWorkosErrorMessage,
+  getWorkOS,
+  isRealWorkosUserId,
+  isWorkOSConfigured,
+  splitFullName,
+} from '../lib/workos.ts'
 
 export const adminDirectoryRoutes = new Hono<{ Variables: AuthVariables }>()
 
@@ -623,10 +630,18 @@ const phoneSchema = z
   .nullable()
   .optional()
 
+const passwordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be 128 characters or fewer')
+  .optional()
+  .or(z.literal(''))
+
 const createUserSchema = z.object({
   fullName: z.string().trim().min(2).max(70),
   email: z.string().trim().toLowerCase().email().max(254),
   phone: phoneSchema,
+  password: passwordSchema,
   role: z.enum(USER_ROLES),
   districtId: z.string().uuid().nullable().optional(),
   schoolId: z.string().uuid().nullable().optional(),
@@ -637,6 +652,7 @@ const updateUserSchema = z.object({
   fullName: z.string().trim().min(2).max(70).optional(),
   email: z.string().trim().toLowerCase().email().max(254).optional(),
   phone: phoneSchema,
+  password: passwordSchema,
   role: z.enum(USER_ROLES).optional(),
   districtId: z.string().uuid().nullable().optional(),
   schoolId: z.string().uuid().nullable().optional(),
@@ -692,9 +708,50 @@ adminDirectoryRoutes.post('/admin/directory/users', async (c) => {
     return c.json({ error: scope.error }, 400)
   }
 
-  // Provisioned users receive a deterministic placeholder workos_id until they sign in
-  // via WorkOS AuthKit, which automatically links their real WorkOS ID by email.
-  const workosId = `user_prov_${crypto.createHash('sha256').update(data.email).digest('hex').slice(0, 24)}`
+  const initialPassword = data.password?.trim() ? data.password : undefined
+  let workosId = `user_prov_${crypto.createHash('sha256').update(data.email).digest('hex').slice(0, 24)}`
+
+  // Sync user account + password with WorkOS User Management when configured
+  if (isWorkOSConfigured()) {
+    if (!initialPassword) {
+      return c.json(
+        { error: 'Please set an initial password (at least 8 characters) for the new account.' },
+        400,
+      )
+    }
+
+    try {
+      const workos = getWorkOS()
+      const { firstName, lastName } = splitFullName(data.fullName)
+      const existingList = await workos.userManagement.listUsers({ email: data.email })
+      const existingWorkos = existingList.data[0]
+
+      if (existingWorkos) {
+        const updated = await workos.userManagement.updateUser({
+          userId: existingWorkos.id,
+          firstName,
+          lastName,
+          password: initialPassword,
+          emailVerified: true,
+        })
+        workosId = updated.id
+      } else {
+        const createdWorkos = await workos.userManagement.createUser({
+          email: data.email,
+          password: initialPassword,
+          firstName,
+          lastName,
+          emailVerified: true,
+        })
+        workosId = createdWorkos.id
+      }
+    } catch (err) {
+      return c.json(
+        { error: extractWorkosErrorMessage(err, 'Unable to create authentication account.') },
+        400,
+      )
+    }
+  }
 
   try {
     const [created] = await db
@@ -761,7 +818,58 @@ adminDirectoryRoutes.patch('/admin/directory/users/:id', async (c) => {
     return c.json({ error: scope.error }, 400)
   }
 
+  const nextPassword = data.password?.trim() ? data.password : undefined
+  const nextFullName = data.fullName ?? existing.fullName
+  const nextEmail = data.email ?? existing.email
+  let nextWorkosId = existing.workosId
+
+  if (isWorkOSConfigured()) {
+    try {
+      const workos = getWorkOS()
+      const { firstName, lastName } = splitFullName(nextFullName)
+
+      if (isRealWorkosUserId(existing.workosId)) {
+        await workos.userManagement.updateUser({
+          userId: existing.workosId,
+          email: nextEmail !== existing.email ? nextEmail : undefined,
+          firstName,
+          lastName,
+          ...(nextPassword ? { password: nextPassword } : {}),
+        })
+      } else if (nextPassword) {
+        // Legacy dev/provisioned account receiving a password — provision/link in WorkOS now
+        const existingList = await workos.userManagement.listUsers({ email: nextEmail })
+        const found = existingList.data[0]
+        if (found) {
+          const updated = await workos.userManagement.updateUser({
+            userId: found.id,
+            firstName,
+            lastName,
+            password: nextPassword,
+            emailVerified: true,
+          })
+          nextWorkosId = updated.id
+        } else {
+          const created = await workos.userManagement.createUser({
+            email: nextEmail,
+            password: nextPassword,
+            firstName,
+            lastName,
+            emailVerified: true,
+          })
+          nextWorkosId = created.id
+        }
+      }
+    } catch (err) {
+      return c.json(
+        { error: extractWorkosErrorMessage(err, 'Unable to update authentication account.') },
+        400,
+      )
+    }
+  }
+
   const patch: Partial<typeof users.$inferInsert> = {
+    workosId: nextWorkosId,
     role: nextRole,
     districtId: scope.districtId,
     schoolId: scope.schoolId,
@@ -807,6 +915,15 @@ adminDirectoryRoutes.delete('/admin/directory/users/:id', async (c) => {
     const [deleted] = await db.delete(users).where(eq(users.id, id)).returning()
     if (!deleted) {
       return c.json({ error: 'User not found' }, 404)
+    }
+
+    if (isWorkOSConfigured() && isRealWorkosUserId(deleted.workosId)) {
+      try {
+        const workos = getWorkOS()
+        await workos.userManagement.deleteUser(deleted.workosId)
+      } catch (workosErr) {
+        console.warn('[WorkOS deleteUser warning]', workosErr)
+      }
     }
 
     await recordAuditLog({

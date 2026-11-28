@@ -90,19 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = async () => {
-    let workosLogoutUrl: string | null = null
     try {
       if (!isPreviewMode) {
-        const res = await api.logout()
-        workosLogoutUrl = res.logoutUrl ?? null
+        await api.logout()
       }
     } finally {
       sessionStorage.removeItem(PREVIEW_SESSION_KEY)
       setUser(null)
       setIsPreviewMode(false)
-    }
-    if (workosLogoutUrl) {
-      window.location.href = workosLogoutUrl
     }
   }
 
