@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { NoticeCallout } from '@brightstart/ui'
 import { api, type GallerySnapshot } from '@/api'
 import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
 import { AdminTopbar } from '@/components/AdminTopbar'
 import { useAuth } from '@/context/useAuth'
+import type { DirectorySnapshot } from '@/modules/directory/directoryTypes'
 import {
   INITIAL_GALLERY_CATEGORIES,
   INITIAL_STORY_CATEGORIES,
@@ -65,6 +66,10 @@ export interface AdminOutletContext {
   linkCategoryItems: (scope: CategoryScope, categoryId: string, itemIds: string[]) => void
   unlinkCategoryItem: (scope: CategoryScope, categoryId: string, itemId: string) => void
   deleteCategory: (scope: CategoryScope, id: string) => void
+  directory: DirectorySnapshot
+  directoryLoading: boolean
+  applyDirectorySnapshot: (snapshot: DirectorySnapshot) => void
+  registerDirectoryAction: (handler: (() => void) | null) => void
 }
 
 interface ComingSoonNoticeState {
@@ -95,6 +100,46 @@ export function AdminLayout() {
   )
   const [storyCategories, setStoryCategories] = useState<CategoryRecord[]>(INITIAL_STORY_CATEGORIES)
   const [apiHydrated, setApiHydrated] = useState(false)
+  const [directory, setDirectory] = useState<DirectorySnapshot>({
+    districts: [],
+    schools: [],
+    partners: [],
+    users: [],
+  })
+  const [directoryLoading, setDirectoryLoading] = useState(true)
+  const directoryPrimaryActionRef = useRef<(() => void) | null>(null)
+
+  const registerDirectoryAction = useCallback((handler: (() => void) | null) => {
+    directoryPrimaryActionRef.current = handler
+  }, [])
+
+  const applyDirectorySnapshot = useCallback((snapshot: DirectorySnapshot) => {
+    setDirectory({
+      districts: Array.isArray(snapshot.districts) ? snapshot.districts : [],
+      schools: Array.isArray(snapshot.schools) ? snapshot.schools : [],
+      partners: Array.isArray(snapshot.partners) ? snapshot.partners : [],
+      users: Array.isArray(snapshot.users) ? snapshot.users : [],
+    })
+  }, [])
+
+  // Hydrate Directory snapshot from real PostgreSQL API
+  useEffect(() => {
+    let cancelled = false
+    api
+      .getAdminDirectory()
+      .then((snapshot) => {
+        if (!cancelled) applyDirectorySnapshot(snapshot)
+      })
+      .catch(() => {
+        // Keep empty directory gracefully if API is unavailable
+      })
+      .finally(() => {
+        if (!cancelled) setDirectoryLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [applyDirectorySnapshot])
 
   // Hydrate from real API on mount; fall back gracefully to static demo data on error.
   useEffect(() => {
@@ -677,32 +722,64 @@ export function AdminLayout() {
   }
 
   const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
+  const isDirectoryRoute = location.pathname.startsWith('/directory')
+  const isDirectoryDistrictsRoute = location.pathname.startsWith('/directory/districts')
+  const isDirectoryPartnersRoute = location.pathname.startsWith('/directory/partners')
+  const isDirectoryUsersRoute = location.pathname.startsWith('/directory/users')
   const isCategoriesRoute = location.pathname.startsWith('/gallery/categories')
   const isStorySubRoute = location.pathname.startsWith('/gallery/stories/')
   const isStoriesRoute = location.pathname === '/gallery/stories'
   const isUploadRoute = location.pathname.startsWith('/gallery/upload')
   const isStudioRoute = isUploadRoute || isStorySubRoute
-  const isMediaRoute = !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
+  const isMediaRoute = !isDirectoryRoute && !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
 
-  const routeMeta = isStoriesRoute
+  const routeMeta = isDirectoryDistrictsRoute
     ? {
-        placeholder: 'Search transformation stories...',
-        actionLabel: 'New Story',
-        actionTo: '/gallery/stories/new',
+        placeholder: 'Search Western Region districts...',
+        actionLabel: 'Add District',
+        actionTo: '/directory/districts',
       }
-    : isCategoriesRoute
+    : isDirectoryPartnersRoute
       ? {
-          placeholder: 'Search gallery & story categories...',
-          actionLabel: 'Add Category',
-          actionTo: '/gallery/categories',
+          placeholder: 'Search sponsors & partners...',
+          actionLabel: 'Add Partner',
+          actionTo: '/directory/partners',
         }
-      : {
-          placeholder: 'Search gallery photos & videos...',
-          actionLabel: 'Upload Media',
-          actionTo: '/gallery/upload',
-        }
+      : isDirectoryUsersRoute
+        ? {
+            placeholder: 'Search users by name, email, or role...',
+            actionLabel: 'Add User',
+            actionTo: '/directory/users',
+          }
+        : isDirectoryRoute
+          ? {
+              placeholder: 'Search partner schools or communities...',
+              actionLabel: 'Add School',
+              actionTo: '/directory/schools',
+            }
+          : isStoriesRoute
+            ? {
+                placeholder: 'Search transformation stories...',
+                actionLabel: 'New Story',
+                actionTo: '/gallery/stories/new',
+              }
+            : isCategoriesRoute
+              ? {
+                  placeholder: 'Search gallery & story categories...',
+                  actionLabel: 'Add Category',
+                  actionTo: '/gallery/categories',
+                }
+              : {
+                  placeholder: 'Search gallery photos & videos...',
+                  actionLabel: 'Upload Media',
+                  actionTo: '/gallery/upload',
+                }
 
   function handlePrimaryTopbarAction() {
+    if (isDirectoryRoute) {
+      directoryPrimaryActionRef.current?.()
+      return
+    }
     if (isMediaRoute) {
       navigate('/gallery/upload')
       return
@@ -805,6 +882,10 @@ export function AdminLayout() {
                 linkCategoryItems: handleLinkCategoryItems,
                 unlinkCategoryItem: handleUnlinkCategoryItem,
                 deleteCategory: handleDeleteCategory,
+                directory,
+                directoryLoading,
+                applyDirectorySnapshot,
+                registerDirectoryAction,
               } satisfies AdminOutletContext
             }
           />
@@ -845,7 +926,7 @@ export function AdminLayout() {
               onDismiss={() => setComingSoonNotice(null)}
             >
               The <strong>{comingSoonNotice.label}</strong> module will be implemented soon. Stay
-              right here in the Gallery module while we build it out.
+              right here in the active modules while we build it out.
             </NoticeCallout>
           </div>
         </>

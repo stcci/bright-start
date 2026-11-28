@@ -10,6 +10,11 @@ import type {
   CategoryScope,
 } from '@/modules/gallery/galleryCategoriesData'
 import type { StoryRecord } from '@/modules/gallery/galleryStoriesData'
+import type {
+  DirectoryPartnerRoleType,
+  DirectorySnapshot,
+  DirectoryUserRole,
+} from '@/modules/directory/directoryTypes'
 
 /** Shape returned by every gallery mutation and the GET /api/admin/gallery snapshot. */
 export interface GallerySnapshot {
@@ -199,4 +204,141 @@ export const api = {
       { method: 'POST', body: form },
     )
   },
+
+  // — Directory (Districts, Schools, Partners, Users & Roles) —
+  getAdminDirectory: () => apiFetch<DirectorySnapshot>('/api/admin/directory'),
+
+  createDistrict: (payload: {
+    name: string
+    shortName: string
+    accentColor: string
+    logoKey?: string | null
+    sortOrder?: number
+  }) =>
+    apiFetch<DirectorySnapshot & { ok: boolean; id: string }>('/api/admin/directory/districts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDistrict: (
+    id: string,
+    patch: {
+      name?: string
+      shortName?: string
+      accentColor?: string
+      logoKey?: string | null
+      sortOrder?: number
+    },
+  ) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/districts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deleteDistrict: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/districts/${id}`, {
+      method: 'DELETE',
+    }),
+
+  createSchool: (payload: {
+    districtId: string
+    name: string
+    community: string
+    coverImageKey?: string | null
+    sortOrder?: number
+  }) =>
+    apiFetch<DirectorySnapshot & { ok: boolean; id: string }>('/api/admin/directory/schools', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateSchool: (
+    id: string,
+    patch: {
+      districtId?: string
+      name?: string
+      community?: string
+      coverImageKey?: string | null
+      sortOrder?: number
+    },
+  ) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/schools/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deleteSchool: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/schools/${id}`, {
+      method: 'DELETE',
+    }),
+
+  createPartner: (payload: {
+    name: string
+    shortName: string
+    roleType: DirectoryPartnerRoleType
+    tagline?: string | null
+    logoKey?: string | null
+    photoKey?: string | null
+    websiteUrl?: string | null
+    accentColor: string
+    isActive?: boolean
+    sortOrder?: number
+  }) =>
+    apiFetch<DirectorySnapshot & { ok: boolean; id: string }>('/api/admin/directory/partners', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updatePartner: (
+    id: string,
+    patch: {
+      name?: string
+      shortName?: string
+      roleType?: DirectoryPartnerRoleType
+      tagline?: string | null
+      logoKey?: string | null
+      photoKey?: string | null
+      websiteUrl?: string | null
+      accentColor?: string
+      isActive?: boolean
+      sortOrder?: number
+    },
+  ) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/partners/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deletePartner: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/partners/${id}`, {
+      method: 'DELETE',
+    }),
+
+  createUser: (payload: {
+    fullName: string
+    email: string
+    phone?: string | null
+    role: DirectoryUserRole
+    districtId?: string | null
+    schoolId?: string | null
+    isActive?: boolean
+  }) =>
+    apiFetch<DirectorySnapshot & { ok: boolean; id: string }>('/api/admin/directory/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (
+    id: string,
+    patch: {
+      fullName?: string
+      email?: string
+      phone?: string | null
+      role?: DirectoryUserRole
+      districtId?: string | null
+      schoolId?: string | null
+      isActive?: boolean
+    },
+  ) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  deleteUser: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}`, {
+      method: 'DELETE',
+    }),
 }

@@ -1,0 +1,827 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import {
+  Building2,
+  Loader2,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+} from 'lucide-react'
+import { SelectDropdown, type SelectOptionGroup } from '@brightstart/ui'
+import { api } from '@/api'
+import type { AdminOutletContext } from '@/components/AdminLayout'
+import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
+import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
+import { useAuth } from '@/context/useAuth'
+import { DirectoryModal } from '@/modules/directory/DirectoryModal'
+import {
+  DIRECTORY_ROLE_OPTIONS,
+  getRoleMeta,
+  type DirectoryUser,
+  type DirectoryUserRole,
+} from '@/modules/directory/directoryTypes'
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'BS'
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+}
+
+export function DirectoryUsersPage() {
+  const { user: currentUser } = useAuth()
+  const {
+    searchQuery,
+    statsOpen,
+    directory,
+    directoryLoading,
+    applyDirectorySnapshot,
+    registerDirectoryAction,
+  } = useOutletContext<AdminOutletContext>()
+
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingUser, setEditingUser] = useState<DirectoryUser | null>(null)
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [role, setRole] = useState<DirectoryUserRole>('teacher')
+  const [districtId, setDistrictId] = useState('')
+  const [schoolId, setSchoolId] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [formError, setFormError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<DirectoryUser | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  const openCreateModal = useCallback(() => {
+    setEditingUser(null)
+    setFullName('')
+    setEmail('')
+    setPhone('')
+    setRole('teacher')
+    setDistrictId(directory.districts[0]?.id ?? '')
+    setSchoolId(directory.schools[0]?.id ?? '')
+    setIsActive(true)
+    setFormError('')
+    setModalOpen(true)
+  }, [directory.districts, directory.schools])
+
+  useEffect(() => {
+    registerDirectoryAction(openCreateModal)
+    return () => registerDirectoryAction(null)
+  }, [registerDirectoryAction, openCreateModal])
+
+  function openEditModal(target: DirectoryUser) {
+    setEditingUser(target)
+    setFullName(target.fullName)
+    setEmail(target.email)
+    setPhone(target.phone ?? '')
+    setRole(target.role)
+    setDistrictId(target.districtId ?? directory.districts[0]?.id ?? '')
+    setSchoolId(target.schoolId ?? directory.schools[0]?.id ?? '')
+    setIsActive(target.isActive)
+    setFormError('')
+    setModalOpen(true)
+  }
+
+  const selectedRoleMeta = getRoleMeta(role)
+  const selectedSchool = useMemo(
+    () => directory.schools.find((s) => s.id === schoolId) ?? null,
+    [directory.schools, schoolId],
+  )
+
+  // Group Partner Schools by District for the SelectDropdown (district is derived automatically)
+  const groupedSchoolOptions = useMemo<SelectOptionGroup[]>(() => {
+    const byDistrict = new Map<string, typeof directory.schools>()
+    for (const s of directory.schools) {
+      const list = byDistrict.get(s.districtId) ?? []
+      list.push(s)
+      byDistrict.set(s.districtId, list)
+    }
+    return directory.districts
+      .map((d) => ({
+        label: d.shortName,
+        options: (byDistrict.get(d.id) ?? []).map((s) => ({
+          value: s.id,
+          label: s.name,
+          hint: s.community,
+          dotColor: d.accentColor,
+        })),
+      }))
+      .filter((g) => g.options.length > 0)
+  }, [directory.districts, directory.schools])
+
+  const districtOptions = useMemo(
+    () =>
+      directory.districts.map((d) => ({
+        value: d.id,
+        label: d.name,
+        hint: d.shortName,
+        dotColor: d.accentColor,
+      })),
+    [directory.districts],
+  )
+
+  const groupedRoleOptions = useMemo<SelectOptionGroup[]>(() => {
+    const groups: ('Admin Console' | 'Regional & District' | 'School Educators')[] = [
+      'Admin Console',
+      'Regional & District',
+      'School Educators',
+    ]
+    return groups.map((group) => ({
+      label: group,
+      options: DIRECTORY_ROLE_OPTIONS.filter((r) => r.group === group).map((r) => ({
+        value: r.value,
+        label: r.label,
+        dotColor: r.dotColor,
+      })),
+    }))
+  }, [])
+
+  const roleFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: `All Roles (${directory.users.length})` },
+      ...DIRECTORY_ROLE_OPTIONS.map((r) => {
+        const count = directory.users.filter((u) => u.role === r.value).length
+        return {
+          value: r.value,
+          label: r.label,
+          hint: String(count),
+          dotColor: r.dotColor,
+        }
+      }),
+    ],
+    [directory.users],
+  )
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!fullName.trim() || !email.trim()) {
+      setFormError('Full name and email address are required.')
+      return
+    }
+    if (selectedRoleMeta.scope === 'district' && !districtId) {
+      setFormError('Select a district for this role.')
+      return
+    }
+    if (selectedRoleMeta.scope === 'school' && !schoolId) {
+      setFormError('Select a partner school for this role.')
+      return
+    }
+
+    setFormError('')
+    setSubmitting(true)
+    try {
+      const payload = {
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim() || null,
+        role,
+        districtId:
+          selectedRoleMeta.scope === 'district'
+            ? districtId
+            : selectedRoleMeta.scope === 'school'
+              ? (selectedSchool?.districtId ?? null)
+              : null,
+        schoolId: selectedRoleMeta.scope === 'school' ? schoolId : null,
+        isActive,
+      }
+      const snapshot = editingUser
+        ? await api.updateUser(editingUser.id, payload)
+        : await api.createUser(payload)
+      applyDirectorySnapshot(snapshot)
+      setModalOpen(false)
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save user.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleToggleActive(target: DirectoryUser) {
+    if (target.id === currentUser?.id) return
+    setTogglingId(target.id)
+    try {
+      const snapshot = await api.updateUser(target.id, { isActive: !target.isActive })
+      applyDirectorySnapshot(snapshot)
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return
+    setDeleteError('')
+    setDeleting(true)
+    try {
+      const snapshot = await api.deleteUser(deleteTarget.id)
+      applyDirectorySnapshot(snapshot)
+      setDeleteTarget(null)
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Unable to delete user.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const activeUsersCount = useMemo(
+    () => directory.users.filter((u) => u.isActive).length,
+    [directory.users],
+  )
+  const adminUsersCount = useMemo(
+    () =>
+      directory.users.filter(
+        (u) => u.role === 'super_admin' || u.role === 'content_admin' || u.role === 'program_admin',
+      ).length,
+    [directory.users],
+  )
+
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return directory.users.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false
+      if (statusFilter === 'active' && !u.isActive) return false
+      if (statusFilter === 'inactive' && u.isActive) return false
+      if (!q) return true
+      const roleLabel = getRoleMeta(u.role).label
+      return `${u.fullName} ${u.email} ${u.phone ?? ''} ${roleLabel} ${u.districtName ?? ''} ${u.schoolName ?? ''}`
+        .toLowerCase()
+        .includes(q)
+    })
+  }, [directory.users, roleFilter, statusFilter, searchQuery])
+
+  return (
+    <div className="bs-page-enter space-y-5">
+      <PageHeaderBreadcrumb
+        moduleLabel="Directory module"
+        pageLabel="Users & Roles"
+        infoTitle="Users & Roles Directory"
+        infoSummary="Provision and manage BrightStart administrators, regional and district officers, SISOs, STEM coordinators, headteachers, and teachers from one unified directory."
+        capabilities={[
+          'Assign role-appropriate access scopes (Region, District, or Partner School)',
+          'Automatically derive District from Partner School for school-level educators',
+          'Pre-provisioned accounts link seamlessly when the user signs in via WorkOS',
+        ]}
+      />
+
+      <CollapsibleStatsPanel open={statsOpen}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
+            <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
+              Total Accounts
+            </p>
+            <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#17243a]">
+              {directory.users.length}
+            </p>
+            <p className="mt-1.5 text-[13px] text-[#64748b]">Across all BrightStart roles</p>
+          </div>
+
+          <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
+            <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
+              Active Users
+            </p>
+            <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#0e6b40]">
+              {activeUsersCount}
+              <span className="ml-1 text-[16px] font-semibold text-[#94a3b8]">
+                / {directory.users.length}
+              </span>
+            </p>
+            <p className="mt-1.5 text-[13px] text-[#64748b]">Enabled for portal sign-in</p>
+          </div>
+
+          <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
+            <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
+              Admin Console Staff
+            </p>
+            <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#28458b]">
+              {adminUsersCount}
+            </p>
+            <p className="mt-1.5 text-[13px] text-[#64748b]">Super, Content &amp; Program Admins</p>
+          </div>
+        </div>
+      </CollapsibleStatsPanel>
+
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#e6eaf0] bg-[#f8fafc] p-1">
+          {[
+            { key: 'all' as const, label: 'All', count: directory.users.length },
+            { key: 'active' as const, label: 'Active', count: activeUsersCount },
+            {
+              key: 'inactive' as const,
+              label: 'Inactive',
+              count: directory.users.length - activeUsersCount,
+            },
+          ].map((tab) => {
+            const active = statusFilter === tab.key
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`bs-tactile inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold ${
+                  active
+                    ? 'bg-white text-[#17243a] shadow-xs ring-1 ring-[#e2e8f0]'
+                    : 'text-[#64748b] hover:text-[#17243a]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
+                    active ? 'bg-[#eff4fb] text-[#28458b]' : 'bg-[#e9eef5] text-[#64748b]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="w-[230px]">
+          <SelectDropdown
+            ariaLabel="Filter users by role"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            options={roleFilterOptions}
+            size="md"
+            pill
+          />
+        </div>
+      </div>
+
+      {/* Users Directory Table / Cards */}
+      {directoryLoading && directory.users.length === 0 ? (
+        <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div key={idx} className="bs-shimmer-layer h-12 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : filteredUsers.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-[#d8e0ec] bg-[#fafbfd] px-6 py-14 text-center">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff4fb] text-[#28458b]">
+            <Users className="h-6 w-6" />
+          </span>
+          <h3 className="mt-4 font-heading text-[17px] font-bold text-[#17243a]">
+            No matching users
+          </h3>
+          <p className="mt-1 max-w-sm text-[14px] text-[#64748b]">
+            Adjust your search or role filter, or provision a new user account.
+          </p>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#17243a]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add User</span>
+          </button>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#f1f3f6] bg-[#fafbfd] text-[11.5px] font-extrabold tracking-[0.08em] text-[#64748b] uppercase">
+                  <th className="px-5 py-3.5">User</th>
+                  <th className="px-4 py-3.5">Role</th>
+                  <th className="px-4 py-3.5">Assignment</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f1f3f6] text-[14px]">
+                {filteredUsers.map((entry) => {
+                  const meta = getRoleMeta(entry.role)
+                  const isSelf = entry.id === currentUser?.id
+                  return (
+                    <tr
+                      key={entry.id}
+                      className="transition-colors duration-150 hover:bg-[#fafbfd]"
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eff4fb] font-heading text-[13px] font-extrabold text-[#28458b] ring-1 ring-[#dbe6f7]">
+                            {getInitials(entry.fullName)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate font-heading font-bold text-[#17243a]">
+                                {entry.fullName}
+                              </span>
+                              {isSelf && (
+                                <span className="rounded-full bg-[#eff4fb] px-2 py-0.5 text-[10.5px] font-bold text-[#28458b]">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-[#64748b]">
+                              <span className="inline-flex items-center gap-1">
+                                <Mail className="h-3 w-3 text-[#94a3b8]" />
+                                {entry.email}
+                              </span>
+                              {entry.phone && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Phone className="h-3 w-3 text-[#94a3b8]" />
+                                  {entry.phone}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold ${meta.badgeClass}`}
+                        >
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: meta.dotColor }}
+                          />
+                          {meta.label}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        {entry.schoolName ? (
+                          <div className="space-y-0.5">
+                            <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#17243a]">
+                              <Building2 className="h-3.5 w-3.5 text-[#28458b]" />
+                              <span>{entry.schoolName}</span>
+                            </p>
+                            {entry.districtName && (
+                              <p className="inline-flex items-center gap-1 text-[12px] text-[#64748b]">
+                                <MapPin className="h-3 w-3 text-[#94a3b8]" />
+                                <span>{entry.districtName}</span>
+                              </p>
+                            )}
+                          </div>
+                        ) : entry.districtName ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f8fafc] px-2.5 py-1 text-[12.5px] font-semibold text-[#334155] ring-1 ring-[#e2e8f0]">
+                            <MapPin className="h-3.5 w-3.5 text-[#28458b]" />
+                            {entry.districtName}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#64748b]">
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#0e6b40]" />
+                            Western Region
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <button
+                          type="button"
+                          disabled={isSelf || togglingId === entry.id}
+                          onClick={() => {
+                            void handleToggleActive(entry)
+                          }}
+                          title={
+                            isSelf
+                              ? 'You cannot deactivate your own account'
+                              : entry.isActive
+                                ? 'Deactivate account'
+                                : 'Activate account'
+                          }
+                          className={`bs-tactile inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold disabled:cursor-not-allowed disabled:opacity-65 ${
+                            entry.isActive
+                              ? 'border-[#ccebd9] bg-[#ecfdf3] text-[#0e6b40] hover:bg-[#daf7e7]'
+                              : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#f1f5f9]'
+                          }`}
+                        >
+                          {entry.isActive ? (
+                            <>
+                              <UserCheck className="h-3.5 w-3.5" />
+                              <span>Active</span>
+                            </>
+                          ) : (
+                            <>
+                              <UserX className="h-3.5 w-3.5" />
+                              <span>Inactive</span>
+                            </>
+                          )}
+                        </button>
+                      </td>
+
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(entry)}
+                            aria-label={`Edit ${entry.fullName}`}
+                            className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSelf}
+                            onClick={() => {
+                              setDeleteError('')
+                              setDeleteTarget(entry)
+                            }}
+                            aria-label={`Delete ${entry.fullName}`}
+                            title={isSelf ? 'You cannot delete your own account' : 'Delete user'}
+                            className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222] disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit User Modal */}
+      <DirectoryModal
+        open={modalOpen}
+        kicker="Directory · Users & Roles"
+        title={editingUser ? 'Edit User Account' : 'Provision New User'}
+        subtitle="Account scope follows the BrightStart role hierarchy. WorkOS sign-in links automatically by email."
+        busy={submitting}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+            >
+              {formError}
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="user-full-name"
+              className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+            >
+              Full name
+            </label>
+            <input
+              id="user-full-name"
+              type="text"
+              required
+              maxLength={70}
+              disabled={submitting}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="e.g. Ama Mensah"
+              className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="user-email"
+                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+              >
+                Email address
+              </label>
+              <input
+                id="user-email"
+                type="email"
+                required
+                disabled={submitting}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@school.edu.gh"
+                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="user-phone"
+                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+              >
+                Phone <span className="font-normal text-[#94a3b8]">(optional)</span>
+              </label>
+              <input
+                id="user-phone"
+                type="tel"
+                disabled={submitting}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+233241234567"
+                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="user-role"
+              className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+            >
+              Role
+            </label>
+            <SelectDropdown
+              id="user-role"
+              ariaLabel="Select user role"
+              value={role}
+              onChange={(val) => setRole(val as DirectoryUserRole)}
+              groups={groupedRoleOptions}
+              disabled={submitting}
+              size="lg"
+            />
+          </div>
+
+          {/* Role-derived scope selector */}
+          {selectedRoleMeta.scope === 'regional' && (
+            <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3.5 py-2.5 text-[13px] text-[#475569]">
+              <strong className="text-[#17243a]">{selectedRoleMeta.label}</strong> operates at the{' '}
+              <strong>Western Region</strong> level — no district or school restriction applies.
+            </div>
+          )}
+
+          {selectedRoleMeta.scope === 'district' && (
+            <div>
+              <label
+                htmlFor="user-district"
+                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+              >
+                Assigned District
+              </label>
+              <SelectDropdown
+                id="user-district"
+                ariaLabel="Select assigned district"
+                value={districtId}
+                onChange={setDistrictId}
+                options={districtOptions}
+                placeholder="Select district"
+                disabled={submitting}
+                size="lg"
+              />
+            </div>
+          )}
+
+          {selectedRoleMeta.scope === 'school' && (
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="user-school"
+                  className="text-[13.5px] font-semibold text-[#17243a]"
+                >
+                  Partner School
+                </label>
+                {selectedSchool && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4fb] px-2.5 py-0.5 text-[12px] font-semibold text-[#28458b]">
+                    <MapPin className="h-3 w-3" />
+                    <span>{selectedSchool.districtShortName}</span>
+                  </span>
+                )}
+              </div>
+              <SelectDropdown
+                id="user-school"
+                ariaLabel="Select partner school"
+                value={schoolId}
+                onChange={setSchoolId}
+                groups={groupedSchoolOptions}
+                placeholder="Select partner school"
+                disabled={submitting}
+                size="lg"
+              />
+            </div>
+          )}
+
+          {/* Account status toggle (hidden for own account) */}
+          {editingUser?.id !== currentUser?.id && (
+            <div>
+              <span className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]">
+                Account status
+              </span>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f3f5f9] p-1">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setIsActive(true)}
+                  className={`bs-tactile inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-semibold ${
+                    isActive
+                      ? 'bg-[#0e6b40] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#17243a]'
+                  }`}
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>Active</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setIsActive(false)}
+                  className={`bs-tactile inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-semibold ${
+                    !isActive
+                      ? 'bg-[#17243a] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#17243a]'
+                  }`}
+                >
+                  <UserX className="h-3.5 w-3.5" />
+                  <span>Inactive</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#f1f3f6] pt-4">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setModalOpen(false)}
+              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              aria-busy={submitting}
+              className="bs-tactile inline-flex min-w-[132px] items-center justify-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(40,69,139,0.5)] hover:bg-[#17243a] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Saving…</span>
+                </>
+              ) : (
+                <span>{editingUser ? 'Save changes' : 'Add user'}</span>
+              )}
+            </button>
+          </div>
+        </form>
+      </DirectoryModal>
+
+      {/* Delete Confirmation Modal */}
+      <DirectoryModal
+        open={Boolean(deleteTarget)}
+        kicker="Directory · Confirm Removal"
+        title="Delete user account?"
+        subtitle={
+          deleteTarget
+            ? `Delete ${deleteTarget.fullName} (${deleteTarget.email})? Users with authored content should be deactivated instead.`
+            : undefined
+        }
+        busy={deleting}
+        onClose={() => setDeleteTarget(null)}
+      >
+        <div className="space-y-4">
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+            >
+              {deleteError}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              aria-busy={deleting}
+              onClick={handleConfirmDelete}
+              className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#cc2222] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Deleting…</span>
+                </>
+              ) : (
+                <span>Delete user</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </DirectoryModal>
+    </div>
+  )
+}

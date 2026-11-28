@@ -32,15 +32,20 @@ export function AdminSidebar({
   onSignOut,
 }: AdminSidebarProps) {
   const location = useLocation()
-  const [galleryExpanded, setGalleryExpanded] = useState(true)
-  const [galleryFlyoutMode, setGalleryFlyoutMode] = useState<'desktop' | 'mobile-rail' | null>(null)
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
+    gallery: true,
+    directory: true,
+  }))
+  const [flyoutState, setFlyoutState] = useState<{
+    moduleKey: string
+    mode: 'desktop' | 'mobile-rail'
+  } | null>(null)
   const [hoveredTooltip, setHoveredTooltip] = useState<{
     label: string
     top: number
     left: number
   } | null>(null)
-  const desktopGalleryBtnRef = useRef<HTMLButtonElement>(null)
-  const mobileGalleryBtnRef = useRef<HTMLButtonElement>(null)
+  const flyoutAnchorRef = useRef<HTMLButtonElement | null>(null)
   const desktopAsideRef = useRef<HTMLElement>(null)
   const mobileAsideRef = useRef<HTMLElement>(null)
   const mobileDrawerRef = useRef<HTMLDivElement>(null)
@@ -113,7 +118,7 @@ export function AdminSidebar({
     mode: 'desktop' | 'mobile-rail' | 'mobile-expanded',
     buttonEl: HTMLButtonElement,
   ) {
-    setGalleryFlyoutMode(null)
+    setFlyoutState(null)
     hideCollapsedTooltip()
 
     if (mode === 'mobile-expanded') {
@@ -141,23 +146,18 @@ export function AdminSidebar({
     const Icon = mod.icon
     const isSoon = mod.status === 'coming_soon'
 
-    // Expandable Tree Module (Gallery -> Media Library, Impact Stories, Story Categories)
+    // Expandable Tree Module (Gallery, Directory, etc.)
     if (mod.children && mod.children.length > 0) {
       const isBranchActive = location.pathname.startsWith(mod.path)
-      const isFlyoutOpenHere = isCollapsedRail && galleryFlyoutMode === mode
+      const isExpanded = expandedModules[mod.key] ?? isBranchActive
+      const isFlyoutOpenHere =
+        isCollapsedRail && flyoutState?.moduleKey === mod.key && flyoutState.mode === mode
 
       return (
         <div key={mod.key} className="group/tree relative">
           <button
-            ref={
-              mode === 'desktop'
-                ? desktopGalleryBtnRef
-                : mode === 'mobile-rail'
-                  ? mobileGalleryBtnRef
-                  : undefined
-            }
             type="button"
-            aria-expanded={isCollapsedRail ? isFlyoutOpenHere : galleryExpanded}
+            aria-expanded={isCollapsedRail ? isFlyoutOpenHere : isExpanded}
             onMouseEnter={(e) => {
               if (isCollapsedRail && !isFlyoutOpenHere) {
                 showCollapsedTooltip(mod.label, e.currentTarget)
@@ -170,14 +170,18 @@ export function AdminSidebar({
               }
             }}
             onBlur={hideCollapsedTooltip}
-            onClick={() => {
+            onClick={(e) => {
               hideCollapsedTooltip()
               if (isCollapsedRail) {
-                setGalleryFlyoutMode((prev) =>
-                  prev === mode ? null : mode === 'desktop' ? 'desktop' : 'mobile-rail',
+                flyoutAnchorRef.current = e.currentTarget
+                const nextMode = mode === 'desktop' ? 'desktop' : 'mobile-rail'
+                setFlyoutState((prev) =>
+                  prev && prev.moduleKey === mod.key && prev.mode === nextMode
+                    ? null
+                    : { moduleKey: mod.key, mode: nextMode },
                 )
               } else {
-                setGalleryExpanded((prev) => !prev)
+                setExpandedModules((prev) => ({ ...prev, [mod.key]: !isExpanded }))
               }
             }}
             className={`bs-tactile relative flex w-full items-center rounded-xl text-[16px] ${
@@ -202,21 +206,24 @@ export function AdminSidebar({
             {!isCollapsedRail && (
               <ChevronDown
                 className={`h-[18px] w-[18px] shrink-0 text-[#94a3b8] transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  galleryExpanded ? 'rotate-180 text-[#0e6b40]' : ''
+                  isExpanded ? `rotate-180 ${mod.iconColorClass}` : ''
                 }`}
               />
             )}
 
             {isCollapsedRail && isBranchActive && (
-              <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#0e6b40] ring-2 ring-white" />
+              <span
+                className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white"
+                style={{ backgroundColor: mod.accentHex }}
+              />
             )}
           </button>
 
           {!isCollapsedRail && (
             <div
-              aria-hidden={!galleryExpanded}
+              aria-hidden={!isExpanded}
               className={`bs-accordion-body ${
-                galleryExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
               }`}
             >
               <div className="overflow-hidden">
@@ -228,7 +235,7 @@ export function AdminSidebar({
                         key={child.key}
                         to={child.path}
                         end={child.end}
-                        tabIndex={galleryExpanded ? 0 : -1}
+                        tabIndex={isExpanded ? 0 : -1}
                         onClick={onCloseMobileExpanded}
                         className={({ isActive }) =>
                           `bs-tactile relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] before:pointer-events-none before:absolute before:top-1/2 before:-left-3.5 before:h-px before:w-3 before:bg-[#e6e9ef] ${
@@ -242,7 +249,7 @@ export function AdminSidebar({
                           <>
                             <ChildIcon
                               className={`h-[17px] w-[17px] shrink-0 ${
-                                isActive ? 'text-[#0e6b40]' : 'text-[#94a3b8]'
+                                isActive ? mod.iconColorClass : 'text-[#94a3b8]'
                               }`}
                             />
                             <span className="truncate">{child.label}</span>
@@ -321,7 +328,7 @@ export function AdminSidebar({
           onBlur={hideCollapsedTooltip}
           onClick={() => {
             hideCollapsedTooltip()
-            setGalleryFlyoutMode(null)
+            setFlyoutState(null)
             onCloseMobileExpanded()
           }}
           className={({ isActive }) =>
@@ -374,7 +381,7 @@ export function AdminSidebar({
                   onBlur={hideCollapsedTooltip}
                   onClick={() => {
                     hideCollapsedTooltip()
-                    setGalleryFlyoutMode(null)
+                    setFlyoutState(null)
                     if (mode === 'mobile-rail') {
                       onOpenMobileExpanded()
                     } else {
@@ -415,7 +422,7 @@ export function AdminSidebar({
                   type="button"
                   onClick={() => {
                     hideCollapsedTooltip()
-                    setGalleryFlyoutMode(null)
+                    setFlyoutState(null)
                     if (mode === 'mobile-expanded') {
                       onCloseMobileExpanded()
                     } else {
@@ -531,7 +538,7 @@ export function AdminSidebar({
               onBlur={hideCollapsedTooltip}
               onClick={() => {
                 hideCollapsedTooltip()
-                setGalleryFlyoutMode(null)
+                setFlyoutState(null)
                 onCloseMobileExpanded()
                 onSignOut()
               }}
@@ -548,7 +555,11 @@ export function AdminSidebar({
     )
   }
 
-  const galleryModule = activeModules.find((m) => m.children && m.children.length > 0)
+  const activeFlyoutModule = flyoutState
+    ? activeModules.find(
+        (m) => m.key === flyoutState.moduleKey && m.children && m.children.length > 0,
+      )
+    : undefined
 
   return (
     <>
@@ -579,29 +590,29 @@ export function AdminSidebar({
         {renderSidebarBody(collapsed, 'desktop')}
       </aside>
 
-      {/* Portaled Collapsed Gallery Flyout (never clipped by scrollable rail) */}
-      {galleryModule?.children && (
+      {/* Portaled Collapsed Tree Module Flyout (Gallery, Directory, etc.) */}
+      {activeFlyoutModule?.children && (
         <SmartPopover
-          open={galleryFlyoutMode !== null && !(galleryFlyoutMode === 'desktop' && !collapsed)}
-          anchorRef={
-            galleryFlyoutMode === 'desktop' ? desktopGalleryBtnRef : mobileGalleryBtnRef
-          }
+          open={flyoutState !== null && !(flyoutState.mode === 'desktop' && !collapsed)}
+          anchorRef={flyoutAnchorRef}
           width={248}
           preferredSide="right"
           align="start"
           offset={12}
           role="menu"
-          ariaLabel="Gallery module sections"
-          onDismiss={() => setGalleryFlyoutMode(null)}
+          ariaLabel={`${activeFlyoutModule.label} module sections`}
+          onDismiss={() => setFlyoutState(null)}
           className="rounded-2xl border border-[#e5e7eb] bg-white p-2.5 shadow-[0_24px_60px_-14px_rgba(23,36,58,0.24),0_8px_20px_-6px_rgba(23,36,58,0.1)] ring-1 ring-[#17243a]/[0.05]"
         >
           <div className="mb-1.5 border-b border-[#f1f5f9] px-3 py-2">
-            <p className="font-heading text-[12.5px] font-bold tracking-[0.09em] text-[#0e6b40] uppercase">
-              Gallery Module
+            <p
+              className={`font-heading text-[12.5px] font-bold tracking-[0.09em] uppercase ${activeFlyoutModule.iconColorClass}`}
+            >
+              {activeFlyoutModule.label} Module
             </p>
           </div>
           <div className="space-y-0.5">
-            {galleryModule.children.map((child) => {
+            {activeFlyoutModule.children.map((child) => {
               const ChildIcon = child.icon
               return (
                 <NavLink
@@ -610,18 +621,20 @@ export function AdminSidebar({
                   end={child.end}
                   role="menuitem"
                   onClick={() => {
-                    setGalleryFlyoutMode(null)
+                    setFlyoutState(null)
                     onCloseMobileExpanded()
                   }}
                   className={({ isActive }) =>
                     `bs-tactile flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] ${
                       isActive
-                        ? 'bg-[#ecfdf3] font-semibold text-[#17243a]'
+                        ? `${activeFlyoutModule.activeBgClass} font-semibold text-[#17243a]`
                         : 'font-medium text-[#475569] hover:bg-[#f8fafc] hover:text-[#17243a]'
                     }`
                   }
                 >
-                  <ChildIcon className="h-[18px] w-[18px] shrink-0 text-[#0e6b40]" />
+                  <ChildIcon
+                    className={`h-[18px] w-[18px] shrink-0 ${activeFlyoutModule.iconColorClass}`}
+                  />
                   <span className="truncate">{child.label}</span>
                 </NavLink>
               )

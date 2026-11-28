@@ -9,6 +9,10 @@ import { GalleryStoriesPage } from '@/modules/gallery/GalleryStoriesPage'
 import { GalleryStoryDetailPage } from '@/modules/gallery/GalleryStoryDetailPage'
 import { GalleryStoryEditorPage } from '@/modules/gallery/GalleryStoryEditorPage'
 import { GalleryCategoriesPage } from '@/modules/gallery/GalleryCategoriesPage'
+import { DirectorySchoolsPage } from '@/modules/directory/DirectorySchoolsPage'
+import { DirectoryDistrictsPage } from '@/modules/directory/DirectoryDistrictsPage'
+import { DirectoryPartnersPage } from '@/modules/directory/DirectoryPartnersPage'
+import { DirectoryUsersPage } from '@/modules/directory/DirectoryUsersPage'
 
 export default function App() {
   return (
@@ -28,6 +32,13 @@ export default function App() {
               <Route path="/gallery/stories/:storyId" element={<GalleryStoryDetailPage />} />
               <Route path="/gallery/stories/:storyId/edit" element={<GalleryStoryEditorPage />} />
               <Route path="/gallery/categories" element={<GalleryCategoriesPage />} />
+
+              {/* Active Module: Directory (Schools, Districts, Partners, Users & Roles) */}
+              <Route path="/directory" element={<Navigate to="/directory/schools" replace />} />
+              <Route path="/directory/schools" element={<DirectorySchoolsPage />} />
+              <Route path="/directory/districts" element={<DirectoryDistrictsPage />} />
+              <Route path="/directory/partners" element={<DirectoryPartnersPage />} />
+              <Route path="/directory/users" element={<DirectoryUsersPage />} />
             </Route>
           </Route>
 
