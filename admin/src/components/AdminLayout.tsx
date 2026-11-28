@@ -722,6 +722,7 @@ export function AdminLayout() {
   }
 
   const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
+  const isAuditRoute = location.pathname.startsWith('/audit')
   const isDirectoryRoute = location.pathname.startsWith('/directory')
   const isDirectoryDistrictsRoute = location.pathname.startsWith('/directory/districts')
   const isDirectoryPartnersRoute = location.pathname.startsWith('/directory/partners')
@@ -731,52 +732,67 @@ export function AdminLayout() {
   const isStoriesRoute = location.pathname === '/gallery/stories'
   const isUploadRoute = location.pathname.startsWith('/gallery/upload')
   const isStudioRoute = isUploadRoute || isStorySubRoute
-  const isMediaRoute = !isDirectoryRoute && !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
+  const isMediaRoute =
+    !isAuditRoute && !isDirectoryRoute && !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
 
-  const routeMeta = isDirectoryDistrictsRoute
+  const routeMeta = isAuditRoute
     ? {
-        placeholder: 'Search Western Region districts...',
-        actionLabel: 'Add District',
-        actionTo: '/directory/districts',
+        placeholder: 'Search audit actions, users, tables, or IP...',
+        actionLabel: 'Export CSV',
+        actionIcon: 'download' as const,
+        actionTo: '/audit',
       }
-    : isDirectoryPartnersRoute
+    : isDirectoryDistrictsRoute
       ? {
-          placeholder: 'Search sponsors & partners...',
-          actionLabel: 'Add Partner',
-          actionTo: '/directory/partners',
+          placeholder: 'Search Western Region districts...',
+          actionLabel: 'Add District',
+          actionIcon: 'plus' as const,
+          actionTo: '/directory/districts',
         }
-      : isDirectoryUsersRoute
+      : isDirectoryPartnersRoute
         ? {
-            placeholder: 'Search users by name, email, or role...',
-            actionLabel: 'Add User',
-            actionTo: '/directory/users',
+            placeholder: 'Search sponsors & partners...',
+            actionLabel: 'Add Partner',
+            actionIcon: 'plus' as const,
+            actionTo: '/directory/partners',
           }
-        : isDirectoryRoute
+        : isDirectoryUsersRoute
           ? {
-              placeholder: 'Search partner schools or communities...',
-              actionLabel: 'Add School',
-              actionTo: '/directory/schools',
+              placeholder: 'Search users by name, email, or role...',
+              actionLabel: 'Add User',
+              actionIcon: 'plus' as const,
+              actionTo: '/directory/users',
             }
-          : isStoriesRoute
+          : isDirectoryRoute
             ? {
-                placeholder: 'Search transformation stories...',
-                actionLabel: 'New Story',
-                actionTo: '/gallery/stories/new',
+                placeholder: 'Search partner schools or communities...',
+                actionLabel: 'Add School',
+                actionIcon: 'plus' as const,
+                actionTo: '/directory/schools',
               }
-            : isCategoriesRoute
+            : isStoriesRoute
               ? {
-                  placeholder: 'Search gallery & story categories...',
-                  actionLabel: 'Add Category',
-                  actionTo: '/gallery/categories',
+                  placeholder: 'Search transformation stories...',
+                  actionLabel: 'New Story',
+                  actionIcon: 'plus' as const,
+                  actionTo: '/gallery/stories/new',
                 }
-              : {
-                  placeholder: 'Search gallery photos & videos...',
-                  actionLabel: 'Upload Media',
-                  actionTo: '/gallery/upload',
-                }
+              : isCategoriesRoute
+                ? {
+                    placeholder: 'Search gallery & story categories...',
+                    actionLabel: 'Add Category',
+                    actionIcon: 'plus' as const,
+                    actionTo: '/gallery/categories',
+                  }
+                : {
+                    placeholder: 'Search gallery photos & videos...',
+                    actionLabel: 'Upload Media',
+                    actionIcon: 'plus' as const,
+                    actionTo: '/gallery/upload',
+                  }
 
   function handlePrimaryTopbarAction() {
-    if (isDirectoryRoute) {
+    if (isDirectoryRoute || isAuditRoute) {
       directoryPrimaryActionRef.current?.()
       return
     }
@@ -823,6 +839,7 @@ export function AdminLayout() {
             searchQuery={searchQuery}
             filters={filters}
             actionLabel={routeMeta.actionLabel}
+            actionIcon={routeMeta.actionIcon}
             userInitials={initials}
             userLabel={user?.email ?? user?.name ?? 'Administrator'}
             isPreviewMode={isPreviewMode}

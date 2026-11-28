@@ -13,6 +13,7 @@ import { DirectorySchoolsPage } from '@/modules/directory/DirectorySchoolsPage'
 import { DirectoryDistrictsPage } from '@/modules/directory/DirectoryDistrictsPage'
 import { DirectoryPartnersPage } from '@/modules/directory/DirectoryPartnersPage'
 import { DirectoryUsersPage } from '@/modules/directory/DirectoryUsersPage'
+import { AuditLogsPage } from '@/modules/audit/AuditLogsPage'
 
 export default function App() {
   return (
@@ -39,6 +40,9 @@ export default function App() {
               <Route path="/directory/districts" element={<DirectoryDistrictsPage />} />
               <Route path="/directory/partners" element={<DirectoryPartnersPage />} />
               <Route path="/directory/users" element={<DirectoryUsersPage />} />
+
+              {/* Active Module: Audit Logs & Login Telemetry */}
+              <Route path="/audit" element={<AuditLogsPage />} />
             </Route>
           </Route>
 

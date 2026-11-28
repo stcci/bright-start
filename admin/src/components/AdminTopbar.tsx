@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { BarChart3, Calendar, Check, Loader2, Plus, Tag, X } from 'lucide-react'
+import { BarChart3, Calendar, Check, Download, Loader2, Plus, Tag, X } from 'lucide-react'
 import { SearchTopbarShell, SmartPopover } from '@brightstart/ui'
 import {
   CATEGORY_ACCENT_PALETTE,
@@ -26,6 +26,7 @@ interface AdminTopbarProps {
   searchQuery: string
   filters: AdminFilterState
   actionLabel: string
+  actionIcon?: 'plus' | 'download'
   userInitials: string
   userLabel: string
   isPreviewMode: boolean
@@ -81,6 +82,7 @@ export function AdminTopbar({
   searchQuery,
   filters,
   actionLabel,
+  actionIcon = 'plus',
   userInitials,
   userLabel,
   isPreviewMode,
@@ -433,7 +435,11 @@ export function AdminTopbar({
                   : 'border-[#dce3ee] bg-white text-[#17243a] hover:border-[#f08a18] hover:bg-[#f08a18] hover:text-white'
               }`}
             >
-              <Plus className="h-4.5 w-4.5" />
+              {actionIcon === 'download' ? (
+                <Download className="h-4.5 w-4.5" />
+              ) : (
+                <Plus className="h-4.5 w-4.5" />
+              )}
               <span className="hidden md:inline">{actionLabel}</span>
             </button>
 

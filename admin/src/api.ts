@@ -15,6 +15,11 @@ import type {
   DirectorySnapshot,
   DirectoryUserRole,
 } from '@/modules/directory/directoryTypes'
+import type {
+  AuditLoginsResponse,
+  AuditLogsResponse,
+  AuditRange,
+} from '@/modules/audit/auditTypes'
 
 /** Shape returned by every gallery mutation and the GET /api/admin/gallery snapshot. */
 export interface GallerySnapshot {
@@ -341,4 +346,44 @@ export const api = {
     apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}`, {
       method: 'DELETE',
     }),
+
+  // — Audit Logs & Login Telemetry —
+  getAuditLogs: (params: {
+    schema?: string
+    search?: string
+    from?: string
+    to?: string
+    page?: number
+    pageSize?: number
+  }) => {
+    const qs = new URLSearchParams()
+    if (params.schema && params.schema !== 'all') qs.set('schema', params.schema)
+    if (params.search?.trim()) qs.set('search', params.search.trim())
+    if (params.from) qs.set('from', params.from)
+    if (params.to) qs.set('to', params.to)
+    if (params.page) qs.set('page', String(params.page))
+    if (params.pageSize) qs.set('pageSize', String(params.pageSize))
+    const query = qs.toString()
+    return apiFetch<AuditLogsResponse>(`/api/admin/audit/logs${query ? `?${query}` : ''}`)
+  },
+  getAuditLogins: (params: {
+    range?: AuditRange
+    role?: string
+    search?: string
+    from?: string
+    to?: string
+    page?: number
+    pageSize?: number
+  }) => {
+    const qs = new URLSearchParams()
+    if (params.range) qs.set('range', params.range)
+    if (params.role && params.role !== 'all') qs.set('role', params.role)
+    if (params.search?.trim()) qs.set('search', params.search.trim())
+    if (params.from) qs.set('from', params.from)
+    if (params.to) qs.set('to', params.to)
+    if (params.page) qs.set('page', String(params.page))
+    if (params.pageSize) qs.set('pageSize', String(params.pageSize))
+    const query = qs.toString()
+    return apiFetch<AuditLoginsResponse>(`/api/admin/audit/logins${query ? `?${query}` : ''}`)
+  },
 }

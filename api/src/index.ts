@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { env } from './env.ts'
+import { adminAuditRoutes } from './routes/adminAudit.ts'
 import { adminDirectoryRoutes } from './routes/adminDirectory.ts'
 import { authRoutes } from './routes/auth.ts'
 import { workosAuthRoutes } from './routes/workosAuth.ts'
@@ -23,6 +24,7 @@ app.use(
 app.route('/api', healthRoutes)
 app.route('/api', directoryRoutes)
 app.route('/api', adminDirectoryRoutes)
+app.route('/api', adminAuditRoutes)
 app.route('/api', authRoutes)
 app.route('/api', workosAuthRoutes)
 app.route('/api', uploadRoutes)

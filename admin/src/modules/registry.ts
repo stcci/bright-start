@@ -138,6 +138,26 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     ],
   },
   {
+    key: 'audit',
+    label: 'Audit Logs',
+    path: '/audit',
+    status: 'active',
+    group: 'core',
+    icon: Activity,
+    iconColorClass: 'text-[#0369a1]',
+    activeBgClass: 'bg-[#f0f9ff]',
+    accentHex: '#0369a1',
+    kicker: 'M&E Telemetry & Audit',
+    summary:
+      'Inspect chronological administrative mutations across Gallery, Directory, and Identity alongside portal login history and daily activity trends.',
+    specRefs: ['UR-07', 'FR-07', 'FR-30', 'FR-31'],
+    plannedCapabilities: [
+      'Filterable audit trail across Gallery, Directory, Identity, and LMS actions',
+      'Chronological portal sign-in history with daily login trend chart (7 / 30 / 90 days)',
+      'One-click CSV export for STCCI and sponsor reporting',
+    ],
+  },
+  {
     key: 'dashboard',
     label: 'Dashboard',
     path: '/dashboard',
@@ -215,26 +235,6 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
       'Filter by STEM discipline (Science, Technology, Engineering, Mathematics)',
       'Preserve grade level, activity type, school, and caption metadata on every upload',
       'Verified MIME/extension security checks and safe server-side deletion',
-    ],
-  },
-  {
-    key: 'activity',
-    label: 'Login Logs',
-    path: '/activity',
-    status: 'coming_soon',
-    group: 'lms',
-    icon: Activity,
-    iconColorClass: 'text-[#0369a1]',
-    activeBgClass: 'bg-[#f0f9ff]',
-    accentHex: '#0369a1',
-    kicker: 'M&E Telemetry & Audit',
-    summary:
-      'Track chronological login frequency, active educators by district, and paginated session history across the Western Region.',
-    specRefs: ['UR-07', 'FR-07', 'FR-30', 'FR-31'],
-    plannedCapabilities: [
-      'Chronological daily login & completion trend charts (7 / 30 / 90 days)',
-      'Date-range filterable, paginated login audit table',
-      'District and role engagement breakdown for STCCI & sponsor reporting',
     ],
   },
   {
