@@ -24,6 +24,7 @@ export interface SessionUser {
 interface TokenPayload {
   uid: string
   exp: number
+  wsid?: string
 }
 
 function signPayload(payloadB64: string): string {
@@ -33,10 +34,11 @@ function signPayload(payloadB64: string): string {
     .digest('base64url')
 }
 
-export function createSessionToken(userId: string): string {
+export function createSessionToken(userId: string, workosSessionId?: string): string {
   const payload: TokenPayload = {
     uid: userId,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+    ...(workosSessionId ? { wsid: workosSessionId } : {}),
   }
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
   const sig = signPayload(payloadB64)
@@ -67,14 +69,21 @@ export function verifySessionToken(token: string): TokenPayload | null {
   }
 }
 
-export function setSessionCookie(c: Context, userId: string): void {
-  setCookie(c, SESSION_COOKIE_NAME, createSessionToken(userId), {
+export function setSessionCookie(c: Context, userId: string, workosSessionId?: string): void {
+  setCookie(c, SESSION_COOKIE_NAME, createSessionToken(userId, workosSessionId), {
     httpOnly: true,
     sameSite: 'Lax',
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
     secure: env.nodeEnv === 'production',
   })
+}
+
+export function getWorkosSessionId(c: Context): string | null {
+  const raw = getCookie(c, SESSION_COOKIE_NAME)
+  if (!raw) return null
+  const payload = verifySessionToken(raw)
+  return payload?.wsid ?? null
 }
 
 export function clearSessionCookie(c: Context): void {

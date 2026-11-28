@@ -22,7 +22,7 @@ export const env = {
   workosClientId: process.env.WORKOS_CLIENT_ID ?? '',
   workosRedirectUri:
     process.env.WORKOS_REDIRECT_URI ??
-    'http://localhost:4000/api/admin/auth/workos/callback',
+    'http://localhost:5175/api/admin/auth/workos/callback',
   adminAppUrl:
     process.env.ADMIN_APP_URL ?? 'http://localhost:5175',
   corsOrigins: (

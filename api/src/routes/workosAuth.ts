@@ -32,6 +32,33 @@ function redirectToLoginError(code: string): string {
   return `${env.adminAppUrl}/login?error=${encodeURIComponent(code)}`
 }
 
+function extractWorkosSessionId(accessToken: string | undefined): string | undefined {
+  if (!accessToken) return undefined
+  const parts = accessToken.split('.')
+  if (parts.length < 2 || !parts[1]) return undefined
+  try {
+    const decoded = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      sid?: unknown
+    }
+    return typeof decoded.sid === 'string' && decoded.sid ? decoded.sid : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function buildWorkosLogoutUrl(sessionId: string | null): string | null {
+  if (!sessionId || !isWorkOSConfigured()) return null
+  try {
+    const workos = getWorkOS()
+    return workos.userManagement.getLogoutUrl({
+      sessionId,
+      returnTo: `${env.adminAppUrl}/login`,
+    })
+  } catch {
+    return null
+  }
+}
+
 export const workosAuthRoutes = new Hono()
 
 /**
@@ -115,12 +142,14 @@ workosAuthRoutes.get('/admin/auth/workos/callback', async (c) => {
     const ip = getClientIp(c)
     const userAgent = c.req.header('user-agent') ?? undefined
 
-    const { user: workosUser } = await workos.userManagement.authenticateWithCode({
+    const { user: workosUser, accessToken } = await workos.userManagement.authenticateWithCode({
       clientId: env.workosClientId,
       code,
       ipAddress: ip ?? undefined,
       userAgent,
     })
+
+    const workosSessionId = extractWorkosSessionId(accessToken)
 
     const workosId = workosUser.id
     const email = workosUser.email.toLowerCase().trim()
@@ -189,7 +218,7 @@ workosAuthRoutes.get('/admin/auth/workos/callback', async (c) => {
       return c.redirect(redirectToLoginError('unauthorized_role'))
     }
 
-    setSessionCookie(c, userRow.id)
+    setSessionCookie(c, userRow.id, workosSessionId)
 
     await recordLoginEvent({
       userId: userRow.id,

@@ -11,8 +11,10 @@ import { getSignedProfileObjectUrl } from '../lib/s3.ts'
 import {
   clearSessionCookie,
   getSessionUser,
+  getWorkosSessionId,
   setSessionCookie,
 } from '../lib/session.ts'
+import { buildWorkosLogoutUrl } from './workosAuth.ts'
 
 export const authRoutes = new Hono()
 
@@ -120,6 +122,8 @@ authRoutes.post('/admin/login', async (c) => {
 })
 
 authRoutes.post('/admin/logout', (c) => {
+  const workosSessionId = getWorkosSessionId(c)
   clearSessionCookie(c)
-  return c.json({ success: true })
+  const logoutUrl = buildWorkosLogoutUrl(workosSessionId)
+  return c.json({ success: true, logoutUrl })
 })

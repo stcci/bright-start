@@ -121,7 +121,10 @@ export const api = {
       body: JSON.stringify({ email, password }),
       skipAuthRedirect: true,
     }),
-  logout: () => apiFetch<{ success: boolean }>('/api/admin/logout', { method: 'POST' }),
+  logout: () =>
+    apiFetch<{ success: boolean; logoutUrl?: string | null }>('/api/admin/logout', {
+      method: 'POST',
+    }),
 
   // — Gallery snapshot —
   getGallery: () => apiFetch<GallerySnapshot>('/api/admin/gallery'),
