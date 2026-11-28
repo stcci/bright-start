@@ -48,7 +48,7 @@ interface SyncedStoryRecord {
   schoolName: string
   community: string
   districtShort: string
-  pillar: string
+  pillar?: string
   beforeDate: string
   afterDate: string
   updatedAt?: string
@@ -96,8 +96,8 @@ function resolveDistrict(districtShort?: string, schoolName?: string) {
   return DEFAULT_DISTRICT
 }
 
-function resolvePillarKey(pillar: string): Exclude<GalleryPillarFilter, 'all'> {
-  const lower = pillar.toLowerCase()
+function resolvePillarKey(pillar?: string): Exclude<GalleryPillarFilter, 'all'> {
+  const lower = (pillar ?? '').toLowerCase()
   if (lower.includes('teacher') || lower.includes('capacity')) return 'training'
   if (lower.includes('infra') || lower.includes('lab')) return 'infrastructure'
   if (lower.includes('event') || lower.includes('outreach')) return 'events'
@@ -218,6 +218,8 @@ export function mapSyncedStoriesToJourneyItems(
       const beforeImages = validBefore.length > 0 ? validBefore : story.beforeImages
       const afterImages = validAfter.length > 0 ? validAfter : story.afterImages
 
+      const resolvedPillar = story.pillar || categoryObj?.name || 'Teaching & Learning Materials'
+
       return {
         id: story.id,
         title: story.title,
@@ -228,8 +230,8 @@ export function mapSyncedStoriesToJourneyItems(
         districtShort: story.districtShort || district.short,
         districtName: district.name,
         districtLogo: district.logo,
-        pillar: story.pillar,
-        pillarKey: resolvePillarKey(story.pillar),
+        pillar: resolvedPillar,
+        pillarKey: resolvePillarKey(resolvedPillar),
         uploadedAt,
         year: uploadedAt.slice(0, 4),
         beforeImg: beforeImages[0]?.img ?? '/teach.png',

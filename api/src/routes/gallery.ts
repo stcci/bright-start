@@ -198,15 +198,19 @@ async function buildGallerySnapshot(publicOnly: boolean) {
     photosByStory.set(p.storyId, bucket)
   }
 
+  const categoryById = new Map(categoryRows.map((c) => [c.id, c]))
+
   const stories = storyRows.map((s) => {
     const school = s.schoolId ? schoolMap.get(s.schoolId) : undefined
     const district = school ? districtMap.get(school.districtId) : undefined
     const photos = photosByStory.get(s.id) ?? { before: [], after: [] }
+    const cat = s.categoryId ? categoryById.get(s.categoryId) : undefined
 
     return {
       id: s.id,
       title: s.title,
       categoryId: s.categoryId,
+      pillar: cat?.name ?? 'Teaching & Learning Materials',
       schoolName: school?.name ?? '',
       districtShort: district?.shortName ?? '',
       community: school?.community ?? '',
