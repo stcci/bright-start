@@ -667,8 +667,7 @@ export function AuditLogsPage() {
                       <th className="px-5 py-3.5">Signed In</th>
                       <th className="px-4 py-3.5">Person</th>
                       <th className="px-4 py-3.5">Role</th>
-                      <th className="px-4 py-3.5">District / Area</th>
-                      <th className="px-5 py-3.5 text-right">Device IP</th>
+                      <th className="px-5 py-3.5">District / Area</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f1f3f6] text-[13.5px]">
@@ -713,7 +712,7 @@ export function AuditLogsPage() {
                             </span>
                           </td>
 
-                          <td className="px-4 py-3.5">
+                          <td className="px-5 py-3.5">
                             {ev.districtName ? (
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f8fafc] px-2.5 py-1 text-[12.5px] font-semibold text-[#334155] ring-1 ring-[#e2e8f0]">
                                 <MapPin className="h-3.5 w-3.5 text-[#28458b]" />
@@ -725,10 +724,6 @@ export function AuditLogsPage() {
                                 Western Region
                               </span>
                             )}
-                          </td>
-
-                          <td className="px-5 py-3.5 text-right font-mono text-[12.5px] text-[#475569]">
-                            {ev.ipAddress ?? '—'}
                           </td>
                         </tr>
                       )

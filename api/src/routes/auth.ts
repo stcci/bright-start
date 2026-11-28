@@ -6,6 +6,7 @@ import { profileMedia, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordLoginEvent } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
+import { getClientIp } from '../lib/request.ts'
 import { getSignedProfileObjectUrl } from '../lib/s3.ts'
 import {
   clearSessionCookie,
@@ -99,7 +100,7 @@ authRoutes.post('/admin/login', async (c) => {
   }
 
   setSessionCookie(c, userRow.id)
-  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null
+  const ip = getClientIp(c)
   await recordLoginEvent({
     userId: userRow.id,
     districtId: userRow.districtId,

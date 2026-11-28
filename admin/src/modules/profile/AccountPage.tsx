@@ -558,16 +558,11 @@ export function AccountPage() {
                         key={ev.id}
                         className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                       >
-                        <div className="min-w-0">
-                          <p className="text-[13.5px] font-semibold text-[#17243a]">{ts.primary}</p>
-                          <p className="inline-flex items-center gap-1 text-[12px] text-[#64748b]">
-                            <Clock className="h-3 w-3 text-[#94a3b8]" />
-                            <span>{ts.secondary}</span>
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-lg bg-[#f8fafc] px-2.5 py-1 font-mono text-[11.5px] text-[#475569] ring-1 ring-[#e6eaf0]">
-                          {ev.ipAddress ?? 'Local'}
-                        </span>
+                        <p className="text-[13.5px] font-semibold text-[#17243a]">{ts.primary}</p>
+                        <p className="inline-flex shrink-0 items-center gap-1 text-[12px] text-[#64748b]">
+                          <Clock className="h-3 w-3 text-[#94a3b8]" />
+                          <span>{ts.secondary}</span>
+                        </p>
                       </li>
                     )
                   })}

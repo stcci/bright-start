@@ -7,6 +7,7 @@ import { users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordLoginEvent } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
+import { getClientIp } from '../lib/request.ts'
 import { isAdminConsoleRole, setSessionCookie } from '../lib/session.ts'
 
 const WORKOS_STATE_COOKIE = 'bs_workos_state'
@@ -111,13 +112,13 @@ workosAuthRoutes.get('/admin/auth/workos/callback', async (c) => {
 
   try {
     const workos = getWorkOS()
-    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined
+    const ip = getClientIp(c)
     const userAgent = c.req.header('user-agent') ?? undefined
 
     const { user: workosUser } = await workos.userManagement.authenticateWithCode({
       clientId: env.workosClientId,
       code,
-      ipAddress: ip,
+      ipAddress: ip ?? undefined,
       userAgent,
     })
 
