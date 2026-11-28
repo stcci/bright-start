@@ -152,9 +152,9 @@ export function DirectoryDistrictsPage() {
         infoTitle="Coastal Western Region Districts"
         infoSummary="Manage the district assemblies participating in BrightStart, their emblems, accent colors, and linked beneficiary schools."
         capabilities={[
-          'Maintain official assembly names, short labels, and accent tokens',
-          'Upload or replace district assembly emblems synced to the public site',
-          'Track school coverage and assigned district personnel at a glance',
+          'Keep district names, short labels, and colors up to date',
+          'Upload or replace district emblems shown on the public website',
+          'See how many schools and staff belong to each district',
         ]}
       />
 
@@ -346,7 +346,7 @@ export function DirectoryDistrictsPage() {
         open={modalOpen}
         kicker="Directory · Districts"
         title={editingDistrict ? 'Edit District' : 'Add District'}
-        subtitle="Districts group partner schools, educator roles, and public map metadata."
+        subtitle="Districts organize partner schools, staff accounts, and the map on the public website."
         busy={submitting}
         onClose={() => setModalOpen(false)}
       >

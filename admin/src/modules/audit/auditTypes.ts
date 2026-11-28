@@ -69,29 +69,78 @@ export const AUDIT_SCHEMA_META: Record<
     badgeClass: 'bg-[#eff4fb] text-[#28458b] border-[#d3e1f7]',
   },
   identity: {
-    label: 'Identity',
+    label: 'Accounts',
     dotColor: '#0369a1',
     badgeClass: 'bg-[#f0f9ff] text-[#0369a1] border-[#bae6fd]',
   },
   lms: {
-    label: 'LMS',
+    label: 'Learning',
     dotColor: '#e58d0b',
     badgeClass: 'bg-[#fef6e7] text-[#b45309] border-[#fde2b8]',
   },
+}
+
+const FRIENDLY_TABLE_LABELS: Record<string, string> = {
+  media_assets: 'Photos & Videos',
+  impact_stories: 'Impact Stories',
+  story_photos: 'Story Photos',
+  categories: 'Categories',
+  districts: 'Districts',
+  schools: 'Partner Schools',
+  partners: 'Partners',
+  users: 'User Accounts',
+  profile_media: 'Profile Photos',
+}
+
+export function formatTargetLabel(entityTable: string): string {
+  const mapped = FRIENDLY_TABLE_LABELS[entityTable]
+  if (mapped) return mapped
+  return entityTable
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+}
+
+const FRIENDLY_ACTION_LABELS: Record<string, string> = {
+  'media.uploaded': 'Uploaded photo or video',
+  'media.updated': 'Updated photo or video',
+  'media.deleted': 'Removed photo or video',
+  'media.visibility_changed': 'Changed photo visibility',
+  'story.created': 'Created impact story',
+  'story.updated': 'Updated impact story',
+  'story.deleted': 'Removed impact story',
+  'category.created': 'Added category',
+  'category.updated': 'Updated category',
+  'category.deleted': 'Removed category',
+  'directory.district_created': 'Added district',
+  'directory.district_updated': 'Updated district',
+  'directory.district_deleted': 'Removed district',
+  'directory.school_created': 'Added partner school',
+  'directory.school_updated': 'Updated partner school',
+  'directory.school_deleted': 'Removed partner school',
+  'directory.partner_created': 'Added partner',
+  'directory.partner_updated': 'Updated partner',
+  'directory.partner_deleted': 'Removed partner',
+  'identity.user_created': 'Added user account',
+  'identity.user_updated': 'Updated user account',
+  'identity.user_deleted': 'Removed user account',
+  'identity.profile_updated': 'Updated own profile',
+  'user.avatar_updated': 'Updated profile photo',
+  'user.avatar_removed': 'Removed profile photo',
 }
 
 export function formatAuditAction(action: string): {
   label: string
   toneClass: string
 } {
-  const parts = action.split('.')
-  const verb = parts.length > 1 ? parts.slice(1).join(' ') : action
-  const prefix = parts.length > 1 ? parts[0] : ''
-
-  const clean = `${prefix ? `${prefix} ` : ''}${verb}`
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (ch) => ch.toUpperCase())
-    .trim()
+  const mapped = FRIENDLY_ACTION_LABELS[action]
+  const clean =
+    mapped ??
+    action
+      .split('.')
+      .slice(-1)[0]
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+      .trim()
 
   const lower = action.toLowerCase()
   if (lower.includes('delete') || lower.includes('remove')) {
@@ -110,6 +159,65 @@ export function formatAuditAction(action: string): {
     label: clean,
     toneClass: 'bg-[#eff4fb] text-[#28458b] border-[#d3e1f7]',
   }
+}
+
+const FRIENDLY_DETAIL_KEYS: Record<string, string> = {
+  name: 'Name',
+  fullName: 'Full name',
+  title: 'Title',
+  email: 'Email',
+  role: 'Role',
+  roleType: 'Partner type',
+  visibility: 'Visibility',
+  isActive: 'Status',
+  count: 'Items affected',
+  slug: 'Short name',
+  scope: 'Section',
+}
+
+export function formatMetadataEntries(
+  metadata: Record<string, unknown> | null,
+): { label: string; value: string }[] {
+  if (!metadata) return []
+  const entries: { label: string; value: string }[] = []
+
+  for (const [key, rawVal] of Object.entries(metadata)) {
+    if (rawVal === null || rawVal === undefined || rawVal === '') continue
+    if (key.toLowerCase().endsWith('id') && typeof rawVal === 'string' && rawVal.length > 24) {
+      continue
+    }
+
+    const label =
+      FRIENDLY_DETAIL_KEYS[key] ??
+      key
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/[_-]+/g, ' ')
+        .replace(/^\w/, (ch) => ch.toUpperCase())
+        .trim()
+
+    let value: string
+    if (key === 'isActive' && typeof rawVal === 'boolean') {
+      value = rawVal ? 'Active' : 'Inactive'
+    } else if (key === 'roleType' && typeof rawVal === 'string') {
+      value = rawVal === 'implementing_partner' ? 'Implementing Partner' : 'Sponsor'
+    } else if (key === 'visibility' && typeof rawVal === 'string') {
+      value = rawVal === 'public' ? 'Public' : 'Private'
+    } else if (typeof rawVal === 'boolean') {
+      value = rawVal ? 'Yes' : 'No'
+    } else if (typeof rawVal === 'string') {
+      value = rawVal.replace(/_/g, ' ')
+    } else if (typeof rawVal === 'number') {
+      value = String(rawVal)
+    } else if (Array.isArray(rawVal)) {
+      value = `${rawVal.length} ${rawVal.length === 1 ? 'item' : 'items'}`
+    } else {
+      continue
+    }
+
+    entries.push({ label, value })
+  }
+
+  return entries
 }
 
 export function formatAuditTimestamp(iso: string): { primary: string; secondary: string } {

@@ -175,12 +175,12 @@ export function AccountPage() {
       <PageHeaderBreadcrumb
         moduleLabel="Account"
         pageLabel="Profile & Security"
-        infoTitle="Administrator Account"
-        infoSummary="Manage your administrator display name, contact phone, private profile photo, and review recent sign-in activity."
+        infoTitle="Your Account"
+        infoSummary="Update your display name, phone number, and profile photo, and check your recent sign-ins."
         capabilities={[
-          'Upload or replace your private profile photo stored securely in private object storage',
-          'Update your display name and E.164 phone number across the Admin Console',
-          'Review your authentication method and recent sign-in history',
+          'Upload or replace your profile photo (kept private to your account)',
+          'Update your display name and phone number shown across the Admin Console',
+          'Check your sign-in method and recent sign-in history',
         ]}
       />
 
@@ -256,7 +256,7 @@ export function AccountPage() {
                   </div>
                   <p className="mt-0.5 truncate text-[14px] text-[#64748b]">{displayEmail}</p>
                   <p className="mt-1.5 text-[12.5px] text-[#94a3b8]">
-                    JPEG, PNG, or WebP · max 5 MB · stored in private profile storage
+                    JPG, PNG, or WebP · up to 5 MB · kept private to your account
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -424,8 +424,8 @@ export function AccountPage() {
                     />
                   </div>
                   <p className="mt-1.5 text-[12px] text-[#94a3b8]">
-                    Email is linked to your WorkOS sign-in identity and can be updated from Users
-                    &amp; Roles if needed.
+                    Your sign-in email is managed by your administrator and can be updated under
+                    Directory &rsaquo; Users &amp; Roles.
                   </p>
                 </div>
 
@@ -486,7 +486,7 @@ export function AccountPage() {
                     <span>Sign-in Method</span>
                   </dt>
                   <dd className="font-semibold text-[#17243a]">
-                    {profile?.authProvider === 'workos' ? 'WorkOS AuthKit' : 'Local Dev Sign-In'}
+                    {profile?.authProvider === 'workos' ? 'Single Sign-On' : 'Email & Password'}
                   </dd>
                 </div>
 
@@ -517,8 +517,7 @@ export function AccountPage() {
               </dl>
 
               <p className="mt-4 rounded-xl bg-[#f8fafc] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#64748b]">
-                Passwords and multi-factor verification are managed through WorkOS AuthKit in
-                production.
+                Passwords and account security verification are handled securely when you sign in.
               </p>
 
               <button

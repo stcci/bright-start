@@ -22,6 +22,8 @@ import {
   downloadCsv,
   formatAuditAction,
   formatAuditTimestamp,
+  formatMetadataEntries,
+  formatTargetLabel,
   type AuditEntitySchema,
   type AuditLoginsResponse,
   type AuditLogsResponse,
@@ -150,34 +152,36 @@ export function AuditLogsPage() {
     if (tab === 'activity') {
       const items = logsData?.items ?? []
       downloadCsv(
-        `brightstart-audit-logs-${stamp}.csv`,
-        ['Timestamp', 'Actor', 'Email', 'Role', 'Action', 'Module', 'Table', 'Entity ID', 'Metadata'],
-        items.map((item) => [
-          item.createdAt,
-          item.actorName,
-          item.actorEmail ?? '',
-          item.actorRole ?? '',
-          item.action,
-          item.entitySchema,
-          item.entityTable,
-          item.entityId ?? '',
-          item.metadata ? JSON.stringify(item.metadata) : '',
-        ]),
+        `brightstart-activity-log-${stamp}.csv`,
+        ['Date & Time', 'Done By', 'Email', 'What Changed', 'Section', 'Area', 'Summary'],
+        items.map((item) => {
+          const detailText = formatMetadataEntries(item.metadata)
+            .map((e) => `${e.label}: ${e.value}`)
+            .join('; ')
+          return [
+            item.createdAt,
+            item.actorName,
+            item.actorEmail ?? '',
+            formatAuditAction(item.action).label,
+            AUDIT_SCHEMA_META[item.entitySchema].label,
+            formatTargetLabel(item.entityTable),
+            detailText,
+          ]
+        }),
       )
       return
     }
 
     const items = loginsData?.items ?? []
     downloadCsv(
-      `brightstart-login-history-${stamp}.csv`,
-      ['Logged In At', 'User', 'Email', 'Role', 'District', 'IP Address'],
+      `brightstart-sign-in-history-${stamp}.csv`,
+      ['Signed In At', 'Person', 'Email', 'Role', 'District / Area'],
       items.map((item) => [
         item.loggedInAt,
         item.userName,
         item.userEmail,
-        item.role,
+        getRoleMeta(item.role).label,
         item.districtName ?? 'Western Region',
-        item.ipAddress ?? '',
       ]),
     )
   }, [tab, logsData, loginsData])
@@ -189,7 +193,7 @@ export function AuditLogsPage() {
 
   const schemaFilterOptions = useMemo(
     () => [
-      { value: 'all', label: `All Modules (${logsData?.totalAll ?? 0})` },
+      { value: 'all', label: `All Sections (${logsData?.totalAll ?? 0})` },
       ...(['gallery', 'directory', 'identity', 'lms'] as const).map((key) => ({
         value: key,
         label: AUDIT_SCHEMA_META[key].label,
@@ -223,14 +227,14 @@ export function AuditLogsPage() {
   return (
     <div className="bs-page-enter space-y-5">
       <PageHeaderBreadcrumb
-        moduleLabel="Audit module"
+        moduleLabel="Activity"
         pageLabel="Audit Logs"
-        infoTitle="Audit Trail & Login Telemetry"
-        infoSummary="Review chronological administrative mutations across Gallery, Directory, and Identity tables alongside portal sign-in history and daily login trends."
+        infoTitle="Activity & Sign-In History"
+        infoSummary="See a clear timeline of changes made across the Gallery, Directory, and user accounts, along with who signed in and when."
         capabilities={[
-          'Inspect every create, update, visibility change, and deletion with JSON metadata',
-          'Track chronological portal sign-ins by role, district, and IP address',
-          'Export the filtered view directly to CSV for STCCI and sponsor reporting',
+          'Check when photos, stories, schools, partners, or accounts were added, updated, or removed',
+          'See who signed in, their role, and which district they belong to',
+          'Download the current list as a spreadsheet for STCCI and partner reports',
         ]}
         trailing={
           <button
@@ -254,7 +258,7 @@ export function AuditLogsPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
             <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
-              Recorded Actions
+              Total Changes Recorded
             </p>
             <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#17243a]">
               {logsData?.totalAll ?? 0}
@@ -266,7 +270,7 @@ export function AuditLogsPage() {
 
           <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
             <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
-              Portal Sign-Ins ({RANGE_OPTIONS.find((r) => r.key === range)?.label})
+              Sign-Ins ({RANGE_OPTIONS.find((r) => r.key === range)?.label})
             </p>
             <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#0369a1]">
               {loginsData?.total ?? 0}
@@ -278,12 +282,12 @@ export function AuditLogsPage() {
 
           <div className="rounded-[22px] border border-[#e6eaf0] bg-white p-5">
             <p className="text-[12.5px] font-bold tracking-[0.06em] text-[#64748b] uppercase">
-              Unique Signed-In Users
+              People Signed In
             </p>
             <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#0e6b40]">
               {loginsData?.uniqueUsers ?? 0}
             </p>
-            <p className="mt-1.5 text-[13px] text-[#64748b]">Distinct accounts in selected range</p>
+            <p className="mt-1.5 text-[13px] text-[#64748b]">Different users during this period</p>
           </div>
         </div>
       </CollapsibleStatsPanel>
@@ -310,7 +314,7 @@ export function AuditLogsPage() {
             }`}
           >
             <ScrollText className="h-4 w-4 text-[#0369a1]" />
-            <span>Activity Logs</span>
+            <span>Recent Changes</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                 tab === 'activity'
@@ -332,7 +336,7 @@ export function AuditLogsPage() {
             }`}
           >
             <LogIn className="h-4 w-4 text-[#28458b]" />
-            <span>Login History</span>
+            <span>Sign-In History</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                 tab === 'logins'
@@ -421,11 +425,11 @@ export function AuditLogsPage() {
                 <Activity className="h-6 w-6" />
               </span>
               <h3 className="mt-4 font-heading text-[17px] font-bold text-[#17243a]">
-                No audit entries found
+                No changes recorded yet
               </h3>
               <p className="mt-1 max-w-sm text-[14px] text-[#64748b]">
-                Administrative actions across Gallery, Directory, and Identity appear here
-                automatically as changes are made.
+                Updates made across Gallery, Directory, and user accounts will appear here
+                automatically.
               </p>
             </div>
           ) : (
@@ -435,9 +439,9 @@ export function AuditLogsPage() {
                   <thead>
                     <tr className="border-b border-[#f1f3f6] bg-[#fafbfd] text-[11.5px] font-extrabold tracking-[0.08em] text-[#64748b] uppercase">
                       <th className="px-5 py-3.5">When</th>
-                      <th className="px-4 py-3.5">Actor</th>
-                      <th className="px-4 py-3.5">Action</th>
-                      <th className="px-4 py-3.5">Module / Target</th>
+                      <th className="px-4 py-3.5">Done By</th>
+                      <th className="px-4 py-3.5">What Changed</th>
+                      <th className="px-4 py-3.5">Section</th>
                       <th className="px-5 py-3.5 text-right">Details</th>
                     </tr>
                   </thead>
@@ -447,7 +451,8 @@ export function AuditLogsPage() {
                       const actionStyle = formatAuditAction(item.action)
                       const schemaMeta = AUDIT_SCHEMA_META[item.entitySchema]
                       const roleMeta = item.actorRole ? getRoleMeta(item.actorRole) : null
-                      const hasDetails = Boolean(item.metadata || item.entityId)
+                      const detailEntries = formatMetadataEntries(item.metadata)
+                      const hasDetails = detailEntries.length > 0
                       const isExpanded = expandedRowId === item.id
 
                       return (
@@ -473,7 +478,7 @@ export function AuditLogsPage() {
                                   {item.actorName}
                                 </p>
                                 <p className="truncate text-[12px] text-[#64748b]">
-                                  {item.actorEmail ?? roleMeta?.label ?? 'Automated'}
+                                  {item.actorEmail ?? roleMeta?.label ?? 'System'}
                                 </p>
                               </div>
                             </div>
@@ -481,13 +486,10 @@ export function AuditLogsPage() {
 
                           <td className="px-4 py-3.5 align-top">
                             <span
-                              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-bold ${actionStyle.toneClass}`}
+                              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[12.5px] font-bold ${actionStyle.toneClass}`}
                             >
                               {actionStyle.label}
                             </span>
-                            <p className="mt-1 font-mono text-[11.5px] text-[#94a3b8]">
-                              {item.action}
-                            </p>
                           </td>
 
                           <td className="px-4 py-3.5 align-top">
@@ -500,8 +502,8 @@ export function AuditLogsPage() {
                               />
                               {schemaMeta.label}
                             </span>
-                            <p className="mt-1 font-mono text-[12px] text-[#64748b]">
-                              {item.entityTable}
+                            <p className="mt-1 text-[12.5px] font-medium text-[#64748b]">
+                              {formatTargetLabel(item.entityTable)}
                             </p>
                           </td>
 
@@ -516,7 +518,7 @@ export function AuditLogsPage() {
                                   }
                                   className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#dce3ee] bg-white px-3 py-1 text-[12px] font-semibold text-[#334155] hover:border-[#28458b] hover:text-[#28458b]"
                                 >
-                                  <span>{isExpanded ? 'Hide' : 'Inspect'}</span>
+                                  <span>{isExpanded ? 'Hide' : 'View details'}</span>
                                   <ChevronDown
                                     className={`h-3.5 w-3.5 transition-transform duration-150 ${
                                       isExpanded ? 'rotate-180' : ''
@@ -525,18 +527,21 @@ export function AuditLogsPage() {
                                 </button>
 
                                 {isExpanded && (
-                                  <div className="mt-2 max-w-[320px] rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-left font-mono text-[11.5px] text-[#334155]">
-                                    {item.entityId && (
-                                      <p className="mb-1.5 truncate text-[#64748b]">
-                                        id: <span className="text-[#17243a]">{item.entityId}</span>
-                                      </p>
-                                    )}
-                                    {item.metadata && (
-                                      <pre className="overflow-x-auto whitespace-pre-wrap break-all">
-                                        {JSON.stringify(item.metadata, null, 2)}
-                                      </pre>
-                                    )}
-                                  </div>
+                                  <dl className="mt-2 min-w-[210px] max-w-[300px] space-y-1.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-left text-[12.5px]">
+                                    {detailEntries.map((entry) => (
+                                      <div
+                                        key={entry.label}
+                                        className="flex items-baseline justify-between gap-3"
+                                      >
+                                        <dt className="font-medium text-[#64748b]">
+                                          {entry.label}
+                                        </dt>
+                                        <dd className="text-right font-semibold text-[#17243a]">
+                                          {entry.value}
+                                        </dd>
+                                      </div>
+                                    ))}
+                                  </dl>
                                 )}
                               </div>
                             ) : (
@@ -647,10 +652,10 @@ export function AuditLogsPage() {
                 <LogIn className="h-6 w-6" />
               </span>
               <h3 className="mt-4 font-heading text-[17px] font-bold text-[#17243a]">
-                No login events in this window
+                No sign-ins during this period
               </h3>
               <p className="mt-1 max-w-sm text-[14px] text-[#64748b]">
-                Expand the date range or clear filters to see earlier sign-in sessions.
+                Choose a longer time range or clear your filters to see earlier sign-ins.
               </p>
             </div>
           ) : (
@@ -660,10 +665,10 @@ export function AuditLogsPage() {
                   <thead>
                     <tr className="border-b border-[#f1f3f6] bg-[#fafbfd] text-[11.5px] font-extrabold tracking-[0.08em] text-[#64748b] uppercase">
                       <th className="px-5 py-3.5">Signed In</th>
-                      <th className="px-4 py-3.5">User</th>
+                      <th className="px-4 py-3.5">Person</th>
                       <th className="px-4 py-3.5">Role</th>
-                      <th className="px-4 py-3.5">Scope</th>
-                      <th className="px-5 py-3.5 text-right">IP Address</th>
+                      <th className="px-4 py-3.5">District / Area</th>
+                      <th className="px-5 py-3.5 text-right">Device IP</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f1f3f6] text-[13.5px]">

@@ -169,9 +169,9 @@ export function DirectorySchoolsPage() {
         infoTitle="Partner Schools Directory"
         infoSummary="Manage beneficiary public basic schools across Ghana's Western Region, their coastal district assignments, and cover photos shown on the public website."
         capabilities={[
-          'Add new partner schools and link them to their district assembly',
-          'Upload or replace school cover photos directly in object storage',
-          'View assigned educators per school across the BrightStart program',
+          'Add new partner schools and link them to their district',
+          'Upload or replace school cover photos shown on the public website',
+          'See how many educators are assigned to each school',
         ]}
       />
 

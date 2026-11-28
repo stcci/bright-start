@@ -267,11 +267,11 @@ export function DirectoryUsersPage() {
         moduleLabel="Directory module"
         pageLabel="Users & Roles"
         infoTitle="Users & Roles Directory"
-        infoSummary="Provision and manage BrightStart administrators, regional and district officers, SISOs, STEM coordinators, headteachers, and teachers from one unified directory."
+        infoSummary="Add and manage BrightStart administrators, regional and district officers, SISOs, STEM coordinators, headteachers, and teachers from one list."
         capabilities={[
-          'Assign role-appropriate access scopes (Region, District, or Partner School)',
-          'Automatically derive District from Partner School for school-level educators',
-          'Pre-provisioned accounts link seamlessly when the user signs in via WorkOS',
+          'Assign each person a role for the whole region, a district, or a partner school',
+          'Districts are matched automatically whenever you choose a Partner School',
+          'Deactivate accounts at any time without losing past records',
         ]}
       />
 
@@ -558,8 +558,8 @@ export function DirectoryUsersPage() {
       <DirectoryModal
         open={modalOpen}
         kicker="Directory · Users & Roles"
-        title={editingUser ? 'Edit User Account' : 'Provision New User'}
-        subtitle="Account scope follows the BrightStart role hierarchy. WorkOS sign-in links automatically by email."
+        title={editingUser ? 'Edit User Account' : 'Add New User'}
+        subtitle="Choose a role to assign this person to the whole region, a district, or a partner school."
         busy={submitting}
         onClose={() => setModalOpen(false)}
       >

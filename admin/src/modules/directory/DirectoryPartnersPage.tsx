@@ -186,9 +186,9 @@ export function DirectoryPartnersPage() {
         infoTitle="Sponsors & Implementing Partners"
         infoSummary="Manage Jubilee & TEN Partners, STCCI, and institutional partners featured on the public BrightStart website, including logos, photography, and Public/Private visibility."
         capabilities={[
-          'Upload or replace partner logos and showcase photos in object storage',
-          'Toggle Public or Private visibility to control what appears on the public site',
-          'Organize partners by Sponsor or Implementing Partner role',
+          'Upload or replace partner logos and feature photos for the public website',
+          'Switch between Public and Private to control who appears on the public site',
+          'Organize partners into Sponsors and Implementing Partners',
         ]}
       />
 

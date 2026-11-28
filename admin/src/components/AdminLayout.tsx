@@ -745,8 +745,8 @@ export function AdminLayout() {
 
   const routeMeta = isAuditRoute
     ? {
-        placeholder: 'Search audit actions, users, tables, or IP...',
-        actionLabel: 'Export CSV',
+        placeholder: 'Search by person, action, or section...',
+        actionLabel: 'Download Report',
         actionIcon: 'download' as const,
         actionTo: '/audit',
       }
