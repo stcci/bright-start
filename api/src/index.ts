@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { env } from './env.ts'
 import { authRoutes } from './routes/auth.ts'
+import { workosAuthRoutes } from './routes/workosAuth.ts'
 import { directoryRoutes } from './routes/directory.ts'
 import { galleryRoutes } from './routes/gallery.ts'
 import { healthRoutes } from './routes/health.ts'
@@ -21,6 +22,7 @@ app.use(
 app.route('/api', healthRoutes)
 app.route('/api', directoryRoutes)
 app.route('/api', authRoutes)
+app.route('/api', workosAuthRoutes)
 app.route('/api', uploadRoutes)
 app.route('/api', galleryRoutes)
 

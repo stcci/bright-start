@@ -75,6 +75,10 @@ export async function apiFetch<T = Record<string, unknown>>(
 
 export const api = {
   // — Auth —
+  getAuthConfig: () =>
+    apiFetch<{ workosEnabled: boolean; devAuthEnabled: boolean }>('/api/admin/auth/config', {
+      skipAuthRedirect: true,
+    }),
   getMe: () =>
     apiFetch<{ success: boolean; user?: import('./types').AdminUser }>('/api/admin/me', {
       skipAuthRedirect: true,

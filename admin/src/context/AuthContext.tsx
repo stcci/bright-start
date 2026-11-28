@@ -9,6 +9,7 @@ const PREVIEW_AUTH_ALLOWED =
 
 function isBackendUnavailableError(err: unknown): boolean {
   if (!(err instanceof ApiError)) return true
+  if (err.status === 501) return false
   return err.status === 404 || err.status === 405 || err.status >= 500
 }
 

@@ -18,6 +18,13 @@ export const env = {
   allowDevAuth:
     (process.env.NODE_ENV ?? 'development') !== 'production' &&
     process.env.ALLOW_DEV_AUTH !== 'false',
+  workosApiKey: process.env.WORKOS_API_KEY ?? '',
+  workosClientId: process.env.WORKOS_CLIENT_ID ?? '',
+  workosRedirectUri:
+    process.env.WORKOS_REDIRECT_URI ??
+    'http://localhost:4000/api/admin/auth/workos/callback',
+  adminAppUrl:
+    process.env.ADMIN_APP_URL ?? 'http://localhost:5175',
   corsOrigins: (
     process.env.CORS_ORIGINS ?? 'http://localhost:5174,http://localhost:5175'
   )

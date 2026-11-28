@@ -120,6 +120,10 @@ const ADMIN_CONSOLE_ROLES = new Set<UserRole>([
   'program_admin',
 ])
 
+export function isAdminConsoleRole(role: UserRole): boolean {
+  return ADMIN_CONSOLE_ROLES.has(role)
+}
+
 export type AuthVariables = {
   user: SessionUser
 }
@@ -132,7 +136,7 @@ export const requireAdmin: MiddlewareHandler<{ Variables: AuthVariables }> = asy
   if (!user) {
     return c.json({ error: 'Authentication required' }, 401)
   }
-  if (!ADMIN_CONSOLE_ROLES.has(user.role)) {
+  if (!isAdminConsoleRole(user.role)) {
     return c.json({ error: 'Forbidden' }, 403)
   }
   c.set('user', user)
