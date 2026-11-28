@@ -7,6 +7,7 @@ export interface AuthContextValue {
   isPreviewMode: boolean
   login: (email: string, password: string) => Promise<AdminUser>
   logout: () => Promise<void>
+  updateCurrentUser: (patch: Partial<AdminUser>) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

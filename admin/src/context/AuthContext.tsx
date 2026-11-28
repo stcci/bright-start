@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ApiError, api } from '@/api'
 import { AuthContext } from '@/context/useAuth'
 import type { AdminUser } from '@/types'
@@ -101,8 +101,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const updateCurrentUser = useCallback(
+    (patch: Partial<AdminUser>) => {
+      setUser((prev) => {
+        if (!prev) return prev
+        const next = { ...prev, ...patch }
+        if (isPreviewMode) {
+          try {
+            sessionStorage.setItem(PREVIEW_SESSION_KEY, JSON.stringify(next))
+          } catch {
+            // Ignore storage errors
+          }
+        }
+        return next
+      })
+    },
+    [isPreviewMode],
+  )
+
   return (
-    <AuthContext.Provider value={{ user, loading, isPreviewMode, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, isPreviewMode, login, logout, updateCurrentUser }}>
       {children}
     </AuthContext.Provider>
   )

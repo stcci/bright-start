@@ -3,6 +3,7 @@ export interface AdminUser {
   name: string
   email: string
   role: 'admin'
+  avatarUrl?: string | null
 }
 
 export interface AdminStorySummary {

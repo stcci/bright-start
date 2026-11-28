@@ -21,6 +21,28 @@ import type {
   AuditRange,
 } from '@/modules/audit/auditTypes'
 
+export interface AdminProfileRecord {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  role: 'admin'
+  isActive: boolean
+  avatarUrl: string | null
+  authProvider: 'workos' | 'dev_bypass'
+  createdAt: string
+  updatedAt: string
+  stats: {
+    totalLogins: number
+    actionsRecorded: number
+  }
+  recentLogins: {
+    id: string
+    ipAddress: string | null
+    loggedInAt: string
+  }[]
+}
+
 /** Shape returned by every gallery mutation and the GET /api/admin/gallery snapshot. */
 export interface GallerySnapshot {
   mediaLibrary: LinkedCategoryItem[]
@@ -199,7 +221,13 @@ export const api = {
       method: 'DELETE',
     }),
 
-  // — Profile avatar —
+  // — Account & Profile —
+  getProfile: () => apiFetch<{ ok: boolean; profile: AdminProfileRecord }>('/api/admin/profile'),
+  updateProfile: (payload: { fullName: string; phone?: string | null }) =>
+    apiFetch<{ ok: boolean; profile: AdminProfileRecord }>('/api/admin/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   getAvatar: () => apiFetch<{ avatarUrl: string | null }>('/api/admin/profile/avatar'),
   uploadAvatar: (file: File) => {
     const form = new FormData()
@@ -209,6 +237,10 @@ export const api = {
       { method: 'POST', body: form },
     )
   },
+  deleteAvatar: () =>
+    apiFetch<{ ok: boolean; avatarUrl: null }>('/api/admin/profile/avatar', {
+      method: 'DELETE',
+    }),
 
   // — Directory (Districts, Schools, Partners, Users & Roles) —
   getAdminDirectory: () => apiFetch<DirectorySnapshot>('/api/admin/directory'),

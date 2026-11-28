@@ -463,40 +463,41 @@ export function AdminSidebar({
           </AutoHideScrollArea>
         </div>
 
-        {/* Bottom Trailing Utility Actions: Account (Soon) + Public Website + Sign Out */}
+        {/* Bottom Trailing Utility Actions: Account + Public Website + Sign Out */}
         <div
           className={`shrink-0 space-y-1 border-t border-[#f1f3f6] py-3.5 ${
             isCollapsedRail ? 'px-2.5' : 'px-3.5'
           }`}
         >
           <div className="group/profile relative">
-            <button
-              type="button"
+            <NavLink
+              to="/profile"
               onMouseEnter={(e) => {
-                if (isCollapsedRail) showCollapsedTooltip('Account · Soon', e.currentTarget)
+                if (isCollapsedRail) showCollapsedTooltip('Account', e.currentTarget)
               }}
               onMouseLeave={hideCollapsedTooltip}
               onFocus={(e) => {
-                if (isCollapsedRail) showCollapsedTooltip('Account · Soon', e.currentTarget)
+                if (isCollapsedRail) showCollapsedTooltip('Account', e.currentTarget)
               }}
               onBlur={hideCollapsedTooltip}
-              onClick={(e) => triggerComingSoon('Account & Profile', mode, e.currentTarget)}
-              className={`bs-tactile flex w-full items-center rounded-xl font-heading text-[15px] font-semibold text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b] ${
-                isCollapsedRail
-                  ? 'h-11 justify-center px-0'
-                  : 'justify-between gap-2.5 px-3.5 py-2.5 text-left'
-              }`}
+              onClick={() => {
+                hideCollapsedTooltip()
+                setFlyoutState(null)
+                onCloseMobileExpanded()
+              }}
+              className={({ isActive }) =>
+                `bs-tactile flex w-full items-center rounded-xl font-heading text-[15px] ${
+                  isCollapsedRail ? 'h-11 justify-center px-0' : 'gap-3.5 px-3.5 py-2.5 text-left'
+                } ${
+                  isActive
+                    ? 'bg-[#eff4fb] font-bold text-[#17243a]'
+                    : 'font-semibold text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]'
+                }`
+              }
             >
-              <span className="flex min-w-0 items-center gap-3.5">
-                <CircleUserRound className="h-[21px] w-[21px] shrink-0 text-[#28458b]" />
-                {!isCollapsedRail && <span className="truncate">Account</span>}
-              </span>
-              {!isCollapsedRail && (
-                <span className="shrink-0 rounded-full border border-[#e6e9ef] bg-[#f8fafc] px-2 py-0.5 text-[10.5px] font-bold tracking-[0.04em] text-[#64748b] uppercase">
-                  Soon
-                </span>
-              )}
-            </button>
+              <CircleUserRound className="h-[21px] w-[21px] shrink-0 text-[#28458b]" />
+              {!isCollapsedRail && <span className="truncate">Account</span>}
+            </NavLink>
           </div>
 
           <div className="group/site relative">

@@ -723,6 +723,7 @@ export function AdminLayout() {
   }
 
   const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
+  const isProfileRoute = location.pathname.startsWith('/profile')
   const isAuditRoute = location.pathname.startsWith('/audit')
   const isDirectoryRoute = location.pathname.startsWith('/directory')
   const isDirectoryDistrictsRoute = location.pathname.startsWith('/directory/districts')
@@ -733,8 +734,14 @@ export function AdminLayout() {
   const isStoriesRoute = location.pathname === '/gallery/stories'
   const isUploadRoute = location.pathname.startsWith('/gallery/upload')
   const isStudioRoute = isUploadRoute || isStorySubRoute
+  const hideSearchTopbar = isStudioRoute || isProfileRoute
   const isMediaRoute =
-    !isAuditRoute && !isDirectoryRoute && !isCategoriesRoute && !isStoriesRoute && !isStudioRoute
+    !isProfileRoute &&
+    !isAuditRoute &&
+    !isDirectoryRoute &&
+    !isCategoriesRoute &&
+    !isStoriesRoute &&
+    !isStudioRoute
 
   const routeMeta = isAuditRoute
     ? {
@@ -834,7 +841,7 @@ export function AdminLayout() {
 
       {/* Main Content Shell with Gallery-Style Soft-Fade Sticky Topbar */}
       <div className="flex min-w-0 flex-1 flex-col bg-white">
-        {!isStudioRoute && (
+        {!hideSearchTopbar && (
           <AdminTopbar
             placeholder={routeMeta.placeholder}
             searchQuery={searchQuery}
@@ -842,6 +849,7 @@ export function AdminLayout() {
             actionLabel={routeMeta.actionLabel}
             actionIcon={routeMeta.actionIcon}
             userInitials={initials}
+            userAvatarUrl={user?.avatarUrl ?? null}
             userLabel={user?.email ?? user?.name ?? 'Administrator'}
             isPreviewMode={isPreviewMode}
             statsOpen={statsOpen}
@@ -868,7 +876,9 @@ export function AdminLayout() {
           className={
             isStudioRoute
               ? 'flex min-h-0 flex-1 flex-col'
-              : 'mx-auto w-full max-w-[1440px] flex-1 px-3 pt-3 pb-10 sm:px-6 lg:px-9'
+              : isProfileRoute
+                ? 'mx-auto w-full max-w-[1160px] flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-9'
+                : 'mx-auto w-full max-w-[1440px] flex-1 px-3 pt-3 pb-10 sm:px-6 lg:px-9'
           }
         >
           <Outlet

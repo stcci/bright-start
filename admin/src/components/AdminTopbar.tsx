@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { BarChart3, Calendar, Check, Download, Loader2, Plus, Tag, X } from 'lucide-react'
 import { SearchTopbarShell, SmartPopover } from '@brightstart/ui'
 import {
@@ -28,6 +29,7 @@ interface AdminTopbarProps {
   actionLabel: string
   actionIcon?: 'plus' | 'download'
   userInitials: string
+  userAvatarUrl?: string | null
   userLabel: string
   isPreviewMode: boolean
   statsOpen: boolean
@@ -84,6 +86,7 @@ export function AdminTopbar({
   actionLabel,
   actionIcon = 'plus',
   userInitials,
+  userAvatarUrl = null,
   userLabel,
   isPreviewMode,
   statsOpen,
@@ -598,18 +601,28 @@ export function AdminTopbar({
             </SmartPopover>
           </div>
 
-          <div
-            title={isPreviewMode ? `${userLabel} (Local Preview Mode)` : userLabel}
-            className="relative hidden h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border border-[#dce3ee] bg-[#f1f5fb] font-heading text-[14px] font-extrabold text-[#28458b] shadow-[0_6px_18px_-10px_rgba(23,36,58,0.14)] sm:inline-flex"
+          <Link
+            to="/profile"
+            aria-label="Open Account settings"
+            title={isPreviewMode ? `${userLabel} (Local Preview Mode)` : `${userLabel} · Account`}
+            className="bs-tactile relative hidden h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#dce3ee] bg-[#f1f5fb] font-heading text-[14px] font-extrabold text-[#28458b] shadow-[0_6px_18px_-10px_rgba(23,36,58,0.14)] hover:border-[#28458b] sm:inline-flex"
           >
-            {userInitials}
+            {userAvatarUrl ? (
+              <img
+                src={userAvatarUrl}
+                alt={userLabel}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              userInitials
+            )}
             {isPreviewMode && (
               <span
                 aria-label="Local Preview Mode"
                 className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full bg-[#f08a18] ring-2 ring-white"
               />
             )}
-          </div>
+          </Link>
         </>
       }
       activeChips={

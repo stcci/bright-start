@@ -14,6 +14,7 @@ import { DirectoryDistrictsPage } from '@/modules/directory/DirectoryDistrictsPa
 import { DirectoryPartnersPage } from '@/modules/directory/DirectoryPartnersPage'
 import { DirectoryUsersPage } from '@/modules/directory/DirectoryUsersPage'
 import { AuditLogsPage } from '@/modules/audit/AuditLogsPage'
+import { AccountPage } from '@/modules/profile/AccountPage'
 
 export default function App() {
   return (
@@ -43,6 +44,9 @@ export default function App() {
 
               {/* Active Module: Audit Logs & Login Telemetry */}
               <Route path="/audit" element={<AuditLogsPage />} />
+
+              {/* Active Utility Page: Account & Profile */}
+              <Route path="/profile" element={<AccountPage />} />
             </Route>
           </Route>
 

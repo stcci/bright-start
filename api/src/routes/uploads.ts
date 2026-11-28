@@ -171,3 +171,37 @@ uploadRoutes.post('/admin/profile/avatar', requireAdmin, async (c) => {
   const avatarUrl = await getSignedProfileObjectUrl(objectKey)
   return c.json({ ok: true, avatarMediaAssetId: pending.id, avatarUrl })
 })
+
+uploadRoutes.delete('/admin/profile/avatar', requireAdmin, async (c) => {
+  const user = c.get('user')
+  if (!user.avatarMediaAssetId) {
+    return c.json({ ok: true, avatarUrl: null })
+  }
+
+  const [asset] = await db
+    .select()
+    .from(profileMedia)
+    .where(eq(profileMedia.id, user.avatarMediaAssetId))
+    .limit(1)
+
+  await db
+    .update(users)
+    .set({ avatarMediaAssetId: null, updatedAt: new Date() })
+    .where(eq(users.id, user.id))
+
+  if (asset) {
+    await db.delete(profileMedia).where(eq(profileMedia.id, asset.id))
+    await deleteObject(env.s3ProfileBucket, asset.objectKey).catch(() => {})
+  }
+
+  await recordAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'user.avatar_removed',
+    entitySchema: 'identity',
+    entityTable: 'users',
+    entityId: user.id,
+  })
+
+  return c.json({ ok: true, avatarUrl: null })
+})

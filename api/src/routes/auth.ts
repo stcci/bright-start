@@ -2,10 +2,11 @@ import crypto from 'node:crypto'
 import { Hono } from 'hono'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { users } from '@brightstart/db'
+import { profileMedia, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordLoginEvent } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
+import { getSignedProfileObjectUrl } from '../lib/s3.ts'
 import {
   clearSessionCookie,
   getSessionUser,
@@ -24,6 +25,19 @@ authRoutes.get('/admin/me', async (c) => {
   if (!user) {
     return c.json({ success: false }, 200)
   }
+
+  let avatarUrl: string | null = null
+  if (user.avatarMediaAssetId) {
+    const [asset] = await db
+      .select()
+      .from(profileMedia)
+      .where(eq(profileMedia.id, user.avatarMediaAssetId))
+      .limit(1)
+    if (asset && asset.status === 'ready') {
+      avatarUrl = await getSignedProfileObjectUrl(asset.objectKey).catch(() => null)
+    }
+  }
+
   return c.json({
     success: true,
     user: {
@@ -31,6 +45,7 @@ authRoutes.get('/admin/me', async (c) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      avatarUrl,
     },
   })
 })
