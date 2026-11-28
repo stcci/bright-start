@@ -169,7 +169,7 @@ workosAuthRoutes.get('/admin/auth/workos/callback', async (c) => {
           workosId,
           email,
           fullName,
-          role: 'content_admin',
+          role: 'admin',
           isActive: true,
         })
         .returning()

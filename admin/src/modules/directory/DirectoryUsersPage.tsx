@@ -243,10 +243,7 @@ export function DirectoryUsersPage() {
     [directory.users],
   )
   const adminUsersCount = useMemo(
-    () =>
-      directory.users.filter(
-        (u) => u.role === 'super_admin' || u.role === 'content_admin' || u.role === 'program_admin',
-      ).length,
+    () => directory.users.filter((u) => u.role === 'admin').length,
     [directory.users],
   )
 
@@ -310,7 +307,7 @@ export function DirectoryUsersPage() {
             <p className="mt-2 font-heading text-[30px] leading-none font-extrabold text-[#28458b]">
               {adminUsersCount}
             </p>
-            <p className="mt-1.5 text-[13px] text-[#64748b]">Super, Content &amp; Program Admins</p>
+            <p className="mt-1.5 text-[13px] text-[#64748b]">Admin Console access accounts</p>
           </div>
         </div>
       </CollapsibleStatsPanel>

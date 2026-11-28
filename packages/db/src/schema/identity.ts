@@ -15,9 +15,7 @@ import { profileMedia } from './media.ts'
 export const identitySchema = pgSchema('identity')
 
 export const userRoleEnum = identitySchema.enum('user_role', [
-  'super_admin',
-  'content_admin',
-  'program_admin',
+  'admin',
   'regional_director',
   'district_director',
   'siso',
@@ -74,8 +72,8 @@ export const users = identitySchema.table(
     check(
       'users_role_scope_chk',
       sql`(
-        (${t.role} IN ('super_admin', 'content_admin', 'regional_director') AND ${t.districtId} IS NULL AND ${t.schoolId} IS NULL)
-        OR (${t.role} IN ('program_admin', 'district_director', 'siso', 'stem_coordinator') AND ${t.districtId} IS NOT NULL AND ${t.schoolId} IS NULL)
+        (${t.role} IN ('admin', 'regional_director') AND ${t.districtId} IS NULL AND ${t.schoolId} IS NULL)
+        OR (${t.role} IN ('district_director', 'siso', 'stem_coordinator') AND ${t.districtId} IS NOT NULL AND ${t.schoolId} IS NULL)
         OR (${t.role} IN ('headteacher', 'teacher') AND ${t.districtId} IS NOT NULL AND ${t.schoolId} IS NOT NULL)
       )`,
     ),

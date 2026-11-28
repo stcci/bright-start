@@ -10,9 +10,7 @@ adminAuditRoutes.use('/admin/audit/*', requireAdmin)
 
 const VALID_SCHEMAS = new Set(['identity', 'directory', 'gallery', 'lms'])
 const VALID_ROLES = new Set<UserRole>([
-  'super_admin',
-  'content_admin',
-  'program_admin',
+  'admin',
   'regional_director',
   'district_director',
   'siso',

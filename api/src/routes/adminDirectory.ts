@@ -11,9 +11,7 @@ import { requireAdmin, type AuthVariables, type UserRole } from '../lib/session.
 export const adminDirectoryRoutes = new Hono<{ Variables: AuthVariables }>()
 
 const USER_ROLES = [
-  'super_admin',
-  'content_admin',
-  'program_admin',
+  'admin',
   'regional_director',
   'district_director',
   'siso',
@@ -22,13 +20,8 @@ const USER_ROLES = [
   'teacher',
 ] as const
 
-const REGIONAL_ROLES = new Set<UserRole>([
-  'super_admin',
-  'content_admin',
-  'regional_director',
-])
+const REGIONAL_ROLES = new Set<UserRole>(['admin', 'regional_director'])
 const DISTRICT_ROLES = new Set<UserRole>([
-  'program_admin',
   'district_director',
   'siso',
   'stem_coordinator',

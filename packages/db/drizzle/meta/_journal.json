@@ -8,6 +8,13 @@
       "when": 1795806652941,
       "tag": "0000_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795849300000,
+      "tag": "0001_consolidate_admin_role",
+      "breakpoints": true
     }
   ]
 }

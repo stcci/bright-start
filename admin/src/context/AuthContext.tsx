@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           id: 'preview-admin',
           name: displayName,
           email,
-          role: 'super_admin',
+          role: 'admin',
         }
         sessionStorage.setItem(PREVIEW_SESSION_KEY, JSON.stringify(previewUser))
         setUser(previewUser)

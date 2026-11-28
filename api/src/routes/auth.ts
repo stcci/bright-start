@@ -72,7 +72,7 @@ authRoutes.post('/admin/login', async (c) => {
         workosId,
         email,
         fullName: derivedName,
-        role: 'super_admin',
+        role: 'admin',
         isActive: true,
       })
       .returning()

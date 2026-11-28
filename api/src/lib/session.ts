@@ -114,11 +114,7 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
   }
 }
 
-const ADMIN_CONSOLE_ROLES = new Set<UserRole>([
-  'super_admin',
-  'content_admin',
-  'program_admin',
-])
+const ADMIN_CONSOLE_ROLES = new Set<UserRole>(['admin'])
 
 export function isAdminConsoleRole(role: UserRole): boolean {
   return ADMIN_CONSOLE_ROLES.has(role)

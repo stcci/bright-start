@@ -1,7 +1,5 @@
 export type DirectoryUserRole =
-  | 'super_admin'
-  | 'content_admin'
-  | 'program_admin'
+  | 'admin'
   | 'regional_director'
   | 'district_director'
   | 'siso'
@@ -95,28 +93,12 @@ export interface RoleMeta {
 
 export const DIRECTORY_ROLE_OPTIONS: RoleMeta[] = [
   {
-    value: 'super_admin',
-    label: 'Super Admin',
+    value: 'admin',
+    label: 'Admin',
     scope: 'regional',
     group: 'Admin Console',
     dotColor: '#28458b',
     badgeClass: 'bg-[#eff4fb] text-[#28458b] border-[#d3e1f7]',
-  },
-  {
-    value: 'content_admin',
-    label: 'Content Admin',
-    scope: 'regional',
-    group: 'Admin Console',
-    dotColor: '#0e6b40',
-    badgeClass: 'bg-[#ecfdf3] text-[#0e6b40] border-[#ccebd9]',
-  },
-  {
-    value: 'program_admin',
-    label: 'Program Admin',
-    scope: 'district',
-    group: 'Admin Console',
-    dotColor: '#1d4ed8',
-    badgeClass: 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]',
   },
   {
     value: 'regional_director',
