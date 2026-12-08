@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 
 type DetailSection = 'overview' | 'before' | 'after' | 'voice'
@@ -49,8 +49,8 @@ export function GalleryStoryDetailPage() {
 
   if (!story) {
     return (
-      <div className="bs-page-enter flex min-h-dvh flex-col bg-white">
-        <header className="flex h-14 items-center border-b border-[#f1f3f6] px-4 sm:px-6">
+      <div className="bs-page-enter flex min-h-dvh flex-col bg-[#f4f7fc]">
+        <header className="flex h-14 items-center border-b border-[#e2e8f0]/80 px-4 sm:px-6">
           <button
             type="button"
             onClick={() => navigate('/gallery/stories')}
@@ -119,9 +119,9 @@ export function GalleryStoryDetailPage() {
   }
 
   return (
-    <div className="bs-page-enter flex min-h-dvh flex-col bg-white">
+    <div className="bs-page-enter flex min-h-dvh flex-col bg-[#f4f7fc]">
       {/* Minimal Top Bar Inside Admin Shell (Matches Upload Page Simplicity) */}
-      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#f1f3f6] bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e2e8f0]/80 bg-[#f4f7fc]/95 px-4 backdrop-blur-xs sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -575,43 +575,30 @@ export function GalleryStoryDetailPage() {
 
             {/* Delete Story Zone */}
             <div className="border-t border-[#f1f3f6] pt-3.5">
-              {confirmDelete ? (
-                <div className="space-y-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3">
-                  <p className="text-[12.5px] font-semibold text-[#991b1b]">
-                    Permanently delete this story?
-                  </p>
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="bs-tactile rounded-full border border-[#e2e8f0] bg-white px-3 py-1 text-[12px] font-semibold text-[#475569]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDelete}
-                      className="bs-tactile inline-flex items-center gap-1 rounded-full bg-[#cc2222] px-3.5 py-1 text-[12px] font-bold text-white hover:bg-[#991b1b]"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="bs-tactile inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#fecaca] bg-[#fef2f2]/60 px-4 py-2 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete Story</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="bs-tactile inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#fecaca] bg-[#fef2f2]/60 px-4 py-2 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Story</span>
+              </button>
             </div>
           </div>
         </aside>
       </div>
+
+      <ConfirmationModal
+        open={confirmDelete}
+        variant="danger"
+        icon={Trash2}
+        title="Delete impact story?"
+        description={`Permanently delete "${story.title}"? This action cannot be undone.`}
+        confirmLabel="Delete story"
+        cancelLabel="Cancel"
+        onConfirm={handleDelete}
+        onClose={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

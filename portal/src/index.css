@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "@brightstart/ui/tokens.css";
+@source "../../packages/ui/src";
+
+@theme inline {
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-editorial: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* BrightStart Official Brand Tokens */
+  --color-bs-blue-900: #17243a;
+  --color-bs-blue-700: #203a78;
+  --color-bs-blue-600: #28458b;
+  --color-bs-blue-100: #e8edf8;
+  --color-bs-blue-50: #f1f5fb;
+  --color-bs-amber-600: #e58d0b;
+  --color-bs-amber-500: #f9a21a;
+  --color-bs-amber-100: #fef3dc;
+  --color-bs-green-700: #0e6b40;
+  --color-bs-warm-50: #f6f6f3;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-[#f6f6f3] font-sans text-[#17243a];
+  }
+}
+
+/* Dedicated Portal Split-Screen Login Shell */
+.bs-portal-login-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 2.5vw, 2.25rem);
+  background:
+    radial-gradient(circle at 15% 12%, rgba(240, 138, 24, 0.24), transparent 34rem),
+    radial-gradient(circle at 86% 88%, rgba(14, 107, 64, 0.22), transparent 32rem),
+    linear-gradient(135deg, #101b2e 0%, #17243a 48%, #203a78 100%);
+}
+
+.bs-portal-login-shell {
+  width: min(100%, 62rem);
+  min-height: clamp(34rem, 74vh, 43rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  overflow: hidden;
+  border-radius: 30px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 36px 96px rgba(8, 15, 28, 0.45);
+}
+
+.bs-portal-login-art {
+  position: relative;
+  margin: 1rem 1rem 1rem 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 76% 18%, rgba(249, 162, 26, 0.34), transparent 44%),
+    radial-gradient(circle at 22% 84%, rgba(14, 107, 64, 0.32), transparent 48%),
+    linear-gradient(155deg, #17243a 0%, #203a78 52%, #28458b 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2rem;
+}
+
+.bs-portal-login-art::before {
+  content: '';
+  position: absolute;
+  width: 24rem;
+  height: 24rem;
+  right: -7rem;
+  top: -7rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.36) 0%, rgba(40, 69, 139, 0.08) 70%);
+}
+
+.bs-portal-login-art::after {
+  content: '';
+  position: absolute;
+  width: 28rem;
+  height: 28rem;
+  left: -9rem;
+  bottom: -11rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(240, 138, 24, 0.65) 0%, rgba(229, 141, 11, 0.12) 70%);
+}
+
+@media (max-width: 860px) {
+  .bs-portal-login-shell {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .bs-portal-login-art {
+    display: none;
+  }
+}

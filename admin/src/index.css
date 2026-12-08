@@ -18,12 +18,13 @@
   --color-bs-amber-100: #fef3dc;
   --color-bs-green-700: #0e6b40;
   --color-bs-warm-50: #f6f6f3;
+  --color-bs-admin-canvas: #f4f7fc;
 }
 
 @layer base {
   html,
   body {
-    @apply bg-[#f6f6f3] font-sans text-[#17243a];
+    @apply bg-[#f4f7fc] font-sans text-[#17243a];
   }
 }
 

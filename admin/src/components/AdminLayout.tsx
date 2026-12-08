@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { NoticeCallout } from '@brightstart/ui'
+import { LogOut } from 'lucide-react'
+import { ConfirmationModal, NoticeCallout } from '@brightstart/ui'
 import { api, type GallerySnapshot } from '@/api'
 import { AdminSidebar, type NoticeAnchor } from '@/components/AdminSidebar'
 import { AdminTopbar, type TopbarFilterCapabilities } from '@/components/AdminTopbar'
@@ -53,8 +54,8 @@ export interface AdminOutletContext {
   batchUpdateMediaVisibility: (ids: string[], visibility: MediaVisibility) => void
   deleteMediaItems: (ids: string[]) => void
   stories: StoryRecord[]
-  createStory: (story: StoryRecord) => void
-  updateStory: (id: string, patch: Partial<StoryRecord>) => void
+  createStory: (story: StoryRecord) => Promise<void>
+  updateStory: (id: string, patch: Partial<StoryRecord>) => Promise<void>
   toggleStoryVisibility: (id: string, nextVisibility: StoryVisibility) => void
   deleteStory: (id: string) => void
   galleryCategories: CategoryRecord[]
@@ -452,70 +453,30 @@ export function AdminLayout() {
     void api.deleteMedia(ids).then(applySnapshot).catch(() => {})
   }
 
-  function syncStoryIntoCategories(story: StoryRecord) {
-    const linkedSummary = storyToLinkedCategoryItem(story)
-    setStoryCategories((prev) =>
-      prev.map((cat) => {
-        const current = resolveCategoryLinkedItems(cat, 'stories', liveStoryCatalog)
-        const existsHere = current.some((item) => item.id === story.id)
-
-        if (cat.id === story.categoryId) {
-          const nextLinked = existsHere
-            ? current.map((item) => (item.id === story.id ? linkedSummary : item))
-            : [linkedSummary, ...current]
-          return {
-            ...cat,
-            linkedItems: nextLinked,
-            itemCount: nextLinked.length,
-            updatedLabel: 'Just now',
-          }
-        }
-
-        if (existsHere) {
-          const remaining = current.filter((item) => item.id !== story.id)
-          return {
-            ...cat,
-            linkedItems: remaining,
-            itemCount: remaining.length,
-            updatedLabel: 'Just now',
-          }
-        }
-
-        return cat
-      }),
-    )
+  async function handleCreateStory(story: StoryRecord) {
+    const res = await api.createStory(story)
+    applySnapshot(res)
   }
 
-  function handleCreateStory(story: StoryRecord) {
-    setStories((prev) => [story, ...prev])
-    if (story.categoryId) {
-      syncStoryIntoCategories(story)
-    }
-    void api.createStory(story).then(applySnapshot).catch(() => {})
-  }
-
-  function handleUpdateStory(id: string, patch: Partial<StoryRecord>) {
-    let updatedStory: StoryRecord | null = null
-    setStories((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s
-        updatedStory = {
-          ...s,
-          ...patch,
-          updatedAt: new Date().toISOString().slice(0, 10),
-          updatedLabel: 'Just now',
-        }
-        return updatedStory
-      }),
-    )
-    if (updatedStory) {
-      syncStoryIntoCategories(updatedStory)
-    }
-    void api.updateStory(id, patch).then(applySnapshot).catch(() => {})
+  async function handleUpdateStory(id: string, patch: Partial<StoryRecord>) {
+    const res = await api.updateStory(id, patch)
+    applySnapshot(res)
   }
 
   function handleToggleStoryVisibility(id: string, nextVisibility: StoryVisibility) {
-    handleUpdateStory(id, { visibility: nextVisibility })
+    setStories((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              visibility: nextVisibility,
+              updatedAt: new Date().toISOString().slice(0, 10),
+              updatedLabel: 'Just now',
+            }
+          : s,
+      ),
+    )
+    void handleUpdateStory(id, { visibility: nextVisibility }).catch(() => {})
   }
 
   function handleDeleteStory(id: string) {
@@ -717,16 +678,26 @@ export function AdminLayout() {
     void api.deleteCategory(id).then(applySnapshot).catch(() => {})
   }
 
-  async function handleSignOut() {
-    await logout()
-    navigate('/login', { replace: true })
+  const [signOutModalOpen, setSignOutModalOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  async function handleConfirmSignOut() {
+    setIsSigningOut(true)
+    try {
+      await logout()
+      setSignOutModalOpen(false)
+      navigate('/login', { replace: true })
+    } finally {
+      setIsSigningOut(false)
+    }
   }
 
   const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
   const isProfileRoute = location.pathname.startsWith('/profile')
   const isAuditRoute = location.pathname.startsWith('/audit')
   const isDirectoryRoute = location.pathname.startsWith('/directory')
-  const isDirectoryDistrictsRoute = location.pathname.startsWith('/directory/districts')
+  const isDirectoryDistrictDetailRoute = location.pathname.startsWith('/directory/districts/')
+  const isDirectoryDistrictsRoute = location.pathname === '/directory/districts'
   const isDirectoryPartnersRoute = location.pathname.startsWith('/directory/partners')
   const isDirectoryUsersRoute = location.pathname.startsWith('/directory/users')
   const isCategoriesRoute = location.pathname.startsWith('/gallery/categories')
@@ -750,7 +721,14 @@ export function AdminLayout() {
         actionIcon: 'download' as const,
         actionTo: '/audit',
       }
-    : isDirectoryDistrictsRoute
+    : isDirectoryDistrictDetailRoute
+      ? {
+          placeholder: 'Search schools in this district...',
+          actionLabel: 'Add School',
+          actionIcon: 'plus' as const,
+          actionTo: location.pathname,
+        }
+      : isDirectoryDistrictsRoute
       ? {
           placeholder: 'Search Western Region districts...',
           actionLabel: 'Add District',
@@ -855,7 +833,7 @@ export function AdminLayout() {
       : undefined
 
   return (
-    <div className="flex min-h-dvh bg-white text-[#17243a]">
+    <div className="flex min-h-dvh bg-[#f4f7fc] text-[#17243a]">
       <AdminSidebar
         collapsed={sidebarCollapsed}
         mobileExpanded={mobileExpanded}
@@ -870,11 +848,11 @@ export function AdminLayout() {
         }}
         onCloseMobileExpanded={() => setMobileExpanded(false)}
         onSelectComingSoon={handleSelectComingSoon}
-        onSignOut={handleSignOut}
+        onSignOut={() => setSignOutModalOpen(true)}
       />
 
       {/* Main Content Shell with Gallery-Style Soft-Fade Sticky Topbar */}
-      <div className="flex min-w-0 flex-1 flex-col bg-white">
+      <div className="flex min-w-0 flex-1 flex-col bg-[#f4f7fc]">
         {!hideSearchTopbar && (
           <AdminTopbar
             placeholder={routeMeta.placeholder}
@@ -994,6 +972,19 @@ export function AdminLayout() {
           </div>
         </>
       )}
+
+      <ConfirmationModal
+        open={signOutModalOpen}
+        variant="danger"
+        icon={LogOut}
+        title="Sign out?"
+        description="You'll be returned to the sign-in screen. Any unsaved work will be lost."
+        confirmLabel={isSigningOut ? 'Signing out…' : 'Sign out'}
+        cancelLabel="Cancel"
+        isConfirming={isSigningOut}
+        onConfirm={handleConfirmSignOut}
+        onClose={() => setSignOutModalOpen(false)}
+      />
     </div>
   )
 }

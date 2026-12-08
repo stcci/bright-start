@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useOutletContext } from 'react-router-dom'
 import {
   Building2,
+  Check,
+  Clock,
+  Copy,
   Eye,
   EyeOff,
   Loader2,
@@ -11,11 +14,14 @@ import {
   Pencil,
   Phone,
   Plus,
+  RefreshCw,
+  Send,
   ShieldCheck,
   Trash2,
   UserCheck,
   UserX,
   Users,
+  X,
 } from 'lucide-react'
 import { ConfirmationModal, SelectDropdown, type SelectOptionGroup } from '@brightstart/ui'
 import { api } from '@/api'
@@ -29,6 +35,7 @@ import {
   getRoleMeta,
   type DirectoryUser,
   type DirectoryUserRole,
+  type PendingInvitation,
 } from '@/modules/directory/directoryTypes'
 
 function getInitials(fullName: string): string {
@@ -53,7 +60,19 @@ export function DirectoryUsersPage() {
   } = useOutletContext<AdminOutletContext>()
 
   const [roleFilter, setRoleFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'pending'>('all')
+  const [invitations, setInvitations] = useState<PendingInvitation[]>([])
+  const [invitationsLoading, setInvitationsLoading] = useState(true)
+  const [onboardingMode, setOnboardingMode] = useState<'invite' | 'password'>('invite')
+  const [inviteBanner, setInviteBanner] = useState<{
+    message: string
+    inviteUrl?: string
+  } | null>(null)
+  const [copiedLink, setCopiedLink] = useState(false)
+  const [resendingId, setResendingId] = useState<string | null>(null)
+  const [revokeTarget, setRevokeTarget] = useState<PendingInvitation | null>(null)
+  const [revoking, setRevoking] = useState(false)
+  const [revokeError, setRevokeError] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<DirectoryUser | null>(null)
   const [fullName, setFullName] = useState('')
@@ -76,6 +95,7 @@ export function DirectoryUsersPage() {
 
   const openCreateModal = useCallback(() => {
     setEditingUser(null)
+    setOnboardingMode('invite')
     setFullName('')
     setEmail('')
     setPhone('')
@@ -88,6 +108,24 @@ export function DirectoryUsersPage() {
     setFormError('')
     setModalOpen(true)
   }, [directory.districts, directory.schools])
+
+  useEffect(() => {
+    let mounted = true
+    api
+      .getInvitations()
+      .then((res) => {
+        if (mounted) setInvitations(res.invitations)
+      })
+      .catch(() => {
+        // Ignore initial load error if backend is unavailable in preview mode
+      })
+      .finally(() => {
+        if (mounted) setInvitationsLoading(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [])
 
   useEffect(() => {
     registerDirectoryAction(openCreateModal)
@@ -185,7 +223,8 @@ export function DirectoryUsersPage() {
       setFormError('Full name and email address are required.')
       return
     }
-    if (!editingUser && password.trim().length < 8) {
+    const isInviteCreate = !editingUser && onboardingMode === 'invite'
+    if (!editingUser && !isInviteCreate && password.trim().length < 8) {
       setFormError('Set an initial password of at least 8 characters so this person can sign in.')
       return
     }
@@ -205,19 +244,45 @@ export function DirectoryUsersPage() {
     setFormError('')
     setSubmitting(true)
     try {
+      const scopedDistrictId =
+        selectedRoleMeta.scope === 'district'
+          ? districtId
+          : selectedRoleMeta.scope === 'school'
+            ? (selectedSchool?.districtId ?? null)
+            : null
+      const scopedSchoolId = selectedRoleMeta.scope === 'school' ? schoolId : null
+
+      if (isInviteCreate) {
+        const res = await api.createInvitation({
+          fullName: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim() || null,
+          role,
+          districtId: scopedDistrictId,
+          schoolId: scopedSchoolId,
+        })
+        setInvitations(res.invitations)
+        setCopiedLink(false)
+        setInviteBanner({
+          message:
+            res.delivery === 'resend'
+              ? `Invitation email sent to ${email.trim().toLowerCase()}.`
+              : `Invitation created for ${email.trim().toLowerCase()} (local dev mode — copy the link below).`,
+          inviteUrl: res.inviteUrl,
+        })
+        setStatusFilter('pending')
+        setModalOpen(false)
+        return
+      }
+
       const payload = {
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim() || null,
         ...(password.trim() ? { password } : {}),
         role,
-        districtId:
-          selectedRoleMeta.scope === 'district'
-            ? districtId
-            : selectedRoleMeta.scope === 'school'
-              ? (selectedSchool?.districtId ?? null)
-              : null,
-        schoolId: selectedRoleMeta.scope === 'school' ? schoolId : null,
+        districtId: scopedDistrictId,
+        schoolId: scopedSchoolId,
         isActive,
       }
       const snapshot = editingUser
@@ -229,6 +294,53 @@ export function DirectoryUsersPage() {
       setFormError(err instanceof Error ? err.message : 'Unable to save user.')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleResendInvite(inv: PendingInvitation) {
+    setResendingId(inv.id)
+    try {
+      const res = await api.resendInvitation(inv.id)
+      setInvitations(res.invitations)
+      setCopiedLink(false)
+      setInviteBanner({
+        message:
+          res.delivery === 'resend'
+            ? `Invitation email resent to ${inv.email}.`
+            : `Invitation link refreshed for ${inv.email} (local dev mode — copy the link below).`,
+        inviteUrl: res.inviteUrl,
+      })
+    } catch (err) {
+      setInviteBanner({
+        message: err instanceof Error ? err.message : 'Unable to resend invitation.',
+      })
+    } finally {
+      setResendingId(null)
+    }
+  }
+
+  async function handleConfirmRevoke() {
+    if (!revokeTarget) return
+    setRevokeError('')
+    setRevoking(true)
+    try {
+      const res = await api.revokeInvitation(revokeTarget.id)
+      setInvitations(res.invitations)
+      setRevokeTarget(null)
+    } catch (err) {
+      setRevokeError(err instanceof Error ? err.message : 'Unable to revoke invitation.')
+    } finally {
+      setRevoking(false)
+    }
+  }
+
+  async function handleCopyInviteUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 2000)
+    } catch {
+      // Ignore clipboard permission errors
     }
   }
 
@@ -285,6 +397,18 @@ export function DirectoryUsersPage() {
     })
   }, [directory.users, roleFilter, statusFilter, searchQuery])
 
+  const filteredInvitations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return invitations.filter((inv) => {
+      if (roleFilter !== 'all' && inv.role !== roleFilter) return false
+      if (!q) return true
+      const roleLabel = getRoleMeta(inv.role).label
+      return `${inv.fullName} ${inv.email} ${inv.phone ?? ''} ${roleLabel} ${inv.districtName ?? ''} ${inv.schoolName ?? ''}`
+        .toLowerCase()
+        .includes(q)
+    })
+  }, [invitations, roleFilter, searchQuery])
+
   return (
     <div className="bs-page-enter space-y-5">
       <PageHeaderBreadcrumb
@@ -338,7 +462,7 @@ export function DirectoryUsersPage() {
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#e6eaf0] bg-[#f8fafc] p-1">
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#e6eaf0] bg-[#f8fafc] p-1">
           {[
             { key: 'all' as const, label: 'All', count: directory.users.length },
             { key: 'active' as const, label: 'Active', count: activeUsersCount },
@@ -346,6 +470,11 @@ export function DirectoryUsersPage() {
               key: 'inactive' as const,
               label: 'Inactive',
               count: directory.users.length - activeUsersCount,
+            },
+            {
+              key: 'pending' as const,
+              label: 'Pending Invites',
+              count: invitations.length,
             },
           ].map((tab) => {
             const active = statusFilter === tab.key
@@ -385,8 +514,220 @@ export function DirectoryUsersPage() {
         </div>
       </div>
 
-      {/* Users Directory Table / Cards */}
-      {directoryLoading && directory.users.length === 0 ? (
+      {/* Invite Delivery Confirmation Banner */}
+      {inviteBanner && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#ccebd9] bg-[#f0fdf4] px-4 py-3 text-[13.5px] text-[#166534]"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold text-[#0e6b40]">{inviteBanner.message}</p>
+            {inviteBanner.inviteUrl && (
+              <p className="truncate font-mono text-[12px] text-[#1e3a8a]">
+                {inviteBanner.inviteUrl}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {inviteBanner.inviteUrl && (
+              <button
+                type="button"
+                onClick={() => handleCopyInviteUrl(inviteBanner.inviteUrl!)}
+                className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#28458b] px-3.5 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#17243a]"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedLink ? 'Copied' : 'Copy Invite Link'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setInviteBanner(null)}
+              aria-label="Dismiss notification"
+              className="bs-tactile inline-flex h-7 w-7 items-center justify-center rounded-full text-[#166534] hover:bg-[#dcfce7]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pending Invitations Table OR Users Directory Table */}
+      {statusFilter === 'pending' ? (
+        invitationsLoading ? (
+          <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="relative h-12 w-full overflow-hidden rounded-xl bg-[#edece8]"
+              >
+                <span aria-hidden="true" className="bs-shimmer-layer" />
+              </div>
+            ))}
+          </div>
+        ) : filteredInvitations.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-[#d8e0ec] bg-[#fafbfd] px-6 py-14 text-center">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff4fb] text-[#28458b]">
+              <Send className="h-6 w-6" />
+            </span>
+            <h3 className="mt-4 font-heading text-[17px] font-bold text-[#17243a]">
+              No pending invitations
+            </h3>
+            <p className="mt-1 max-w-sm text-[14px] text-[#64748b]">
+              Invite an administrator, coordinator, headteacher, or teacher by email so they can
+              set their own password.
+            </p>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#17243a]"
+            >
+              <Send className="h-4 w-4" />
+              <span>Send Invitation</span>
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[740px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#f1f3f6] bg-[#fafbfd] text-[11.5px] font-extrabold tracking-[0.08em] text-[#64748b] uppercase">
+                    <th className="px-5 py-3.5">Invitee</th>
+                    <th className="px-4 py-3.5">Role</th>
+                    <th className="px-4 py-3.5">Assignment</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f1f3f6] text-[14px]">
+                  {filteredInvitations.map((inv) => {
+                    const meta = getRoleMeta(inv.role)
+                    const isResending = resendingId === inv.id
+                    return (
+                      <tr
+                        key={inv.id}
+                        className="transition-colors duration-150 hover:bg-[#fafbfd]"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fef7ec] font-heading text-[13px] font-extrabold text-[#b45309] ring-1 ring-[#fde6c4]">
+                              {getInitials(inv.fullName)}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="block truncate font-heading font-bold text-[#17243a]">
+                                {inv.fullName}
+                              </span>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-[#64748b]">
+                                <span className="inline-flex items-center gap-1">
+                                  <Mail className="h-3 w-3 text-[#94a3b8]" />
+                                  {inv.email}
+                                </span>
+                                {inv.phone && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Phone className="h-3 w-3 text-[#94a3b8]" />
+                                    {inv.phone}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold ${meta.badgeClass}`}
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: meta.dotColor }}
+                            />
+                            {meta.label}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          {inv.schoolName ? (
+                            <div className="space-y-0.5">
+                              <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#17243a]">
+                                <Building2 className="h-3.5 w-3.5 text-[#28458b]" />
+                                <span>{inv.schoolName}</span>
+                              </p>
+                              {inv.districtName && (
+                                <p className="inline-flex items-center gap-1 text-[12px] text-[#64748b]">
+                                  <MapPin className="h-3 w-3 text-[#94a3b8]" />
+                                  <span>{inv.districtName}</span>
+                                </p>
+                              )}
+                            </div>
+                          ) : inv.districtName ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f8fafc] px-2.5 py-1 text-[12.5px] font-semibold text-[#334155] ring-1 ring-[#e2e8f0]">
+                              <MapPin className="h-3.5 w-3.5 text-[#28458b]" />
+                              {inv.districtName}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#64748b]">
+                              <ShieldCheck className="h-3.5 w-3.5 text-[#0e6b40]" />
+                              Western Region
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="space-y-0.5">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold ${
+                                inv.isExpired
+                                  ? 'border-[#fecaca] bg-[#fef2f2] text-[#cc2222]'
+                                  : 'border-[#fde6c4] bg-[#fef7ec] text-[#b45309]'
+                              }`}
+                            >
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>{inv.isExpired ? 'Expired' : 'Pending'}</span>
+                            </span>
+                            <p className="text-[11.5px] text-[#64748b]">
+                              {inv.isExpired ? 'Expired ' : 'Expires '}
+                              {new Date(inv.expiresAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isResending}
+                              onClick={() => handleResendInvite(inv)}
+                              aria-label={`Resend invitation to ${inv.fullName}`}
+                              title="Resend invitation"
+                              className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#dce3ee] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#28458b] hover:border-[#28458b] hover:bg-[#eff4fb] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <RefreshCw
+                                className={`h-3.5 w-3.5 ${isResending ? 'animate-spin' : ''}`}
+                              />
+                              <span>{isResending ? 'Sending…' : 'Resend'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRevokeError('')
+                                setRevokeTarget(inv)
+                              }}
+                              aria-label={`Revoke invitation for ${inv.fullName}`}
+                              title="Revoke invitation"
+                              className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      ) : directoryLoading && directory.users.length === 0 ? (
         <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3">
           {Array.from({ length: 5 }).map((_, idx) => (
             <div
@@ -657,53 +998,103 @@ export function DirectoryUsersPage() {
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="user-password"
-              className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
-            >
-              {editingUser ? (
-                <>
-                  New password <span className="font-normal text-[#94a3b8]">(optional)</span>
-                </>
-              ) : (
-                'Initial password'
-              )}
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
-              <input
-                id="user-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                required={!editingUser}
-                minLength={8}
-                maxLength={128}
-                disabled={submitting}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  editingUser
-                    ? 'Leave blank to keep current password'
-                    : 'Minimum 8 characters'
-                }
-                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-11 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#94a3b8] hover:text-[#17243a]"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+          {/* Onboarding Method Toggle (create mode only) */}
+          {!editingUser && (
+            <div>
+              <span className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]">
+                Onboarding method
+              </span>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f3f5f9] p-1">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setOnboardingMode('invite')
+                    setFormError('')
+                  }}
+                  className={`bs-tactile inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold ${
+                    onboardingMode === 'invite'
+                      ? 'bg-[#28458b] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#17243a]'
+                  }`}
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Email Invite</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setOnboardingMode('password')
+                    setFormError('')
+                  }}
+                  className={`bs-tactile inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold ${
+                    onboardingMode === 'password'
+                      ? 'bg-[#17243a] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#17243a]'
+                  }`}
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Set Password</span>
+                </button>
+              </div>
             </div>
-            <p className="mt-1 text-[12px] text-[#64748b]">
-              {editingUser
-                ? 'Enter a new password only if you want to reset sign-in access for this account.'
-                : 'Share this password securely with the user so they can sign in with their email.'}
-            </p>
-          </div>
+          )}
+
+          {!editingUser && onboardingMode === 'invite' ? (
+            <div className="rounded-xl border border-[#d3e1f7] bg-[#eff4fb] px-3.5 py-2.5 text-[13px] text-[#28458b]">
+              We&apos;ll email a branded BrightStart invitation link (valid for 72 hours) so this
+              person can create their own password and activate their account.
+            </div>
+          ) : (
+            <div>
+              <label
+                htmlFor="user-password"
+                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
+              >
+                {editingUser ? (
+                  <>
+                    New password <span className="font-normal text-[#94a3b8]">(optional)</span>
+                  </>
+                ) : (
+                  'Initial password'
+                )}
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <input
+                  id="user-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required={!editingUser}
+                  minLength={8}
+                  maxLength={128}
+                  disabled={submitting}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    editingUser
+                      ? 'Leave blank to keep current password'
+                      : 'Minimum 8 characters'
+                  }
+                  className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] pr-11 pl-10 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#94a3b8] hover:text-[#17243a]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="mt-1 text-[12px] text-[#64748b]">
+                {editingUser
+                  ? 'Enter a new password only if you want to reset sign-in access for this account.'
+                  : 'Share this password securely with the user so they can sign in with their email.'}
+              </p>
+            </div>
+          )}
 
           <div>
             <label
@@ -781,8 +1172,9 @@ export function DirectoryUsersPage() {
             </div>
           )}
 
-          {/* Account status toggle (hidden for own account) */}
-          {editingUser?.id !== currentUser?.id && (
+          {/* Account status toggle (hidden for own account and email invites) */}
+          {editingUser?.id !== currentUser?.id &&
+            (Boolean(editingUser) || onboardingMode === 'password') && (
             <div>
               <span className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]">
                 Account status
@@ -836,10 +1228,18 @@ export function DirectoryUsersPage() {
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Saving…</span>
+                  <span>
+                    {!editingUser && onboardingMode === 'invite' ? 'Sending…' : 'Saving…'}
+                  </span>
                 </>
               ) : (
-                <span>{editingUser ? 'Save changes' : 'Add user'}</span>
+                <span>
+                  {editingUser
+                    ? 'Save changes'
+                    : onboardingMode === 'invite'
+                      ? 'Send invitation'
+                      : 'Add user'}
+                </span>
               )}
             </button>
           </div>
@@ -885,6 +1285,33 @@ export function DirectoryUsersPage() {
             className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
           >
             {toggleError}
+          </div>
+        )}
+      </ConfirmationModal>
+
+      {/* Revoke Invitation Confirmation Modal */}
+      <ConfirmationModal
+        open={Boolean(revokeTarget)}
+        variant="danger"
+        icon={Trash2}
+        title="Revoke invitation?"
+        description={
+          revokeTarget
+            ? `Revoke the pending invitation for ${revokeTarget.fullName} (${revokeTarget.email})? Their invite link will stop working immediately.`
+            : undefined
+        }
+        confirmLabel={revoking ? 'Revoking…' : 'Revoke invitation'}
+        cancelLabel="Cancel"
+        isConfirming={revoking}
+        onConfirm={handleConfirmRevoke}
+        onClose={() => setRevokeTarget(null)}
+      >
+        {revokeError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {revokeError}
           </div>
         )}
       </ConfirmationModal>

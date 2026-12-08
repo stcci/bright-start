@@ -124,9 +124,21 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
 }
 
 const ADMIN_CONSOLE_ROLES = new Set<UserRole>(['admin'])
+const PORTAL_ROLES = new Set<UserRole>([
+  'regional_director',
+  'district_director',
+  'siso',
+  'stem_coordinator',
+  'headteacher',
+  'teacher',
+])
 
 export function isAdminConsoleRole(role: UserRole): boolean {
   return ADMIN_CONSOLE_ROLES.has(role)
+}
+
+export function isPortalRole(role: UserRole): boolean {
+  return PORTAL_ROLES.has(role)
 }
 
 export type AuthVariables = {
@@ -142,6 +154,21 @@ export const requireAdmin: MiddlewareHandler<{ Variables: AuthVariables }> = asy
     return c.json({ error: 'Authentication required' }, 401)
   }
   if (!isAdminConsoleRole(user.role)) {
+    return c.json({ error: 'Forbidden' }, 403)
+  }
+  c.set('user', user)
+  await next()
+}
+
+export const requirePortalUser: MiddlewareHandler<{ Variables: AuthVariables }> = async (
+  c,
+  next,
+) => {
+  const user = await getSessionUser(c)
+  if (!user) {
+    return c.json({ error: 'Authentication required' }, 401)
+  }
+  if (!isPortalRole(user.role)) {
     return c.json({ error: 'Forbidden' }, 403)
   }
   c.set('user', user)

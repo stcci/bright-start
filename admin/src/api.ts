@@ -388,6 +388,66 @@ export const api = {
       method: 'DELETE',
     }),
 
+  // — User Invitations —
+  getInvitations: () =>
+    apiFetch<{ invitations: import('@/modules/directory/directoryTypes').PendingInvitation[] }>(
+      '/api/admin/invitations',
+    ),
+  createInvitation: (payload: {
+    fullName: string
+    email: string
+    phone?: string | null
+    role: DirectoryUserRole
+    districtId?: string | null
+    schoolId?: string | null
+  }) =>
+    apiFetch<{
+      ok: boolean
+      id: string
+      delivery: 'resend' | 'dev_preview'
+      inviteUrl?: string
+      invitations: import('@/modules/directory/directoryTypes').PendingInvitation[]
+    }>('/api/admin/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  resendInvitation: (id: string) =>
+    apiFetch<{
+      ok: boolean
+      delivery: 'resend' | 'dev_preview'
+      inviteUrl?: string
+      invitations: import('@/modules/directory/directoryTypes').PendingInvitation[]
+    }>(`/api/admin/invitations/${id}/resend`, { method: 'POST' }),
+  revokeInvitation: (id: string) =>
+    apiFetch<{
+      ok: boolean
+      invitations: import('@/modules/directory/directoryTypes').PendingInvitation[]
+    }>(`/api/admin/invitations/${id}`, { method: 'DELETE' }),
+  getInvitation: (token: string) =>
+    apiFetch<{
+      ok: boolean
+      invitation: {
+        email: string
+        fullName: string
+        role: string
+        roleLabel: string
+        targetPortal: 'admin' | 'portal'
+        districtName: string | null
+        districtShortName: string | null
+        schoolName: string | null
+        expiresAt: string
+      }
+    }>(`/api/invitations/${encodeURIComponent(token)}`, { skipAuthRedirect: true }),
+  acceptInvitation: (token: string, payload: { fullName: string; password: string }) =>
+    apiFetch<{ ok: boolean; email: string; role: string; targetPortal: 'admin' | 'portal' }>(
+      `/api/invitations/${encodeURIComponent(token)}/accept`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        skipAuthRedirect: true,
+      },
+    ),
+
   // — Audit Logs & Login Telemetry —
   getAuditLogs: (params: {
     schema?: string

@@ -3,6 +3,7 @@ import { AuthProvider } from '@/context/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { AdminLayout } from '@/components/AdminLayout'
 import { LoginPage } from '@/pages/LoginPage'
+import { AcceptInvitePage } from '@/pages/AcceptInvitePage'
 import { GalleryMediaPage } from '@/modules/gallery/GalleryMediaPage'
 import { GalleryMediaUploadPage } from '@/modules/gallery/GalleryMediaUploadPage'
 import { GalleryStoriesPage } from '@/modules/gallery/GalleryStoriesPage'
@@ -10,6 +11,7 @@ import { GalleryStoryDetailPage } from '@/modules/gallery/GalleryStoryDetailPage
 import { GalleryStoryEditorPage } from '@/modules/gallery/GalleryStoryEditorPage'
 import { GalleryCategoriesPage } from '@/modules/gallery/GalleryCategoriesPage'
 import { DirectorySchoolsPage } from '@/modules/directory/DirectorySchoolsPage'
+import { DirectoryDistrictDetailPage } from '@/modules/directory/DirectoryDistrictDetailPage'
 import { DirectoryDistrictsPage } from '@/modules/directory/DirectoryDistrictsPage'
 import { DirectoryPartnersPage } from '@/modules/directory/DirectoryPartnersPage'
 import { DirectoryUsersPage } from '@/modules/directory/DirectoryUsersPage'
@@ -22,6 +24,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/invite/:token" element={<AcceptInvitePage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminLayout />}>
@@ -39,6 +42,7 @@ export default function App() {
               <Route path="/directory" element={<Navigate to="/directory/schools" replace />} />
               <Route path="/directory/schools" element={<DirectorySchoolsPage />} />
               <Route path="/directory/districts" element={<DirectoryDistrictsPage />} />
+              <Route path="/directory/districts/:districtId" element={<DirectoryDistrictDetailPage />} />
               <Route path="/directory/partners" element={<DirectoryPartnersPage />} />
               <Route path="/directory/users" element={<DirectoryUsersPage />} />
 

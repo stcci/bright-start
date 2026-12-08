@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
@@ -56,6 +56,7 @@ export function GalleryMediaPage() {
   const [bulkMode, setBulkMode] = useState(false)
   const [bulkIds, setBulkIds] = useState<string[]>([])
   const [bulkCategoryTarget, setBulkCategoryTarget] = useState<string>('')
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false)
   const uploadedFromNav = (location.state as { uploadedCount?: number } | null)?.uploadedCount
   const [toastMessage, setToastMessage] = useState<string | null>(() =>
     uploadedFromNav
@@ -256,6 +257,7 @@ export function GalleryMediaPage() {
     if (bulkIds.length === 0) return
     const count = bulkIds.length
     deleteMediaItems(bulkIds)
+    setBulkDeleteConfirmOpen(false)
     showToast(`Deleted ${count} ${count === 1 ? 'media item' : 'media items'}.`)
     exitBulkMode()
   }
@@ -657,7 +659,7 @@ export function GalleryMediaPage() {
             <button
               type="button"
               disabled={bulkIds.length === 0}
-              onClick={handleBulkDelete}
+              onClick={() => setBulkDeleteConfirmOpen(true)}
               className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#fecaca] bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:opacity-40"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -883,6 +885,23 @@ export function GalleryMediaPage() {
           deleteMediaItems([id])
           showToast('Media item deleted.')
         }}
+      />
+      <ConfirmationModal
+        open={bulkDeleteConfirmOpen}
+        variant="danger"
+        icon={Trash2}
+        title={
+          bulkIds.length === 1 ? 'Delete selected media item?' : `Delete ${bulkIds.length} media items?`
+        }
+        description={
+          bulkIds.length === 1
+            ? 'This permanently removes the selected media item from the Media Library and any linked categories.'
+            : `This permanently removes ${bulkIds.length} selected media items from the Media Library and any linked categories.`
+        }
+        confirmLabel={bulkIds.length === 1 ? 'Delete item' : `Delete ${bulkIds.length} items`}
+        cancelLabel="Cancel"
+        onConfirm={handleBulkDelete}
+        onClose={() => setBulkDeleteConfirmOpen(false)}
       />
     </div>
   )

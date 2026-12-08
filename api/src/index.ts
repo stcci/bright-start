@@ -9,6 +9,8 @@ import { authRoutes } from './routes/auth.ts'
 import { directoryRoutes } from './routes/directory.ts'
 import { galleryRoutes } from './routes/gallery.ts'
 import { healthRoutes } from './routes/health.ts'
+import { invitationRoutes } from './routes/invitations.ts'
+import { portalRoutes } from './routes/portal.ts'
 import { uploadRoutes } from './routes/uploads.ts'
 
 const app = new Hono()
@@ -32,8 +34,10 @@ app.route('/api', adminDirectoryRoutes)
 app.route('/api', adminAuditRoutes)
 app.route('/api', adminProfileRoutes)
 app.route('/api', authRoutes)
+app.route('/api', invitationRoutes)
 app.route('/api', uploadRoutes)
 app.route('/api', galleryRoutes)
+app.route('/api', portalRoutes)
 
 app.onError((err, c) => {
   console.error(err)

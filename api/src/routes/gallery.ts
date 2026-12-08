@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { asc, desc, eq, inArray } from 'drizzle-orm'
+import { asc, desc, eq, inArray, or } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   categories,
@@ -7,6 +7,7 @@ import {
   impactStories,
   mediaAssets,
   mediaCategoryLinks,
+  partners,
   schools,
   storyPhotos,
 } from '@brightstart/db'
@@ -154,6 +155,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
 
     return {
       id: asset.id,
+      objectKey: asset.objectKey,
       title: asset.title ?? school?.name ?? 'Untitled Media',
       hasTitle: asset.title !== null,
       schoolName: school?.name,
@@ -532,9 +534,59 @@ galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
     .where(inArray(mediaAssets.id, parsed.data.ids))
     .returning({ id: mediaAssets.id, objectKey: mediaAssets.objectKey })
 
-  for (const row of deletedRows) {
-    if (!row.objectKey.startsWith('legacy/')) {
-      await deleteObject(env.s3GalleryBucket, row.objectKey).catch(() => {})
+  const candidateKeys = Array.from(
+    new Set(
+      deletedRows
+        .map((row) => row.objectKey)
+        .filter((key) => !key.startsWith('legacy/')),
+    ),
+  )
+
+  if (candidateKeys.length > 0) {
+    // Only delete an S3 object when no remaining media asset, story photo, school, district, or partner still uses it.
+    const [remainingMedia, usedByStories, usedBySchools, usedByDistricts, usedByPartners] =
+      await Promise.all([
+        db
+          .select({ key: mediaAssets.objectKey })
+          .from(mediaAssets)
+          .where(inArray(mediaAssets.objectKey, candidateKeys)),
+        db
+          .select({ key: storyPhotos.objectKey })
+          .from(storyPhotos)
+          .where(inArray(storyPhotos.objectKey, candidateKeys)),
+        db
+          .select({ key: schools.coverImageKey })
+          .from(schools)
+          .where(inArray(schools.coverImageKey, candidateKeys)),
+        db
+          .select({ key: districts.logoKey })
+          .from(districts)
+          .where(inArray(districts.logoKey, candidateKeys)),
+        db
+          .select({ logoKey: partners.logoKey, photoKey: partners.photoKey })
+          .from(partners)
+          .where(
+            or(
+              inArray(partners.logoKey, candidateKeys),
+              inArray(partners.photoKey, candidateKeys),
+            ),
+          ),
+      ])
+
+    const stillReferenced = new Set<string>()
+    for (const r of remainingMedia) stillReferenced.add(r.key)
+    for (const r of usedByStories) stillReferenced.add(r.key)
+    for (const r of usedBySchools) if (r.key) stillReferenced.add(r.key)
+    for (const r of usedByDistricts) if (r.key) stillReferenced.add(r.key)
+    for (const r of usedByPartners) {
+      if (r.logoKey) stillReferenced.add(r.logoKey)
+      if (r.photoKey) stillReferenced.add(r.photoKey)
+    }
+
+    for (const key of candidateKeys) {
+      if (!stillReferenced.has(key)) {
+        await deleteObject(env.s3GalleryBucket, key).catch(() => {})
+      }
     }
   }
 
@@ -554,22 +606,22 @@ galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
 // Stories CRUD
 const storyPhotoInputSchema = z.object({
   img: z.string().min(1),
-  caption: z.string().max(300).optional(),
+  caption: z.string().max(1000).optional(),
   date: z.string().max(40).optional(),
   isCover: z.boolean().optional(),
 })
 
 const storyBodySchema = z.object({
-  title: z.string().trim().min(1).max(150),
+  title: z.string().trim().min(1, 'Story title is required.').max(150),
   categoryId: z.string().uuid().nullable().optional(),
   schoolName: z.string().nullable().optional(),
-  beforeDate: z.string().trim().min(1).max(40),
-  afterDate: z.string().trim().min(1).max(40),
-  beforeSummary: z.string().trim().min(1),
-  afterSummary: z.string().trim().min(1),
-  beforeStory: z.string().trim().min(1),
-  intervention: z.string().trim().min(1),
-  afterStory: z.string().trim().min(1),
+  beforeDate: z.string().trim().min(1).max(40).default('2024 Baseline'),
+  afterDate: z.string().trim().min(1).max(40).default('2026'),
+  beforeSummary: z.string().trim().default(''),
+  afterSummary: z.string().trim().default(''),
+  beforeStory: z.string().trim().default(''),
+  intervention: z.string().trim().default(''),
+  afterStory: z.string().trim().default(''),
   impactMetric: z.string().max(60).nullable().optional(),
   quote: z
     .object({
@@ -588,7 +640,15 @@ galleryRoutes.post('/admin/stories', requireAdmin, async (c) => {
   const raw: unknown = await c.req.json().catch(() => null)
   const parsed = storyBodySchema.safeParse(raw)
   if (!parsed.success) {
-    return c.json({ error: 'Invalid story payload', details: parsed.error.flatten() }, 400)
+    const firstIssue = parsed.error.issues[0]
+    const fieldLabel = firstIssue?.path?.join('.') || 'story'
+    return c.json(
+      {
+        error: firstIssue ? `${fieldLabel}: ${firstIssue.message}` : 'Invalid story payload',
+        details: parsed.error.flatten(),
+      },
+      400,
+    )
   }
 
   const data = parsed.data

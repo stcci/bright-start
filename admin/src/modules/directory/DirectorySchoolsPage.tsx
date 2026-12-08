@@ -3,25 +3,21 @@ import { useOutletContext } from 'react-router-dom'
 import {
   Building2,
   GraduationCap,
-  Loader2,
-  MapPin,
-  Pencil,
   Plus,
-  Trash2,
-  Users,
 } from 'lucide-react'
-import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
+import { SelectDropdown } from '@brightstart/ui'
 import { api } from '@/api'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
-import { DirectoryImageField, DirectoryModal } from '@/modules/directory/DirectoryModal'
+import { SchoolCard, SchoolModals } from '@/modules/directory/SchoolComponents'
 import type { DirectorySchool } from '@/modules/directory/directoryTypes'
 
 export function DirectorySchoolsPage() {
   const {
     searchQuery,
     statsOpen,
+    mediaLibrary,
     directory,
     directoryLoading,
     applyDirectorySnapshot,
@@ -170,7 +166,7 @@ export function DirectorySchoolsPage() {
         infoSummary="Manage beneficiary public basic schools across Ghana's Western Region, their coastal district assignments, and cover photos shown on the public website."
         capabilities={[
           'Add new partner schools and link them to their district',
-          'Upload or replace school cover photos shown on the public website',
+          'Choose or replace school cover photos from your Media Library',
           'See how many educators are assigned to each school',
         ]}
       />
@@ -283,246 +279,49 @@ export function DirectorySchoolsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredSchools.map((school) => (
-            <article
+            <SchoolCard
               key={school.id}
-              className="group flex flex-col overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white transition-[border-color,box-shadow] duration-200 hover:border-[#cfd8e6] hover:shadow-[0_14px_34px_-16px_rgba(23,36,58,0.16)]"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f1f5f9]">
-                <ShimmerImage
-                  src={school.coverImageUrl ?? ''}
-                  alt={school.name}
-                  fallbackVariant="cover"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-bold text-[#17243a] shadow-xs backdrop-blur-xs">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: school.districtAccentColor }}
-                  />
-                  <span>{school.districtShortName}</span>
-                </span>
-              </div>
-
-              <div className="flex flex-1 flex-col p-4">
-                <h3 className="font-heading text-[15.5px] leading-snug font-bold text-[#17243a]">
-                  {school.name}
-                </h3>
-
-                <div className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[#64748b]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#94a3b8]" />
-                  <span className="truncate">{school.community}</span>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[#f1f3f6] pt-3">
-                  <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#64748b]">
-                    <Users className="h-3.5 w-3.5 text-[#94a3b8]" />
-                    <span>
-                      {school.userCount} {school.userCount === 1 ? 'educator' : 'educators'}
-                    </span>
-                  </span>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(school)}
-                      aria-label={`Edit ${school.name}`}
-                      className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError('')
-                        setDeleteTarget(school)
-                      }}
-                      aria-label={`Delete ${school.name}`}
-                      className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
+              school={school}
+              onEdit={openEditModal}
+              onDelete={(target) => {
+                setDeleteError('')
+                setDeleteTarget(target)
+              }}
+            />
           ))}
         </div>
       )}
 
-      {/* Create / Edit School Modal */}
-      <DirectoryModal
-        open={modalOpen}
-        kicker="Directory · Schools"
-        title={editingSchool ? 'Edit Partner School' : 'Add Partner School'}
-        subtitle="Changes sync directly to the public website school map and gallery selectors."
-        busy={submitting}
-        onClose={() => setModalOpen(false)}
-      >
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-            >
-              {formError}
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="school-name"
-              className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
-            >
-              School name
-            </label>
-            <input
-              id="school-name"
-              type="text"
-              required
-              disabled={submitting}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Axim Methodist Basic School"
-              className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="school-community"
-                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
-              >
-                Community / town
-              </label>
-              <input
-                id="school-community"
-                type="text"
-                required
-                disabled={submitting}
-                value={community}
-                onChange={(e) => setCommunity(e.target.value)}
-                placeholder="e.g. Axim"
-                className="h-11 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3.5 text-[14px] text-[#17243a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="school-district"
-                className="mb-1.5 block text-[13.5px] font-semibold text-[#17243a]"
-              >
-                District
-              </label>
-              <SelectDropdown
-                id="school-district"
-                ariaLabel="Select district"
-                value={districtId}
-                onChange={setDistrictId}
-                options={districtFormOptions}
-                placeholder="Select district"
-                disabled={submitting}
-                size="lg"
-              />
-            </div>
-          </div>
-
-          <DirectoryImageField
-            label="School cover photo"
-            hint="Displayed on public map & cards"
-            folder="schools"
-            imageUrl={coverImageUrl}
-            variant="cover"
-            disabled={submitting}
-            onUploaded={(key, url) => {
-              setCoverImageKey(key)
-              setCoverImageUrl(url)
-            }}
-            onCleared={() => {
-              setCoverImageKey(null)
-              setCoverImageUrl(null)
-            }}
-          />
-
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#f1f3f6] pt-4">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => setModalOpen(false)}
-              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              aria-busy={submitting}
-              className="bs-tactile inline-flex min-w-[132px] items-center justify-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(40,69,139,0.5)] hover:bg-[#17243a] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <span>{editingSchool ? 'Save changes' : 'Add school'}</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </DirectoryModal>
-
-      {/* Delete Confirmation Modal */}
-      <DirectoryModal
-        open={Boolean(deleteTarget)}
-        kicker="Directory · Confirm Removal"
-        title="Remove partner school?"
-        subtitle={
-          deleteTarget
-            ? `This removes ${deleteTarget.name} (${deleteTarget.districtShortName}) from the directory.`
-            : undefined
-        }
-        busy={deleting}
-        onClose={() => setDeleteTarget(null)}
-      >
-        <div className="space-y-4">
-          {deleteError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-            >
-              {deleteError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
-              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={deleting}
-              aria-busy={deleting}
-              onClick={handleConfirmDelete}
-              className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#cc2222] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Removing…</span>
-                </>
-              ) : (
-                <span>Remove school</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </DirectoryModal>
+      <SchoolModals
+        modalOpen={modalOpen}
+        editingSchool={editingSchool}
+        name={name}
+        community={community}
+        districtId={districtId}
+        districtOptions={districtFormOptions}
+        coverImageUrl={coverImageUrl}
+        mediaLibrary={mediaLibrary}
+        submitting={submitting}
+        formError={formError}
+        onNameChange={setName}
+        onCommunityChange={setCommunity}
+        onDistrictChange={setDistrictId}
+        onCoverSelected={(key, url) => {
+          setCoverImageKey(key)
+          setCoverImageUrl(url)
+        }}
+        onCoverCleared={() => {
+          setCoverImageKey(null)
+          setCoverImageUrl(null)
+        }}
+        onSubmit={handleSubmit}
+        onCloseModal={() => setModalOpen(false)}
+        deleteTarget={deleteTarget}
+        deleting={deleting}
+        deleteError={deleteError}
+        onConfirmDelete={handleConfirmDelete}
+        onCloseDelete={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

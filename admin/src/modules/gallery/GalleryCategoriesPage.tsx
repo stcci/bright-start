@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { ConfirmationModal } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
 import { PageHeaderBreadcrumb } from '@/components/PageHeaderBreadcrumb'
@@ -56,6 +57,7 @@ export function GalleryCategoriesPage() {
   const [spotlightIdx, setSpotlightIdx] = useState(0)
   const [distributionScope, setDistributionScope] = useState<'gallery' | 'stories' | null>(null)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<CategoryRecord | null>(null)
 
   const activeList = categoryScope === 'gallery' ? galleryCategories : storyCategories
   const activeDistributionScope = distributionScope ?? categoryScope
@@ -792,7 +794,7 @@ export function GalleryCategoriesPage() {
 
                             <button
                               type="button"
-                              onClick={() => deleteCategory(categoryScope, cat.id)}
+                              onClick={() => setDeleteTarget(cat)}
                               aria-label={`Delete ${cat.name}`}
                               title="Delete"
                               className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#475569] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626]"
@@ -875,6 +877,25 @@ export function GalleryCategoriesPage() {
         onLinkItems={linkCategoryItems}
         onUnlinkItem={unlinkCategoryItem}
         onDelete={deleteCategory}
+      />
+      <ConfirmationModal
+        open={Boolean(deleteTarget)}
+        variant="danger"
+        icon={Trash2}
+        title="Delete category?"
+        description={
+          deleteTarget
+            ? `Remove "${deleteTarget.name}" from ${categoryScope === 'gallery' ? 'Gallery Categories' : 'Story Categories'}? Linked items will remain in the library as uncategorized.`
+            : undefined
+        }
+        confirmLabel="Delete category"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          if (!deleteTarget) return
+          deleteCategory(categoryScope, deleteTarget.id)
+          setDeleteTarget(null)
+        }}
+        onClose={() => setDeleteTarget(null)}
       />
     </div>
   )

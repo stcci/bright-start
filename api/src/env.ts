@@ -25,8 +25,13 @@ export const env = {
     'http://localhost:5175/api/admin/auth/workos/callback',
   adminAppUrl:
     process.env.ADMIN_APP_URL ?? 'http://localhost:5175',
+  portalAppUrl:
+    process.env.PORTAL_APP_URL ?? 'http://localhost:5176',
+  resendApiKey: process.env.RESEND_API_KEY ?? '',
+  emailFrom: process.env.EMAIL_FROM ?? '',
   corsOrigins: (
-    process.env.CORS_ORIGINS ?? 'http://localhost:5174,http://localhost:5175'
+    process.env.CORS_ORIGINS ??
+    'http://localhost:5174,http://localhost:5175,http://localhost:5176'
   )
     .split(',')
     .map((s) => s.trim())

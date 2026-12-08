@@ -15,6 +15,13 @@
       "when": 1795849300000,
       "tag": "0001_consolidate_admin_role",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796638000000,
+      "tag": "0002_user_invitations",
+      "breakpoints": true
     }
   ]
 }

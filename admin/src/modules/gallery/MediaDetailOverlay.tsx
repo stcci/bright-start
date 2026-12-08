@@ -12,7 +12,13 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react'
-import { SelectDropdown, ShimmerImage, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import {
+  ConfirmationModal,
+  SelectDropdown,
+  ShimmerImage,
+  SplitTabOverlay,
+  type SplitTabItem,
+} from '@brightstart/ui'
 import {
   getDistrictForSchool,
   PARTNER_SCHOOL_GROUPS,
@@ -623,38 +629,30 @@ function MediaDetailContent({
                 </p>
               </div>
 
-              {confirmDelete ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="bs-tactile rounded-full border border-[#e2e8f0] bg-white px-4 py-2 text-[13px] font-semibold text-[#475569] hover:bg-[#f8fafc]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmDelete}
-                    className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#cc2222] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#991b1b]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span>Confirm delete</span>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>Delete media</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Delete media</span>
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        open={confirmDelete}
+        variant="danger"
+        icon={Trash2}
+        title={`Delete ${isVideo ? 'video' : 'photo'}?`}
+        description={`Permanently remove "${item.title}" from the Media Library and any linked categories?`}
+        confirmLabel="Delete media"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDelete}
+        onClose={() => setConfirmDelete(false)}
+      />
     </SplitTabOverlay>
   )
 }

@@ -12,6 +12,14 @@ export {
   type NoticeCalloutVariant,
 } from './feedback/NoticeCallout'
 export {
+  ConfirmationModal,
+  type ConfirmationModalActionLayout,
+  type ConfirmationModalActionVariant,
+  type ConfirmationModalButtonConfig,
+  type ConfirmationModalProps,
+  type ConfirmationModalVariant,
+} from './feedback/ConfirmationModal'
+export {
   SidebarToggleIcon,
   type SidebarToggleIconProps,
 } from './icons/SidebarToggleIcon'

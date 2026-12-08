@@ -224,6 +224,7 @@ export function mapSyncedStoriesToJourneyItems(
         id: story.id,
         title: story.title,
         storyCategory: categoryObj?.name ?? 'General',
+        storyCategorySlug: categoryObj?.slug,
         schoolName: story.schoolName,
         community: story.community || district.capital,
         districtKey: district.key,

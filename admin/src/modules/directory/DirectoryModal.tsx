@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Loader2, Trash2, Upload, X } from 'lucide-react'
+import { Images, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
 import { api } from '@/api'
+import { MediaLibraryPickerModal } from '@/components/MediaLibraryPickerModal'
+import type { LinkedCategoryItem } from '@/modules/gallery/galleryCategoriesData'
 
 interface DirectoryModalProps {
   open: boolean
@@ -92,28 +94,49 @@ export function DirectoryModal({
   )
 }
 
+function resolveAssetObjectKey(item: LinkedCategoryItem): string {
+  if (item.objectKey && item.objectKey.trim().length > 0) {
+    return item.objectKey.trim()
+  }
+  const raw = item.thumbnail.trim()
+  try {
+    const parsed = new URL(raw)
+    const path = parsed.pathname.replace(/^\/+/, '')
+    return path.replace(/^brightstart-gallery\//, '')
+  } catch {
+    return raw.replace(/^\/+/, '')
+  }
+}
+
 interface DirectoryImageFieldProps {
   label: string
   hint: string
-  folder: string
+  mediaLibrary: LinkedCategoryItem[]
   imageUrl: string | null
   variant?: 'cover' | 'logo'
+  /** Allow optional direct device upload (reserved for official logos/emblems). */
+  allowDirectUpload?: boolean
+  /** S3 upload folder when allowDirectUpload is enabled. */
+  folder?: string
   disabled?: boolean
-  onUploaded: (objectKey: string, url: string) => void
+  onSelected: (objectKey: string, url: string) => void
   onCleared: () => void
 }
 
 export function DirectoryImageField({
   label,
   hint,
-  folder,
+  mediaLibrary,
   imageUrl,
   variant = 'cover',
+  allowDirectUpload = false,
+  folder = 'directory',
   disabled = false,
-  onUploaded,
+  onSelected,
   onCleared,
 }: DirectoryImageFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
 
@@ -127,7 +150,7 @@ export function DirectoryImageField({
     setUploading(true)
     try {
       const res = await api.uploadFile(file, folder)
-      onUploaded(res.objectKey, res.url)
+      onSelected(res.objectKey, res.url)
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed. Please try again.')
     } finally {
@@ -162,36 +185,53 @@ export function DirectoryImageField({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            disabled={disabled || uploading}
-            onChange={(e) => {
-              void handleFileChange(e.target.files?.[0] ?? null)
-            }}
-            className="hidden"
-          />
-
           <button
             type="button"
             disabled={disabled || uploading}
-            aria-busy={uploading}
-            onClick={() => inputRef.current?.click()}
-            className="bs-tactile inline-flex items-center gap-2 rounded-full border border-[#dce3ee] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#17243a] hover:border-[#28458b] hover:text-[#28458b] disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              setUploadError('')
+              setPickerOpen(true)
+            }}
+            className="bs-tactile inline-flex items-center gap-2 rounded-full border border-[#28458b] bg-[#28458b] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#17243a] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {uploading ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Uploading…</span>
-              </>
-            ) : (
-              <>
-                <Upload className="h-3.5 w-3.5" />
-                <span>{imageUrl ? 'Replace image' : 'Upload image'}</span>
-              </>
-            )}
+            <Images className="h-3.5 w-3.5" />
+            <span>{imageUrl ? 'Change from Library' : 'Choose from Library'}</span>
           </button>
+
+          {allowDirectUpload && (
+            <>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                disabled={disabled || uploading}
+                onChange={(e) => {
+                  void handleFileChange(e.target.files?.[0] ?? null)
+                }}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={disabled || uploading}
+                aria-busy={uploading}
+                onClick={() => inputRef.current?.click()}
+                className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#dce3ee] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#17243a] hover:border-[#28458b] hover:text-[#28458b] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Uploading…</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Upload file</span>
+                  </>
+                )}
+              </button>
+            </>
+          )}
 
           {imageUrl && (
             <button
@@ -210,6 +250,24 @@ export function DirectoryImageField({
       {uploadError && (
         <p className="mt-1.5 text-[12.5px] font-semibold text-[#cc2222]">{uploadError}</p>
       )}
+
+      <MediaLibraryPickerModal
+        open={pickerOpen}
+        mode="single"
+        title={`Choose ${label}`}
+        subtitle="Select an existing photo from the BrightStart Media Library."
+        mediaLibrary={mediaLibrary}
+        currentValue={imageUrl}
+        confirmLabel={variant === 'logo' ? 'Use Selected Image' : 'Use Selected Photo'}
+        onClose={() => setPickerOpen(false)}
+        onSelect={(items) => {
+          const picked = items[0]
+          if (picked) {
+            onSelected(resolveAssetObjectKey(picked), picked.thumbnail)
+          }
+          setPickerOpen(false)
+        }}
+      />
     </div>
   )
 }

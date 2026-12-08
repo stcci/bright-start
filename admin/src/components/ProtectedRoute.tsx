@@ -6,7 +6,7 @@ export function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f6f6f3] px-6">
+      <div className="flex min-h-dvh items-center justify-center bg-[#f4f7fc] px-6">
         <div className="flex flex-col items-center gap-3">
           <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#28458b]/20 border-t-[#28458b]" />
           <p className="text-sm font-medium text-[#64748b]">Loading admin session…</p>

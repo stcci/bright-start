@@ -61,8 +61,29 @@ const SCHOOL_DISTRICT_LOOKUP = new Map<string, string>(
   BRIGHTSTART_DISTRICTS.flatMap((d) => d.schools.map((school) => [school, d.short] as const)),
 )
 
+const SCHOOL_COMMUNITY_LOOKUP = new Map<string, string>([
+  ['Cape 3 Points M/A Basic School', 'Cape Three Points'],
+  ['Miemia M/A Basic School', 'Miemia'],
+  ['Shama Junction D/A Primary School', 'Shama Junction'],
+  ['Abuesi Methodist Basic School (A & B)', 'Abuesi'],
+  ['St. John The Baptist Catholic Primary (Essaman)', 'Essaman'],
+  ['Gethsemane M/A Basic School', 'Sekondi-Takoradi'],
+  ['Tanokrom M/A Basic School (A & B)', 'Tanokrom'],
+  ['Whindo Methodist Primary/KG School', 'Whindo'],
+  ['Brawire/Akyinim M/A Basic School', 'Brawire • Akyinim'],
+  ['Apewosika M/A Basic School', 'Apewosika'],
+  ['Ankobra Catholic Basic School', 'Ankobra'],
+  ['Santaso M/A Primary/JHS School', 'Santaso'],
+  ['Nana Ayebie Amihere M/A Basic School', 'Half Assini'],
+  ['Effasu M/A Primary and JHS', 'Effasu'],
+])
+
 export function getDistrictForSchool(schoolName: string): string {
   return schoolName ? (SCHOOL_DISTRICT_LOOKUP.get(schoolName) ?? '') : ''
+}
+
+export function getCommunityForSchool(schoolName: string): string {
+  return schoolName ? (SCHOOL_COMMUNITY_LOOKUP.get(schoolName) ?? '') : ''
 }
 
 export const PARTNER_SCHOOL_GROUPS = BRIGHTSTART_DISTRICTS.map((d) => ({
@@ -70,12 +91,31 @@ export const PARTNER_SCHOOL_GROUPS = BRIGHTSTART_DISTRICTS.map((d) => ({
   options: d.schools.map((school) => ({
     value: school,
     label: school,
-    hint: d.short,
+    hint: SCHOOL_COMMUNITY_LOOKUP.get(school) ?? d.short,
   })),
 }))
 
+export function buildPartnerSchoolGroups(
+  schools: ReadonlyArray<{ name: string; community: string; districtShortName: string }>,
+) {
+  if (schools.length === 0) return PARTNER_SCHOOL_GROUPS
+  const byDistrict = new Map<string, { value: string; label: string; hint: string }[]>()
+  for (const s of schools) {
+    const group = byDistrict.get(s.districtShortName) ?? []
+    group.push({
+      value: s.name,
+      label: s.name,
+      hint: s.community || s.districtShortName,
+    })
+    byDistrict.set(s.districtShortName, group)
+  }
+  return Array.from(byDistrict.entries()).map(([label, options]) => ({ label, options }))
+}
+
 export interface LinkedCategoryItem {
   id: string
+  /** Underlying object storage key (returned by API for linking media to schools, districts, partners, stories) */
+  objectKey?: string
   /** Display title (or accessible label when `hasTitle` is false) */
   title: string
   /** Whether the media item carries an explicit admin-entered title */

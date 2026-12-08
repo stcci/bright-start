@@ -248,6 +248,7 @@ export function AdminTopbar({
 
   return (
     <SearchTopbarShell
+      surfaceTone="cool"
       searchQuery={searchQuery}
       searchPlaceholder={placeholder}
       searchAriaLabel="Search admin workspace"

@@ -19,9 +19,10 @@ import {
   Settings,
   Settings2,
   Tag,
+  Trash2,
   X,
 } from 'lucide-react'
-import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import { api } from '@/api'
 import type { AdminOutletContext, UploadedMediaSubmission } from '@/components/AdminLayout'
 import {
@@ -138,6 +139,8 @@ export function GalleryMediaUploadPage() {
 
   // Full-screen batch upload progress session
   const [uploadSession, setUploadSession] = useState<UploadSessionState | null>(null)
+  const [clearQueueConfirmOpen, setClearQueueConfirmOpen] = useState(false)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
   const isUploading = uploadSession !== null
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -475,7 +478,7 @@ export function GalleryMediaUploadPage() {
         if (e.currentTarget === e.target) setIsDragging(false)
       }}
       onDrop={handleDrop}
-      className="bs-page-enter flex min-h-dvh flex-col bg-white"
+      className="bs-page-enter flex min-h-dvh flex-col bg-[#f4f7fc]"
     >
       <input
         ref={fileInputRef}
@@ -487,12 +490,18 @@ export function GalleryMediaUploadPage() {
       />
 
       {/* Minimal Top Bar Inside the Admin Shell */}
-      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#f1f3f6] bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e2e8f0]/80 bg-[#f4f7fc]/95 px-4 backdrop-blur-xs sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             disabled={isUploading}
-            onClick={() => navigate('/gallery')}
+            onClick={() => {
+              if (queue.length > 0) {
+                setLeaveConfirmOpen(true)
+              } else {
+                navigate('/gallery')
+              }
+            }}
             className="bs-tactile inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13.5px] font-semibold text-[#475569] hover:bg-[#f1f5f9] hover:text-[#17243a] disabled:opacity-40"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -635,7 +644,7 @@ export function GalleryMediaUploadPage() {
                 <button
                   type="button"
                   disabled={isUploading}
-                  onClick={clearQueue}
+                  onClick={() => setClearQueueConfirmOpen(true)}
                   className="bs-tactile rounded-full px-3 py-1 text-[12.5px] font-semibold text-[#cc2222] hover:bg-[#fef2f2] disabled:opacity-40"
                 >
                   Clear all
@@ -1099,6 +1108,35 @@ export function GalleryMediaUploadPage() {
       )}
       {/* Full-Screen Circular Upload Progress Overlay */}
       {uploadSession && <UploadProgressOverlay session={uploadSession} />}
+
+      <ConfirmationModal
+        open={clearQueueConfirmOpen}
+        variant="danger"
+        icon={Trash2}
+        title="Clear upload queue?"
+        description={`Remove all ${queue.length} queued ${queue.length === 1 ? 'file' : 'files'} and any customized details?`}
+        confirmLabel="Clear all"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          clearQueue()
+          setClearQueueConfirmOpen(false)
+        }}
+        onClose={() => setClearQueueConfirmOpen(false)}
+      />
+
+      <ConfirmationModal
+        open={leaveConfirmOpen}
+        variant="discard"
+        title="Discard queued uploads?"
+        description={`You have ${queue.length} ${queue.length === 1 ? 'file' : 'files'} waiting to be uploaded. Leaving now will discard the queue.`}
+        confirmLabel="Leave page"
+        cancelLabel="Stay here"
+        onConfirm={() => {
+          setLeaveConfirmOpen(false)
+          navigate('/gallery')
+        }}
+        onClose={() => setLeaveConfirmOpen(false)}
+      />
     </div>
   )
 }

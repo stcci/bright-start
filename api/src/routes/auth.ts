@@ -1,17 +1,18 @@
 import crypto from 'node:crypto'
-import { Hono } from 'hono'
-import { eq } from 'drizzle-orm'
+import { type Context, Hono } from 'hono'
+import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { profileMedia, users } from '@brightstart/db'
+import { schools, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordLoginEvent } from '../lib/audit.ts'
 import { db } from '../lib/db.ts'
+import { resolveAvatarUrl, resolveUserScopeLabels } from '../lib/profile.ts'
 import { getClientIp } from '../lib/request.ts'
-import { getSignedProfileObjectUrl } from '../lib/s3.ts'
 import {
   clearSessionCookie,
   getSessionUser,
   isAdminConsoleRole,
+  isPortalRole,
   setSessionCookie,
 } from '../lib/session.ts'
 import {
@@ -31,38 +32,73 @@ const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
 })
 
-async function resolveAvatarUrl(avatarMediaAssetId: string | null): Promise<string | null> {
-  if (!avatarMediaAssetId) return null
-  const [asset] = await db
-    .select()
-    .from(profileMedia)
-    .where(eq(profileMedia.id, avatarMediaAssetId))
-    .limit(1)
-  if (!asset || asset.status !== 'ready') return null
-  return getSignedProfileObjectUrl(asset.objectKey).catch(() => null)
+type AuthScope = 'admin' | 'portal'
+
+function isRoleAllowedInScope(role: typeof users.$inferSelect.role, scope: AuthScope): boolean {
+  return scope === 'admin' ? isAdminConsoleRole(role) : isPortalRole(role)
 }
 
-authRoutes.get('/admin/me', async (c) => {
+function getScopeRejectionMessage(scope: AuthScope): string {
+  return scope === 'admin'
+    ? 'Only administrators can sign in to the Admin Console.'
+    : 'Administrator accounts sign in through the Admin Console.'
+}
+
+function getUnprovisionedMessage(scope: AuthScope): string {
+  return scope === 'admin'
+    ? 'Your account does not have Admin Console access yet. Ask an administrator to add your account.'
+    : 'Your educator or coordinator account is not provisioned yet. Ask your STCCI administrator to add your account.'
+}
+
+async function formatSessionUserResponse(userRow: {
+  id: string
+  fullName: string
+  email: string
+  role: typeof users.$inferSelect.role
+  districtId: string | null
+  schoolId: string | null
+  avatarMediaAssetId: string | null
+}) {
+  const [avatarUrl, scopeLabels] = await Promise.all([
+    resolveAvatarUrl(userRow.avatarMediaAssetId),
+    resolveUserScopeLabels(userRow.districtId, userRow.schoolId),
+  ])
+
+  return {
+    id: userRow.id,
+    name: userRow.fullName,
+    email: userRow.email,
+    role: userRow.role,
+    districtId: userRow.districtId,
+    districtName: scopeLabels.districtName,
+    districtShortName: scopeLabels.districtShortName,
+    schoolId: userRow.schoolId,
+    schoolName: scopeLabels.schoolName,
+    schoolCommunity: scopeLabels.schoolCommunity,
+    avatarUrl,
+  }
+}
+
+async function handleGetMe(c: Context, scope: AuthScope) {
   const user = await getSessionUser(c)
-  if (!user) {
+  if (!user || !isRoleAllowedInScope(user.role, scope)) {
     return c.json({ success: false }, 200)
   }
 
-  const avatarUrl = await resolveAvatarUrl(user.avatarMediaAssetId)
-
-  return c.json({
-    success: true,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatarUrl,
-    },
+  const formatted = await formatSessionUserResponse({
+    id: user.id,
+    fullName: user.name,
+    email: user.email,
+    role: user.role,
+    districtId: user.districtId,
+    schoolId: user.schoolId,
+    avatarMediaAssetId: user.avatarMediaAssetId,
   })
-})
 
-authRoutes.post('/admin/login', async (c) => {
+  return c.json({ success: true, user: formatted })
+}
+
+async function handlePasswordLogin(c: Context, scope: AuthScope) {
   const rawBody: unknown = await c.req.json().catch(() => null)
   const parsed = loginSchema.safeParse(rawBody)
   if (!parsed.success) {
@@ -73,7 +109,6 @@ authRoutes.post('/admin/login', async (c) => {
   const ip = getClientIp(c)
   const userAgent = c.req.header('user-agent') ?? undefined
 
-  // Primary path: authenticate email + password directly through WorkOS User Management
   if (isWorkOSConfigured()) {
     try {
       const workos = getWorkOS()
@@ -104,27 +139,17 @@ authRoutes.post('/admin/login', async (c) => {
       }
 
       if (!userRow) {
-        return c.json(
-          {
-            error:
-              'Your account does not have Admin Console access yet. Ask an administrator to add your account.',
-          },
-          403,
-        )
+        return c.json({ error: getUnprovisionedMessage(scope) }, 403)
       }
 
       if (!userRow.isActive) {
         return c.json({ error: 'This account has been deactivated.' }, 403)
       }
 
-      if (!isAdminConsoleRole(userRow.role)) {
-        return c.json(
-          { error: 'Only administrators can sign in to the Admin Console.' },
-          403,
-        )
+      if (!isRoleAllowedInScope(userRow.role, scope)) {
+        return c.json({ error: getScopeRejectionMessage(scope) }, 403)
       }
 
-      // Keep workos_id and email synced if the row was previously provisioned locally
       if (userRow.workosId !== workosUser.id || userRow.email !== normalizedEmail) {
         const [updated] = await db
           .update(users)
@@ -146,16 +171,9 @@ authRoutes.post('/admin/login', async (c) => {
         ipAddress: ip,
       })
 
-      const avatarUrl = await resolveAvatarUrl(userRow.avatarMediaAssetId)
       return c.json({
         success: true,
-        user: {
-          id: userRow.id,
-          name: userRow.fullName,
-          email: userRow.email,
-          role: userRow.role,
-          avatarUrl,
-        },
+        user: await formatSessionUserResponse(userRow),
       })
     } catch (err) {
       console.warn('[WorkOS password auth failed]', err instanceof Error ? err.message : err)
@@ -168,11 +186,7 @@ authRoutes.post('/admin/login', async (c) => {
     return c.json({ error: 'Authentication service is not configured.' }, 503)
   }
 
-  let [userRow] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1)
+  let [userRow] = await db.select().from(users).where(eq(users.email, email)).limit(1)
 
   if (!userRow) {
     const derivedName =
@@ -180,29 +194,53 @@ authRoutes.post('/admin/login', async (c) => {
         .split('@')[0]
         .replace(/[._-]+/g, ' ')
         .replace(/\b\w/g, (ch) => ch.toUpperCase())
-        .slice(0, 70) || 'BrightStart Admin'
+        .slice(0, 70) || (scope === 'admin' ? 'BrightStart Admin' : 'BrightStart Educator')
 
     const workosId = `user_dev_${crypto.createHash('sha256').update(email).digest('hex').slice(0, 24)}`
 
-    const [created] = await db
-      .insert(users)
-      .values({
-        workosId,
-        email,
-        fullName: derivedName,
-        role: 'admin',
-        isActive: true,
-      })
-      .returning()
-    userRow = created
+    if (scope === 'admin') {
+      const [created] = await db
+        .insert(users)
+        .values({
+          workosId,
+          email,
+          fullName: derivedName,
+          role: 'admin',
+          isActive: true,
+        })
+        .returning()
+      userRow = created
+    } else {
+      const [firstSchool] = await db
+        .select({ id: schools.id, districtId: schools.districtId })
+        .from(schools)
+        .orderBy(asc(schools.sortOrder))
+        .limit(1)
+      if (!firstSchool) {
+        return c.json({ error: 'No partner school is available for dev sign-in.' }, 503)
+      }
+      const [created] = await db
+        .insert(users)
+        .values({
+          workosId,
+          email,
+          fullName: derivedName,
+          role: 'teacher',
+          districtId: firstSchool.districtId,
+          schoolId: firstSchool.id,
+          isActive: true,
+        })
+        .returning()
+      userRow = created
+    }
   }
 
   if (!userRow.isActive) {
     return c.json({ error: 'This account has been deactivated.' }, 403)
   }
 
-  if (!isAdminConsoleRole(userRow.role)) {
-    return c.json({ error: 'Only administrators can sign in to the Admin Console.' }, 403)
+  if (!isRoleAllowedInScope(userRow.role, scope)) {
+    return c.json({ error: getScopeRejectionMessage(scope) }, 403)
   }
 
   setSessionCookie(c, userRow.id)
@@ -213,20 +251,13 @@ authRoutes.post('/admin/login', async (c) => {
     ipAddress: ip,
   })
 
-  const avatarUrl = await resolveAvatarUrl(userRow.avatarMediaAssetId)
   return c.json({
     success: true,
-    user: {
-      id: userRow.id,
-      name: userRow.fullName,
-      email: userRow.email,
-      role: userRow.role,
-      avatarUrl,
-    },
+    user: await formatSessionUserResponse(userRow),
   })
-})
+}
 
-authRoutes.post('/admin/forgot-password', async (c) => {
+async function handleForgotPassword(c: Context) {
   const rawBody: unknown = await c.req.json().catch(() => null)
   const parsed = forgotPasswordSchema.safeParse(rawBody)
   if (!parsed.success) {
@@ -243,9 +274,22 @@ authRoutes.post('/admin/forgot-password', async (c) => {
   }
 
   return c.json({ success: true })
+}
+
+// — Admin Console auth endpoints —
+authRoutes.get('/admin/me', (c) => handleGetMe(c, 'admin'))
+authRoutes.post('/admin/login', (c) => handlePasswordLogin(c, 'admin'))
+authRoutes.post('/admin/forgot-password', handleForgotPassword)
+authRoutes.post('/admin/logout', (c) => {
+  clearSessionCookie(c)
+  return c.json({ success: true })
 })
 
-authRoutes.post('/admin/logout', (c) => {
+// — Non-Admin Portal auth endpoints —
+authRoutes.get('/portal/me', (c) => handleGetMe(c, 'portal'))
+authRoutes.post('/portal/login', (c) => handlePasswordLogin(c, 'portal'))
+authRoutes.post('/portal/forgot-password', handleForgotPassword)
+authRoutes.post('/portal/logout', (c) => {
   clearSessionCookie(c)
   return c.json({ success: true })
 })

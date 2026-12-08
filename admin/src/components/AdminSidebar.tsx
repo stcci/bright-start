@@ -184,14 +184,14 @@ export function AdminSidebar({
                 setExpandedModules((prev) => ({ ...prev, [mod.key]: !isExpanded }))
               }
             }}
-            className={`bs-tactile relative flex w-full items-center rounded-xl text-[16px] ${
+            className={`bs-tactile relative flex items-center rounded-full text-[16px] ${
               isCollapsedRail
-                ? 'h-12 justify-center px-0'
-                : 'justify-between gap-3.5 px-3.5 py-3'
+                ? 'mx-auto h-11 w-11 justify-center px-0'
+                : 'w-full justify-between gap-3.5 px-4 py-3'
             } ${
               isBranchActive || isFlyoutOpenHere
                 ? `${mod.activeBgClass} font-semibold text-[#17243a]`
-                : 'font-medium text-[#475569] hover:bg-[#f8fafc] hover:text-[#17243a]'
+                : 'font-medium text-[#475569] hover:bg-[#f1f5f9] hover:text-[#17243a]'
             }`}
           >
             <span className="flex min-w-0 items-center gap-3.5">
@@ -238,10 +238,10 @@ export function AdminSidebar({
                         tabIndex={isExpanded ? 0 : -1}
                         onClick={onCloseMobileExpanded}
                         className={({ isActive }) =>
-                          `bs-tactile relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] before:pointer-events-none before:absolute before:top-1/2 before:-left-3.5 before:h-px before:w-3 before:bg-[#e6e9ef] ${
+                          `bs-tactile relative flex w-full items-center gap-2.5 rounded-full px-3.5 py-2.5 text-left text-[15px] before:pointer-events-none before:absolute before:top-1/2 before:-left-3.5 before:h-px before:w-3 before:bg-[#e6e9ef] ${
                             isActive
                               ? 'bg-[#f1f5f9] font-semibold text-[#17243a]'
-                              : 'font-medium text-[#64748b] hover:bg-[#f8fafc] hover:text-[#17243a]'
+                              : 'font-medium text-[#64748b] hover:bg-[#f1f5f9]/80 hover:text-[#17243a]'
                           }`
                         }
                       >
@@ -285,10 +285,10 @@ export function AdminSidebar({
             }}
             onBlur={hideCollapsedTooltip}
             onClick={(e) => triggerComingSoon(mod.label, mode, e.currentTarget)}
-            className={`bs-tactile flex w-full items-center rounded-xl text-[15.5px] font-medium text-[#64748b] hover:bg-[#f8fafc] hover:text-[#17243a] ${
+            className={`bs-tactile flex items-center rounded-full text-[15.5px] font-medium text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a] ${
               isCollapsedRail
-                ? 'h-12 justify-center px-0'
-                : 'justify-between gap-2.5 px-3.5 py-2.5 text-left'
+                ? 'mx-auto h-11 w-11 justify-center px-0'
+                : 'w-full justify-between gap-2.5 px-4 py-2.5 text-left'
             }`}
           >
             <span className="flex min-w-0 items-center gap-3.5">
@@ -332,14 +332,14 @@ export function AdminSidebar({
             onCloseMobileExpanded()
           }}
           className={({ isActive }) =>
-            `bs-tactile flex w-full items-center rounded-xl text-[15.5px] ${
+            `bs-tactile flex items-center rounded-full text-[15.5px] ${
               isCollapsedRail
-                ? 'h-12 justify-center px-0'
-                : 'justify-between gap-2.5 px-3.5 py-2.5'
+                ? 'mx-auto h-11 w-11 justify-center px-0'
+                : 'w-full justify-between gap-2.5 px-4 py-2.5'
             } ${
               isActive
                 ? `${mod.activeBgClass} font-semibold text-[#17243a]`
-                : 'font-medium text-[#475569] hover:bg-[#f8fafc] hover:text-[#17243a]'
+                : 'font-medium text-[#475569] hover:bg-[#f1f5f9] hover:text-[#17243a]'
             }`
           }
         >
@@ -486,8 +486,8 @@ export function AdminSidebar({
                 onCloseMobileExpanded()
               }}
               className={({ isActive }) =>
-                `bs-tactile flex w-full items-center rounded-xl font-heading text-[15px] ${
-                  isCollapsedRail ? 'h-11 justify-center px-0' : 'gap-3.5 px-3.5 py-2.5 text-left'
+                `bs-tactile flex items-center rounded-full font-heading text-[15px] ${
+                  isCollapsedRail ? 'mx-auto h-11 w-11 justify-center px-0' : 'w-full gap-3.5 px-4 py-2.5 text-left'
                 } ${
                   isActive
                     ? 'bg-[#eff4fb] font-bold text-[#17243a]'
@@ -517,8 +517,8 @@ export function AdminSidebar({
                 hideCollapsedTooltip()
                 onCloseMobileExpanded()
               }}
-              className={`bs-tactile flex w-full items-center rounded-xl font-heading text-[15px] font-semibold text-[#475569] hover:bg-[#ecfdf3] hover:text-[#0e6b40] ${
-                isCollapsedRail ? 'h-11 justify-center px-0' : 'gap-3.5 px-3.5 py-2.5 text-left'
+              className={`bs-tactile flex items-center rounded-full font-heading text-[15px] font-semibold text-[#475569] hover:bg-[#ecfdf3] hover:text-[#0e6b40] ${
+                isCollapsedRail ? 'mx-auto h-11 w-11 justify-center px-0' : 'w-full gap-3.5 px-4 py-2.5 text-left'
               }`}
             >
               <Globe className="h-[21px] w-[21px] shrink-0 text-[#0e6b40]" />
@@ -543,8 +543,8 @@ export function AdminSidebar({
                 onCloseMobileExpanded()
                 onSignOut()
               }}
-              className={`bs-tactile flex w-full items-center rounded-xl font-heading text-[15px] font-semibold text-[#475569] hover:bg-[#fef2f2] hover:text-[#cc2222] ${
-                isCollapsedRail ? 'h-11 justify-center px-0' : 'gap-3.5 px-3.5 py-2.5 text-left'
+              className={`bs-tactile flex items-center rounded-full font-heading text-[15px] font-semibold text-[#475569] hover:bg-[#fef2f2] hover:text-[#cc2222] ${
+                isCollapsedRail ? 'mx-auto h-11 w-11 justify-center px-0' : 'w-full gap-3.5 px-4 py-2.5 text-left'
               }`}
             >
               <LogOut className="h-[21px] w-[21px] shrink-0 text-[#cc2222]" />
@@ -626,10 +626,10 @@ export function AdminSidebar({
                     onCloseMobileExpanded()
                   }}
                   className={({ isActive }) =>
-                    `bs-tactile flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] ${
+                    `bs-tactile flex w-full items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-[15px] ${
                       isActive
                         ? `${activeFlyoutModule.activeBgClass} font-semibold text-[#17243a]`
-                        : 'font-medium text-[#475569] hover:bg-[#f8fafc] hover:text-[#17243a]'
+                        : 'font-medium text-[#475569] hover:bg-[#f1f5f9] hover:text-[#17243a]'
                     }`
                   }
                 >

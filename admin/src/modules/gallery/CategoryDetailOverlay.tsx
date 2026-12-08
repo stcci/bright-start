@@ -16,7 +16,12 @@ import {
   Trash2,
   Unlink,
 } from 'lucide-react'
-import { ShimmerImage, SplitTabOverlay, type SplitTabItem } from '@brightstart/ui'
+import {
+  ConfirmationModal,
+  ShimmerImage,
+  SplitTabOverlay,
+  type SplitTabItem,
+} from '@brightstart/ui'
 import { CategoryMediaAssignOverlay } from '@/modules/gallery/CategoryMediaAssignOverlay'
 import {
   CATEGORY_ACCENT_PALETTE,
@@ -652,39 +657,31 @@ function CategoryDetailContent({
                   </p>
                 </div>
 
-                {confirmDelete ? (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="bs-tactile rounded-full border border-[#e2e8f0] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#475569] hover:bg-[#f8fafc]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmDelete}
-                      className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#cc2222] px-4 py-2 text-[13.5px] font-bold text-white hover:bg-[#991b1b]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span>Confirm delete</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13.5px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span>Delete category</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13.5px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete category</span>
+                </button>
               </div>
             </div>
           </div>
         )}
       </SplitTabOverlay>
+
+      <ConfirmationModal
+        open={confirmDelete}
+        variant="danger"
+        icon={Trash2}
+        title="Delete category?"
+        description={`Remove "${category.name}" from ${isGallery ? 'Gallery Categories' : 'Story Categories'}? Linked items will remain in the library as uncategorized.`}
+        confirmLabel="Delete category"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDelete}
+        onClose={() => setConfirmDelete(false)}
+      />
 
       {/* Full-Size Masonry Media / Story Selection & Confirmation Overlay */}
       <CategoryMediaAssignOverlay

@@ -11,7 +11,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, ShimmerImage } from '@brightstart/ui'
 import { api } from '@/api'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
@@ -29,6 +29,7 @@ export function DirectoryPartnersPage() {
     searchQuery,
     filters,
     statsOpen,
+    mediaLibrary,
     directory,
     directoryLoading,
     applyDirectorySnapshot,
@@ -186,7 +187,7 @@ export function DirectoryPartnersPage() {
         infoTitle="Sponsors & Implementing Partners"
         infoSummary="Manage Jubilee & TEN Partners, STCCI, and institutional partners featured on the public BrightStart website, including logos, photography, and Public/Private visibility."
         capabilities={[
-          'Upload or replace partner logos and feature photos for the public website',
+          'Set partner logos and choose feature photos from your Media Library',
           'Switch between Public and Private to control who appears on the public site',
           'Organize partners into Sponsors and Implementing Partners',
         ]}
@@ -271,19 +272,26 @@ export function DirectoryPartnersPage() {
 
       {/* Partners Grid */}
       {directoryLoading && directory.partners.length === 0 ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          {Array.from({ length: 10 }).map((_, idx) => (
             <div
               key={idx}
-              className="rounded-[22px] border border-[#e6eaf0] bg-white p-5 space-y-3"
+              className="rounded-[20px] border border-[#e6eaf0] bg-white p-2.5 space-y-2"
             >
-              <div className="relative h-12 w-24 overflow-hidden rounded-xl bg-[#e5e7eb]">
-                <span aria-hidden="true" className="bs-shimmer-layer" />
+              <div className="flex items-center gap-2">
+                <div className="relative h-7 w-10 shrink-0 overflow-hidden rounded-lg bg-[#e5e7eb]">
+                  <span aria-hidden="true" className="bs-shimmer-layer" />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="relative h-2.5 w-12 overflow-hidden rounded-full bg-[#edece8]">
+                    <span aria-hidden="true" className="bs-shimmer-layer" />
+                  </div>
+                  <div className="relative h-3.5 w-4/5 overflow-hidden rounded-full bg-[#e5e7eb]">
+                    <span aria-hidden="true" className="bs-shimmer-layer" />
+                  </div>
+                </div>
               </div>
-              <div className="relative h-4 w-3/4 overflow-hidden rounded-full bg-[#e5e7eb]">
-                <span aria-hidden="true" className="bs-shimmer-layer" />
-              </div>
-              <div className="relative h-3.5 w-1/2 overflow-hidden rounded-full bg-[#edece8]">
+              <div className="relative h-5 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
                 <span aria-hidden="true" className="bs-shimmer-layer" />
               </div>
             </div>
@@ -310,104 +318,91 @@ export function DirectoryPartnersPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {filteredPartners.map((partner) => (
             <article
               key={partner.id}
-              className="flex flex-col overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white transition-[border-color,box-shadow] duration-200 hover:border-[#cfd8e6] hover:shadow-[0_14px_34px_-16px_rgba(23,36,58,0.16)]"
+              className="bs-card-3d flex flex-col justify-between overflow-hidden rounded-[20px] p-2 sm:p-2.5"
             >
-              <div className="h-1.5 w-full" style={{ backgroundColor: partner.accentColor }} />
-
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#e6eaf0] bg-[#fafbfd] p-2">
-                    <ShimmerImage
-                      src={partner.logoUrl ?? ''}
-                      alt={`${partner.name} logo`}
-                      fallbackVariant="logo"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={togglingId === partner.id}
-                    onClick={() => {
-                      void handleToggleVisibility(partner)
-                    }}
-                    title={partner.isActive ? 'Set to Private' : 'Set to Public'}
-                    className={`bs-tactile inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold disabled:opacity-60 ${
-                      partner.isActive
-                        ? 'border-[#ccebd9] bg-[#ecfdf3] text-[#0e6b40] hover:bg-[#daf7e7]'
-                        : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#f1f5f9]'
-                    }`}
-                  >
-                    {partner.isActive ? (
-                      <>
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>Public</span>
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="h-3.5 w-3.5" />
-                        <span>Private</span>
-                      </>
-                    )}
-                  </button>
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-2">
+                <div className="bs-card-3d-well flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#e2e8f0] bg-white p-1 sm:h-8 sm:w-11">
+                  <ShimmerImage
+                    src={partner.logoUrl ?? ''}
+                    alt={`${partner.name} logo`}
+                    fallbackVariant="logo"
+                    className="h-full w-full object-contain"
+                  />
                 </div>
 
-                <div className="mt-4">
-                  <span className="inline-flex items-center rounded-full bg-[#eff4fb] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.04em] text-[#28458b] uppercase">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9px] font-bold tracking-[0.05em] text-[#28458b] uppercase sm:text-[9.5px]">
                     {PARTNER_ROLE_LABELS[partner.roleType]}
-                  </span>
-                  <h3 className="mt-2 font-heading text-[16.5px] leading-snug font-bold text-[#17243a]">
+                  </p>
+                  <h3 className="mt-0.5 font-heading text-[12.5px] leading-snug font-bold text-[#17243a] break-words sm:text-[13px]">
                     {partner.name}
                   </h3>
-                  {partner.tagline && (
-                    <p className="mt-1 line-clamp-2 text-[13.5px] leading-relaxed text-[#64748b]">
-                      {partner.tagline}
-                    </p>
-                  )}
                 </div>
+              </div>
 
-                <div className="mt-auto flex items-center justify-between border-t border-[#f1f3f6] pt-3.5">
-                  {partner.websiteUrl ? (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-[#eef2f6] pt-1.5">
+                <button
+                  type="button"
+                  disabled={togglingId === partner.id}
+                  onClick={() => {
+                    void handleToggleVisibility(partner)
+                  }}
+                  title={partner.isActive ? 'Set to Private' : 'Set to Public'}
+                  className={`bs-tactile inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold disabled:opacity-60 sm:px-2 ${
+                    partner.isActive
+                      ? 'border-[#ccebd9] bg-[#ecfdf3] text-[#0e6b40] hover:bg-[#daf7e7]'
+                      : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#f1f5f9]'
+                  }`}
+                >
+                  {partner.isActive ? (
+                    <>
+                      <Eye className="h-2.5 w-2.5" />
+                      <span>Public</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-2.5 w-2.5" />
+                      <span>Private</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="flex items-center gap-0.5">
+                  {partner.websiteUrl && (
                     <a
                       href={partner.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#28458b] hover:underline"
+                      title={`Open ${partner.shortName} website`}
+                      aria-label={`Open ${partner.name} website`}
+                      className="bs-tactile inline-flex h-6 w-6 items-center justify-center rounded-full text-[#28458b] hover:bg-[#eff4fb]"
                     >
-                      <span>Website</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3 w-3" />
                     </a>
-                  ) : (
-                    <span className="text-[12.5px] font-medium text-[#94a3b8]">
-                      {partner.shortName}
-                    </span>
                   )}
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(partner)}
-                      aria-label={`Edit ${partner.name}`}
-                      className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError('')
-                        setDeleteTarget(partner)
-                      }}
-                      aria-label={`Delete ${partner.name}`}
-                      className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(partner)}
+                    aria-label={`Edit ${partner.name}`}
+                    className="bs-tactile inline-flex h-6 w-6 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError('')
+                      setDeleteTarget(partner)
+                    }}
+                    aria-label={`Delete ${partner.name}`}
+                    className="bs-tactile inline-flex h-6 w-6 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222]"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
                 </div>
               </div>
             </article>
@@ -605,12 +600,14 @@ export function DirectoryPartnersPage() {
 
           <DirectoryImageField
             label="Partner logo"
-            hint="Shown on public partner strip"
+            hint="Library or logo file"
+            mediaLibrary={mediaLibrary}
+            allowDirectUpload
             folder="partners"
             imageUrl={logoUrl}
             variant="logo"
             disabled={submitting}
-            onUploaded={(key, url) => {
+            onSelected={(key, url) => {
               setLogoKey(key)
               setLogoUrl(url)
             }}
@@ -622,12 +619,12 @@ export function DirectoryPartnersPage() {
 
           <DirectoryImageField
             label="Partner feature photo"
-            hint="Optional card image"
-            folder="partners"
+            hint="Picked from Media Library"
+            mediaLibrary={mediaLibrary}
             imageUrl={photoUrl}
             variant="cover"
             disabled={submitting}
-            onUploaded={(key, url) => {
+            onSelected={(key, url) => {
               setPhotoKey(key)
               setPhotoUrl(url)
             }}
@@ -666,56 +663,31 @@ export function DirectoryPartnersPage() {
       </DirectoryModal>
 
       {/* Delete Confirmation Modal */}
-      <DirectoryModal
+      <ConfirmationModal
         open={Boolean(deleteTarget)}
-        kicker="Directory · Confirm Removal"
+        variant="danger"
+        icon={Trash2}
         title="Remove partner?"
-        subtitle={
+        description={
           deleteTarget
             ? `This permanently deletes ${deleteTarget.name} from the partner directory.`
             : undefined
         }
-        busy={deleting}
+        confirmLabel={deleting ? 'Removing…' : 'Remove partner'}
+        cancelLabel="Cancel"
+        isConfirming={deleting}
+        onConfirm={handleConfirmDelete}
         onClose={() => setDeleteTarget(null)}
       >
-        <div className="space-y-4">
-          {deleteError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-            >
-              {deleteError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
-              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={deleting}
-              aria-busy={deleting}
-              onClick={handleConfirmDelete}
-              className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#cc2222] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Removing…</span>
-                </>
-              ) : (
-                <span>Remove partner</span>
-              )}
-            </button>
+        {deleteError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {deleteError}
           </div>
-        </div>
-      </DirectoryModal>
+        )}
+      </ConfirmationModal>
     </div>
   )
 }

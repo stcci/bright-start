@@ -6,17 +6,21 @@
   "workspaces": [
     "packages/*",
     "admin",
+    "portal",
     "api"
   ],
   "scripts": {
     "dev": "vite",
     "dev:admin": "npm --workspace=admin run dev",
+    "dev:portal": "npm --workspace=portal run dev",
     "dev:api": "npm --workspace=api run dev",
     "build": "tsc -b && vite build",
     "build:admin": "npm --workspace=admin run build",
+    "build:portal": "npm --workspace=portal run build",
     "build:api": "npm --workspace=api run build",
     "lint": "oxlint",
     "lint:admin": "npm --workspace=admin run lint",
+    "lint:portal": "npm --workspace=portal run lint",
     "lint:api": "npm --workspace=api run lint",
     "preview": "vite preview"
   },

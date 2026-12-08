@@ -22,6 +22,8 @@ export interface SearchTopbarShellProps {
   elevated?: boolean
   /** Optional active filter chips bar rendered beneath the search row. */
   activeChips?: ReactNode
+  /** Sticky header backdrop gradient tone to match the host app canvas. */
+  surfaceTone?: 'white' | 'cool'
 }
 
 /**
@@ -45,6 +47,7 @@ export function SearchTopbarShell({
   trailingActions,
   elevated = false,
   activeChips,
+  surfaceTone = 'white',
 }: SearchTopbarShellProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
@@ -75,9 +78,14 @@ export function SearchTopbarShell({
     }
   }, [filterOpen])
 
+  const headerBackdropClass =
+    surfaceTone === 'cool'
+      ? 'bg-gradient-to-b from-[#f4f7fc] via-[#f4f7fc]/96 to-[#f4f7fc]/85 after:from-[#f4f7fc]/85 after:via-[#f4f7fc]/35 after:to-transparent'
+      : 'bg-gradient-to-b from-white via-white/96 to-white/85 after:from-white/85 after:via-white/35 after:to-transparent'
+
   return (
     <header
-      className={`sticky top-0 bg-gradient-to-b from-white via-white/96 to-white/85 px-3 pt-4 pb-3 sm:px-6 lg:px-9 lg:pt-5 lg:pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-7 after:bg-gradient-to-b after:from-white/85 after:via-white/35 after:to-transparent ${
+      className={`sticky top-0 ${headerBackdropClass} px-3 pt-4 pb-3 sm:px-6 lg:px-9 lg:pt-5 lg:pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-7 after:bg-gradient-to-b ${
         filterOpen || elevated ? 'z-50' : 'z-30'
       }`}
     >

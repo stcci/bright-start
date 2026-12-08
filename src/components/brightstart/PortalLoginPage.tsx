@@ -25,7 +25,12 @@ export function PortalLoginPage({
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  function handleLoginSubmit(e: React.FormEvent) {
+  const portalAppUrl = (import.meta.env.VITE_PORTAL_APP_URL || 'http://localhost:5176').replace(
+    /\/$/,
+    '',
+  )
+
+  async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email.trim() || !password.trim()) {
       setToast({
@@ -37,17 +42,50 @@ export function PortalLoginPage({
     }
 
     setSubmitting(true)
-    window.setTimeout(() => {
-      setSubmitting(false)
+    try {
+      const res = await fetch('/api/portal/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean
+        error?: string
+      }
+
+      if (res.ok && data.success) {
+        window.location.assign(`${portalAppUrl}/dashboard`)
+        return
+      }
+
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        setToast({
+          kind: 'error',
+          title: 'Sign-in failed',
+          message: data.error || 'Invalid email address or password.',
+        })
+        return
+      }
+
       setToast({
         kind: 'info',
         title: 'Prototype preview',
         message: `Sign-in preview for ${email.trim()}. Connect the Bright Start LMS backend to authenticate live educator and coordinator sessions.`,
       })
-    }, 420)
+    } catch {
+      setToast({
+        kind: 'info',
+        title: 'Prototype preview',
+        message: `Sign-in preview for ${email.trim()}. Connect the Bright Start LMS backend to authenticate live educator and coordinator sessions.`,
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  function handleForgotSubmit(e: React.FormEvent) {
+  async function handleForgotSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email.trim()) {
       setToast({
@@ -59,14 +97,23 @@ export function PortalLoginPage({
     }
 
     setSubmitting(true)
-    window.setTimeout(() => {
+    try {
+      await fetch('/api/portal/forgot-password', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      })
+    } catch {
+      // Fall back to standard neutral confirmation message
+    } finally {
       setSubmitting(false)
       setToast({
         kind: 'info',
         title: 'Reset link sent',
         message: `If an account exists for ${email.trim()}, a password reset link has been sent. You can also reach STCCI support for help.`,
       })
-    }, 420)
+    }
   }
 
   return (

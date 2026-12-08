@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, ChevronDown, X } from 'lucide-react'
 import { SmartPopover } from '@brightstart/ui'
+import { DISTRICTS } from '@/data/brightstart'
 import {
   CUSTOM_GALLERY_CATEGORIES,
   DEFAULT_GALLERY_FILTERS,
   GALLERY_ITEMS,
   JOURNEY_STORIES,
   type GalleryCategory,
+  type GalleryCustomCategory,
   type GalleryDateMode,
   type GalleryFilterState,
+  type JourneyStoryItem,
 } from '@/apps/gallery/galleryData'
 import {
   fetchLocalSyncedGallerySnapshot,
@@ -18,6 +21,7 @@ import {
   mapSyncedStoriesToJourneyItems,
   type LocalSyncedGallerySnapshot,
 } from '@/apps/gallery/localGallerySync'
+import { CategoryShowcaseView } from '@/apps/gallery/CategoryShowcaseView'
 import { FluidMasonryGrid } from '@/apps/gallery/FluidMasonryGrid'
 import { GallerySidebar } from '@/apps/gallery/GallerySidebar'
 import { GalleryTopbar } from '@/apps/gallery/GalleryTopbar'
@@ -30,6 +34,38 @@ interface GalleryAppProps {
 }
 
 const SAVED_STORAGE_KEY = 'brightstart-gallery-saved-ids'
+
+const PILLAR_CATEGORY_ALIASES: Record<
+  string,
+  { slugs: string[]; pillarKey: JourneyStoryItem['pillarKey'] }
+> = {
+  'teaching-learning-materials': {
+    slugs: ['teaching-learning-materials', 'stem-labs'],
+    pillarKey: 'stem',
+  },
+  'teacher-capacity-building': {
+    slugs: ['teacher-capacity-building', 'teacher-training'],
+    pillarKey: 'training',
+  },
+  'infrastructural-support': {
+    slugs: ['infrastructural-support', 'infrastructure'],
+    pillarKey: 'infrastructure',
+  },
+}
+
+function storyMatchesCustomCategory(
+  story: JourneyStoryItem,
+  category: GalleryCustomCategory,
+): boolean {
+  if (story.storyCategorySlug && story.storyCategorySlug === category.slug) return true
+  if (story.storyCategory.trim().toLowerCase() === category.label.trim().toLowerCase()) return true
+  const alias = PILLAR_CATEGORY_ALIASES[category.slug]
+  if (alias) {
+    if (story.storyCategorySlug && alias.slugs.includes(story.storyCategorySlug)) return true
+    if (story.pillarKey === alias.pillarKey) return true
+  }
+  return false
+}
 
 function matchesDateFilter(uploadedAt: string, targetDate: string, mode: GalleryDateMode): boolean {
   if (!targetDate) return true
@@ -87,8 +123,9 @@ export function GalleryApp({
         return fetchLocalSyncedGallerySnapshot()
       }
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10_000,
     gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: true,
   })
 
   useEffect(() => {
@@ -118,6 +155,19 @@ export function GalleryApp({
     if (!localSnapshot) return JOURNEY_STORIES
     return mapSyncedStoriesToJourneyItems(localSnapshot) ?? JOURNEY_STORIES
   }, [localSnapshot])
+
+  const activeCustomCategory = useMemo(
+    () => allCustomCategories.find((c) => c.slug === activeCategory) ?? null,
+    [allCustomCategories, activeCategory],
+  )
+
+  const activeDistrict = useMemo(
+    () =>
+      selectedDistrictKey !== 'all'
+        ? (DISTRICTS.find((d) => d.key === selectedDistrictKey) ?? null)
+        : null,
+    [selectedDistrictKey],
+  )
 
   useEffect(() => {
     try {
@@ -238,7 +288,7 @@ export function GalleryApp({
         }).length
       }
 
-      return allGalleryItems.filter((item) => {
+      const mediaCount = allGalleryItems.filter((item) => {
         if (activeCategory === 'saved' && !savedIds.has(item.id)) return false
         if (activeCategory === 'schools') {
           const isSchool =
@@ -267,9 +317,45 @@ export function GalleryApp({
         }
         return true
       }).length
+
+      const showStoriesInView =
+        Boolean(activeCustomCategory) ||
+        (activeCategory === 'all' && Boolean(activeDistrict)) ||
+        (activeCategory === 'schools' &&
+          (Boolean(activeDistrict) || effectiveSelectedSchool !== 'all'))
+
+      if (!showStoriesInView || draft.mediaType === 'video') {
+        return mediaCount
+      }
+
+      const matchingStoryCount = allStories.filter((story) => {
+        if (activeCustomCategory && !storyMatchesCustomCategory(story, activeCustomCategory)) {
+          return false
+        }
+        if (selectedDistrictKey !== 'all' && story.districtKey !== selectedDistrictKey) return false
+        if (
+          activeCategory === 'schools' &&
+          effectiveSelectedSchool !== 'all' &&
+          story.schoolName !== effectiveSelectedSchool
+        ) {
+          return false
+        }
+        if (draft.year !== 'all' && story.year !== draft.year) return false
+        if (!matchesDateFilter(story.uploadedAt, draft.date, draft.dateMode)) return false
+        if (q) {
+          const haystack =
+            `${story.title} ${story.schoolName} ${story.districtName} ${story.districtShort} ${story.community} ${story.pillar} ${story.beforeSummary} ${story.afterSummary}`.toLowerCase()
+          if (!haystack.includes(q)) return false
+        }
+        return true
+      }).length
+
+      return mediaCount + matchingStoryCount
     },
     [
       activeCategory,
+      activeCustomCategory,
+      activeDistrict,
       allGalleryItems,
       allStories,
       effectiveSelectedSchool,
@@ -350,6 +436,26 @@ export function GalleryApp({
       return b.uploadedAt.localeCompare(a.uploadedAt)
     })
   }, [allStories, filters, searchQuery, selectedDistrictKey])
+
+  const filteredCategoryStories = useMemo(() => {
+    if (!activeCustomCategory || filters.mediaType === 'video') return []
+    return filteredStories.filter((story) =>
+      storyMatchesCustomCategory(story, activeCustomCategory),
+    )
+  }, [activeCustomCategory, filteredStories, filters.mediaType])
+
+  const filteredDistrictStories = useMemo(() => {
+    if (!activeDistrict || filters.mediaType === 'video') return []
+    return filteredStories
+  }, [activeDistrict, filteredStories, filters.mediaType])
+
+  const filteredSchoolStories = useMemo(() => {
+    if (activeCategory !== 'schools' || filters.mediaType === 'video') return []
+    if (!activeDistrict && effectiveSelectedSchool === 'all') return []
+    return filteredStories.filter((story) =>
+      effectiveSelectedSchool === 'all' ? true : story.schoolName === effectiveSelectedSchool,
+    )
+  }, [activeCategory, activeDistrict, effectiveSelectedSchool, filteredStories, filters.mediaType])
 
   function openInspector(idx: number) {
     setViewerAutoPlay(false)
@@ -583,7 +689,9 @@ export function GalleryApp({
               </div>
 
               <span className="rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2 text-[14.5px] font-semibold text-[#475569]">
-                {filteredItems.length} {filteredItems.length === 1 ? 'Photo' : 'Photos'}
+                {filteredSchoolStories.length > 0
+                  ? `${filteredSchoolStories.length} ${filteredSchoolStories.length === 1 ? 'Story' : 'Stories'} · ${filteredItems.length} ${filteredItems.length === 1 ? 'Photo' : 'Photos'}`
+                  : `${filteredItems.length} ${filteredItems.length === 1 ? 'Photo' : 'Photos'}`}
               </span>
             </div>
           )}
@@ -597,6 +705,62 @@ export function GalleryApp({
                 setSearchQuery('')
                 setFilters(DEFAULT_GALLERY_FILTERS)
               }}
+            />
+          ) : activeCustomCategory ? (
+            <CategoryShowcaseView
+              key={`cat-${activeCustomCategory.slug}-${selectedDistrictKey}`}
+              title={activeCustomCategory.label}
+              subtitle={activeDistrict?.name}
+              accentColor={activeCustomCategory.accentColor}
+              stories={filteredCategoryStories}
+              items={filteredItems}
+              savedIds={savedIds}
+              copiedId={copiedId}
+              selectedDistrictKey={selectedDistrictKey}
+              onOpenItem={openInspector}
+              onToggleSave={toggleSave}
+              onShareItem={handleShareCard}
+              onSelectDistrict={setSelectedDistrictKey}
+              onClearFilters={clearFilters}
+            />
+          ) : activeCategory === 'all' && activeDistrict ? (
+            <CategoryShowcaseView
+              key={`district-${activeDistrict.key}`}
+              title={activeDistrict.name}
+              subtitle={`${activeDistrict.capital} · ${activeDistrict.schools.length} Partner Schools`}
+              accentColor={activeDistrict.accent}
+              logo={activeDistrict.logo}
+              stories={filteredDistrictStories}
+              items={filteredItems}
+              savedIds={savedIds}
+              copiedId={copiedId}
+              selectedDistrictKey={selectedDistrictKey}
+              onOpenItem={openInspector}
+              onToggleSave={toggleSave}
+              onShareItem={handleShareCard}
+              onSelectDistrict={setSelectedDistrictKey}
+              onClearFilters={clearFilters}
+            />
+          ) : activeCategory === 'schools' && filteredSchoolStories.length > 0 ? (
+            <CategoryShowcaseView
+              key={`school-${selectedDistrictKey}-${effectiveSelectedSchool}`}
+              title={
+                effectiveSelectedSchool !== 'all'
+                  ? effectiveSelectedSchool
+                  : (activeDistrict?.name ?? 'Partner Schools')
+              }
+              accentColor={activeDistrict?.accent ?? '#0e6b40'}
+              hideHeader
+              stories={filteredSchoolStories}
+              items={filteredItems}
+              savedIds={savedIds}
+              copiedId={copiedId}
+              selectedDistrictKey={selectedDistrictKey}
+              onOpenItem={openInspector}
+              onToggleSave={toggleSave}
+              onShareItem={handleShareCard}
+              onSelectDistrict={setSelectedDistrictKey}
+              onClearFilters={clearFilters}
             />
           ) : filteredItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-[#e2e8f0] bg-[#fafbfc] px-6 py-24 text-center">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
+  ArrowRight,
   Check,
   GraduationCap,
   Loader2,
@@ -10,7 +11,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { ShimmerImage } from '@brightstart/ui'
+import { ConfirmationModal, ShimmerImage } from '@brightstart/ui'
 import { api } from '@/api'
 import type { AdminOutletContext } from '@/components/AdminLayout'
 import { CollapsibleStatsPanel } from '@/components/CollapsibleStatsPanel'
@@ -25,6 +26,7 @@ export function DirectoryDistrictsPage() {
   const {
     searchQuery,
     statsOpen,
+    mediaLibrary,
     directory,
     directoryLoading,
     applyDirectorySnapshot,
@@ -153,7 +155,7 @@ export function DirectoryDistrictsPage() {
         infoSummary="Manage the district assemblies participating in BrightStart, their emblems, accent colors, and linked beneficiary schools."
         capabilities={[
           'Keep district names, short labels, and colors up to date',
-          'Upload or replace district emblems shown on the public website',
+          'Choose or upload district emblems shown on the public website',
           'See how many schools and staff belong to each district',
         ]}
       />
@@ -253,8 +255,13 @@ export function DirectoryDistrictsPage() {
             return (
               <article
                 key={district.id}
-                className="flex flex-col overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white transition-[border-color,box-shadow] duration-200 hover:border-[#cfd8e6] hover:shadow-[0_14px_34px_-16px_rgba(23,36,58,0.16)]"
+                className="group relative flex flex-col overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white transition-[transform,border-color,box-shadow] duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-out)] hover:-translate-y-0.5 hover:border-[#b9c8df] hover:shadow-[0_14px_34px_-16px_rgba(23,36,58,0.2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
+                <Link
+                  to={`/directory/districts/${district.id}`}
+                  aria-label={`Open ${district.name} details and schools`}
+                  className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
+                />
                 <div className="h-1.5 w-full" style={{ backgroundColor: district.accentColor }} />
 
                 <div className="flex flex-1 flex-col p-5">
@@ -277,13 +284,13 @@ export function DirectoryDistrictsPage() {
                           />
                           {district.shortName}
                         </span>
-                        <h3 className="mt-1.5 font-heading text-[16px] leading-snug font-bold text-[#17243a]">
+                        <h3 className="mt-1.5 font-heading text-[16px] leading-snug font-bold text-[#17243a] transition-colors group-hover:text-[#28458b]">
                           {district.name}
                         </h3>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="relative z-10 flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditModal(district)}
@@ -324,14 +331,21 @@ export function DirectoryDistrictsPage() {
                     </div>
                   )}
 
-                  <div className="mt-auto flex items-center gap-4 border-t border-[#f1f3f6] pt-3.5 text-[12.5px] font-semibold text-[#64748b]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <GraduationCap className="h-3.5 w-3.5 text-[#28458b]" />
-                      {district.schoolCount} {district.schoolCount === 1 ? 'school' : 'schools'}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-[#0e6b40]" />
-                      {district.userCount} {district.userCount === 1 ? 'user' : 'users'}
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#f1f3f6] pt-3.5 text-[12.5px] font-semibold text-[#64748b]">
+                    <div className="flex items-center gap-4">
+                      <span className="inline-flex items-center gap-1.5">
+                        <GraduationCap className="h-3.5 w-3.5 text-[#28458b]" />
+                        {district.schoolCount} {district.schoolCount === 1 ? 'school' : 'schools'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-[#0e6b40]" />
+                        {district.userCount} {district.userCount === 1 ? 'user' : 'users'}
+                      </span>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 text-[12px] font-bold text-[#28458b]">
+                      <span>Details</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-[var(--bs-duration-fast)] group-hover:translate-x-0.5 motion-reduce:transition-none" />
                     </span>
                   </div>
                 </div>
@@ -432,12 +446,14 @@ export function DirectoryDistrictsPage() {
 
           <DirectoryImageField
             label="District assembly emblem"
-            hint="PNG or WebP preferred"
+            hint="Library or PNG/WebP seal"
+            mediaLibrary={mediaLibrary}
+            allowDirectUpload
             folder="districts"
             imageUrl={logoUrl}
             variant="logo"
             disabled={submitting}
-            onUploaded={(key, url) => {
+            onSelected={(key, url) => {
               setLogoKey(key)
               setLogoUrl(url)
             }}
@@ -476,56 +492,31 @@ export function DirectoryDistrictsPage() {
       </DirectoryModal>
 
       {/* Delete Confirmation Modal */}
-      <DirectoryModal
+      <ConfirmationModal
         open={Boolean(deleteTarget)}
-        kicker="Directory · Confirm Removal"
+        variant="danger"
+        icon={Trash2}
         title="Remove district?"
-        subtitle={
+        description={
           deleteTarget
             ? `Remove ${deleteTarget.name}? Districts with linked schools or users cannot be removed until reassigned.`
             : undefined
         }
-        busy={deleting}
+        confirmLabel={deleting ? 'Removing…' : 'Remove district'}
+        cancelLabel="Cancel"
+        isConfirming={deleting}
+        onConfirm={handleConfirmDelete}
         onClose={() => setDeleteTarget(null)}
       >
-        <div className="space-y-4">
-          {deleteError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-            >
-              {deleteError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
-              className="bs-tactile rounded-full px-4 py-2.5 text-[14px] font-semibold text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#17243a]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={deleting}
-              aria-busy={deleting}
-              onClick={handleConfirmDelete}
-              className="bs-tactile inline-flex items-center gap-2 rounded-full bg-[#cc2222] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Removing…</span>
-                </>
-              ) : (
-                <span>Remove district</span>
-              )}
-            </button>
+        {deleteError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {deleteError}
           </div>
-        </div>
-      </DirectoryModal>
+        )}
+      </ConfirmationModal>
     </div>
   )
 }

@@ -73,6 +73,23 @@ export interface DirectoryUser {
   updatedAt: string
 }
 
+export interface PendingInvitation {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  role: DirectoryUserRole
+  districtId: string | null
+  districtName: string | null
+  schoolId: string | null
+  schoolName: string | null
+  invitedByName: string
+  expiresAt: string
+  lastSentAt: string
+  createdAt: string
+  isExpired: boolean
+}
+
 export interface DirectorySnapshot {
   districts: DirectoryDistrict[]
   schools: DirectorySchool[]

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import {
   AlertCircle,
@@ -11,7 +11,6 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  CloudUpload,
   Eye,
   EyeOff,
   Image as ImageIcon,
@@ -19,19 +18,19 @@ import {
   Loader2,
   MapPin,
   Quote,
-  RotateCcw,
-  Search,
   Settings2,
   Tag,
   Trash2,
   X,
 } from 'lucide-react'
-import { SelectDropdown, ShimmerImage } from '@brightstart/ui'
-import { api } from '@/api'
+import { ConfirmationModal, SelectDropdown, ShimmerImage } from '@brightstart/ui'
 import type { AdminOutletContext } from '@/components/AdminLayout'
+import { MediaLibraryPickerModal } from '@/components/MediaLibraryPickerModal'
 import {
+  buildPartnerSchoolGroups,
+  getCommunityForSchool,
   getDistrictForSchool,
-  PARTNER_SCHOOL_GROUPS,
+  type LinkedCategoryItem,
 } from '@/modules/gallery/galleryCategoriesData'
 import {
   STORY_PILLAR_OPTIONS,
@@ -40,12 +39,9 @@ import {
   type StoryRecord,
   type StoryVisibility,
 } from '@/modules/gallery/galleryStoriesData'
-import { persistLocalUploadFile } from '@/modules/gallery/localGallerySync'
 
 type StudioSection = 'photos' | 'narrative' | 'impact' | 'preview'
 type PhotoStage = 'before' | 'after'
-
-const MAX_IMAGE_BYTES = 25 * 1024 * 1024 // 25 MB
 
 export function GalleryStoryEditorPage() {
   const { storyId } = useParams<{ storyId?: string }>()
@@ -61,7 +57,7 @@ export function GalleryStoryEditorPage() {
 
 function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | null }) {
   const navigate = useNavigate()
-  const { storyCategories, mediaLibrary, createStory, updateStory } =
+  const { storyCategories, mediaLibrary, directory, createStory, updateStory } =
     useOutletContext<AdminOutletContext>()
 
   const isEditing = Boolean(existingStory)
@@ -75,7 +71,6 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
   const [title, setTitle] = useState(existingStory?.title ?? '')
   const [categoryId, setCategoryId] = useState<string>(existingStory?.categoryId ?? '')
   const [schoolName, setSchoolName] = useState<string>(existingStory?.schoolName ?? '')
-  const [community, setCommunity] = useState<string>(existingStory?.community ?? '')
   const [pillar, setPillar] = useState<StoryPillar>(
     existingStory?.pillar ?? 'Teaching & Learning Materials',
   )
@@ -110,77 +105,89 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
 
   // Media Library Picker Modal for Before or After photos
   const [libraryPickerStage, setLibraryPickerStage] = useState<PhotoStage | null>(null)
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
 
-  const beforeFileInputRef = useRef<HTMLInputElement>(null)
-  const afterFileInputRef = useRef<HTMLInputElement>(null)
-  const createdUrlsRef = useRef<string[]>([])
-  const committedRef = useRef(false)
-  const saveTimerRef = useRef<number | null>(null)
+  const hasUnsavedChanges = useMemo(() => {
+    const initialBeforeIds = (existingStory?.beforeImages ?? []).map((p) => p.id).join(',')
+    const initialAfterIds = (existingStory?.afterImages ?? []).map((p) => p.id).join(',')
+    const currentBeforeIds = beforeImages.map((p) => p.id).join(',')
+    const currentAfterIds = afterImages.map((p) => p.id).join(',')
 
-  useEffect(() => {
-    const urls = createdUrlsRef.current
-    return () => {
-      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
-      if (!committedRef.current) {
-        for (const url of urls) URL.revokeObjectURL(url)
-      }
-    }
-  }, [])
+    return (
+      title !== (existingStory?.title ?? '') ||
+      categoryId !== (existingStory?.categoryId ?? '') ||
+      schoolName !== (existingStory?.schoolName ?? '') ||
+      pillar !== (existingStory?.pillar ?? 'Teaching & Learning Materials') ||
+      beforeDate !== (existingStory?.beforeDate ?? '2024 Baseline') ||
+      afterDate !== (existingStory?.afterDate ?? '2026') ||
+      beforeSummary !== (existingStory?.beforeSummary ?? '') ||
+      afterSummary !== (existingStory?.afterSummary ?? '') ||
+      beforeStory !== (existingStory?.beforeStory ?? '') ||
+      intervention !== (existingStory?.intervention ?? '') ||
+      afterStory !== (existingStory?.afterStory ?? '') ||
+      impactMetric !== (existingStory?.impactMetric ?? '') ||
+      quoteText !== (existingStory?.quote?.text ?? '') ||
+      quoteAuthor !== (existingStory?.quote?.author ?? '') ||
+      quoteRole !== (existingStory?.quote?.role ?? '') ||
+      currentBeforeIds !== initialBeforeIds ||
+      currentAfterIds !== initialAfterIds
+    )
+  }, [
+    afterDate,
+    afterImages,
+    afterStory,
+    afterSummary,
+    beforeDate,
+    beforeImages,
+    beforeStory,
+    beforeSummary,
+    categoryId,
+    existingStory,
+    impactMetric,
+    intervention,
+    pillar,
+    quoteAuthor,
+    quoteRole,
+    quoteText,
+    schoolName,
+    title,
+  ])
+
+  const partnerSchoolGroups = useMemo(
+    () => buildPartnerSchoolGroups(directory.schools),
+    [directory.schools],
+  )
+
+  const selectedSchoolRecord = useMemo(
+    () => directory.schools.find((s) => s.name === schoolName) ?? null,
+    [directory.schools, schoolName],
+  )
 
   const districtShort =
-    getDistrictForSchool(schoolName) || (existingStory?.schoolName === schoolName ? (existingStory?.districtShort ?? '') : '')
+    selectedSchoolRecord?.districtShortName ||
+    getDistrictForSchool(schoolName) ||
+    (existingStory?.schoolName === schoolName ? (existingStory?.districtShort ?? '') : '')
 
-  async function handleLocalFiles(stage: PhotoStage, files: FileList | null) {
-    if (!files || files.length === 0) return
-    const nextPhotos: StoryPhotoEntry[] = []
-    let err = ''
+  const derivedCommunity =
+    selectedSchoolRecord?.community ||
+    getCommunityForSchool(schoolName) ||
+    (existingStory?.schoolName === schoolName ? (existingStory?.community ?? '') : '')
 
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith('image/')) {
-        err = `"${file.name}" is not an image file.`
-        continue
-      }
-      if (file.size > MAX_IMAGE_BYTES) {
-        err = `"${file.name}" exceeds the 25 MB limit.`
-        continue
-      }
-      let persistedUrl: string | null = null
-      try {
-        const uploaded = await api.uploadFile(file, 'stories')
-        persistedUrl = uploaded.url
-      } catch {
-        persistedUrl = await persistLocalUploadFile(file)
-      }
-      const url = persistedUrl ?? URL.createObjectURL(file)
-      if (!persistedUrl) {
-        createdUrlsRef.current.push(url)
-      }
-      nextPhotos.push({
-        id: `${stage}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        img: url,
-        caption: '',
-        date: stage === 'before' ? beforeDate : afterDate,
-      })
-    }
+  const schoolLocationLabel =
+    derivedCommunity &&
+    districtShort &&
+    derivedCommunity.toLowerCase() !== districtShort.toLowerCase()
+      ? `${derivedCommunity} · ${districtShort}`
+      : derivedCommunity || districtShort
 
-    setValidationError(err)
-    if (nextPhotos.length > 0) {
-      if (stage === 'before') setBeforeImages((prev) => [...prev, ...nextPhotos])
-      else setAfterImages((prev) => [...prev, ...nextPhotos])
-    }
-  }
-
-  function handlePickFromLibrary(stage: PhotoStage, selectedMediaIds: string[]) {
-    if (selectedMediaIds.length === 0) return
-    const additions: StoryPhotoEntry[] = selectedMediaIds
-      .map((id) => mediaLibrary.find((m) => m.id === id))
-      .filter((m): m is (typeof mediaLibrary)[number] => Boolean(m))
-      .map((m) => ({
-        id: `${stage}-lib-${m.id}-${Date.now()}`,
-        img: m.thumbnail,
-        caption: m.summary || (m.hasTitle !== false ? m.title : ''),
-        date: stage === 'before' ? beforeDate : afterDate,
-      }))
+  function handlePickFromLibrary(stage: PhotoStage, selectedItems: LinkedCategoryItem[]) {
+    if (selectedItems.length === 0) return
+    const additions: StoryPhotoEntry[] = selectedItems.map((m) => ({
+      id: `${stage}-lib-${m.id}-${Date.now()}`,
+      img: m.thumbnail,
+      caption: m.summary || (m.hasTitle !== false ? m.title : ''),
+      date: stage === 'before' ? beforeDate : afterDate,
+    }))
 
     if (stage === 'before') setBeforeImages((prev) => [...prev, ...additions])
     else setAfterImages((prev) => [...prev, ...additions])
@@ -224,7 +231,7 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
     else setAfterImages(swap)
   }
 
-  function handleSaveStory(targetVisibility: StoryVisibility) {
+  async function handleSaveStory(targetVisibility: StoryVisibility) {
     const trimmedTitle = title.trim()
     if (!trimmedTitle) {
       setValidationError('Please enter a story title before saving.')
@@ -249,54 +256,52 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
     setValidationError('')
     setIsSaving(true)
 
-    saveTimerRef.current = window.setTimeout(() => {
-      const cleanQuote = quoteText.trim()
-        ? {
-            text: quoteText.trim(),
-            author: quoteAuthor.trim() || 'Field Educator',
-            role: quoteRole.trim() || schoolName || districtShort,
-          }
-        : undefined
+    const cleanQuote = quoteText.trim()
+      ? {
+          text: quoteText.trim(),
+          author: quoteAuthor.trim() || 'Field Educator',
+          role: quoteRole.trim() || schoolName || districtShort,
+        }
+      : undefined
 
-      const nextId = existingStory?.id ?? `story-${Date.now()}`
-      const payload: StoryRecord = {
-        id: nextId,
-        title: trimmedTitle,
-        categoryId: categoryId || null,
-        schoolName: schoolName || 'BrightStart Partner School',
-        districtShort,
-        community: community.trim() || districtShort,
-        pillar,
-        beforeDate: beforeDate.trim() || '2024 Baseline',
-        afterDate: afterDate.trim() || '2026',
-        beforeImages,
-        afterImages,
-        beforeSummary:
-          beforeSummary.trim() ||
-          beforeStory.trim().slice(0, 140) ||
-          'Baseline conditions prior to Bright Start intervention.',
-        afterSummary:
-          afterSummary.trim() ||
-          afterStory.trim().slice(0, 140) ||
-          'Classroom transformation following Bright Start support.',
-        beforeStory: beforeStory.trim(),
-        intervention: intervention.trim(),
-        afterStory: afterStory.trim(),
-        impactMetric: impactMetric.trim() || undefined,
-        quote: cleanQuote,
-        visibility: targetVisibility,
-        updatedAt: new Date().toISOString().slice(0, 10),
-        updatedLabel: 'Just now',
-      }
+    const nextId = existingStory?.id ?? `story-${Date.now()}`
+    const payload: StoryRecord = {
+      id: nextId,
+      title: trimmedTitle,
+      categoryId: categoryId || null,
+      schoolName: schoolName || 'BrightStart Partner School',
+      districtShort,
+      community: derivedCommunity || districtShort,
+      pillar,
+      beforeDate: beforeDate.trim() || '2024 Baseline',
+      afterDate: afterDate.trim() || '2026',
+      beforeImages,
+      afterImages,
+      beforeSummary:
+        beforeSummary.trim() ||
+        beforeStory.trim().slice(0, 140) ||
+        'Baseline conditions prior to Bright Start intervention.',
+      afterSummary:
+        afterSummary.trim() ||
+        afterStory.trim().slice(0, 140) ||
+        'Classroom transformation following Bright Start support.',
+      beforeStory: beforeStory.trim(),
+      intervention: intervention.trim(),
+      afterStory: afterStory.trim(),
+      impactMetric: impactMetric.trim() || undefined,
+      quote: cleanQuote,
+      visibility: targetVisibility,
+      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedLabel: 'Just now',
+    }
 
-      committedRef.current = true
+    try {
       if (existingStory) {
-        updateStory(existingStory.id, payload)
+        await updateStory(existingStory.id, payload)
       } else {
-        createStory(payload)
+        await createStory(payload)
       }
 
-      setIsSaving(false)
       navigate(existingStory ? `/gallery/stories/${existingStory.id}` : '/gallery/stories', {
         replace: true,
         state: {
@@ -307,7 +312,13 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
               : `Saved "${trimmedTitle}" as Private.`,
         },
       })
-    }, 550)
+    } catch (err) {
+      setValidationError(
+        err instanceof Error ? err.message : 'Unable to save this story. Please try again.',
+      )
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const readiness = [
@@ -335,39 +346,20 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
   ]
 
   return (
-    <div className="bs-page-enter flex min-h-dvh flex-col bg-white">
-      <input
-        ref={beforeFileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          handleLocalFiles('before', e.target.files)
-          e.target.value = ''
-        }}
-        className="hidden"
-      />
-      <input
-        ref={afterFileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          handleLocalFiles('after', e.target.files)
-          e.target.value = ''
-        }}
-        className="hidden"
-      />
-
+    <div className="bs-page-enter flex min-h-dvh flex-col bg-[#f4f7fc]">
       {/* Minimal Top Bar Inside Admin Shell */}
-      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#f1f3f6] bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e2e8f0]/80 bg-[#f4f7fc]/95 px-4 backdrop-blur-xs sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             disabled={isSaving}
-            onClick={() =>
-              navigate(existingStory ? `/gallery/stories/${existingStory.id}` : '/gallery/stories')
-            }
+            onClick={() => {
+              if (hasUnsavedChanges) {
+                setDiscardConfirmOpen(true)
+              } else {
+                navigate(existingStory ? `/gallery/stories/${existingStory.id}` : '/gallery/stories')
+              }
+            }}
             className="bs-tactile inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13.5px] font-semibold text-[#475569] hover:bg-[#f1f5f9] hover:text-[#17243a] disabled:opacity-40"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -511,14 +503,12 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
               <PhotoStagePanel
                 stage="before"
                 title="Before Photos"
-                subtitle="Upload or drop multiple baseline photos before BrightStart intervention. First photo is the Before cover."
+                subtitle="Choose baseline photos from your Media Library showing conditions before BrightStart. First photo is the Before cover."
                 accentBorder="border-[#f5d093]"
                 accentBg="bg-[#fff9ed]"
                 accentText="text-[#b45309]"
                 badgeBg="bg-[#fef3dc]"
                 photos={beforeImages}
-                onUploadClick={() => beforeFileInputRef.current?.click()}
-                onDropFiles={(files) => handleLocalFiles('before', files)}
                 onPickLibraryClick={() => setLibraryPickerStage('before')}
                 onUpdatePhoto={(id, patch) => updatePhoto('before', id, patch)}
                 onRemovePhoto={(id) => removePhoto('before', id)}
@@ -530,14 +520,12 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
               <PhotoStagePanel
                 stage="after"
                 title="After Photos"
-                subtitle="Upload or drop multiple outcome photos showing the transformation. First photo is the After cover."
+                subtitle="Choose outcome photos from your Media Library showing the transformation. First photo is the After cover."
                 accentBorder="border-[#cbead8]"
                 accentBg="bg-[#f2fbf6]"
                 accentText="text-[#0e6b40]"
                 badgeBg="bg-[#eaf7f0]"
                 photos={afterImages}
-                onUploadClick={() => afterFileInputRef.current?.click()}
-                onDropFiles={(files) => handleLocalFiles('after', files)}
                 onPickLibraryClick={() => setLibraryPickerStage('after')}
                 onUpdatePhoto={(id, patch) => updatePhoto('after', id, patch)}
                 onRemovePhoto={(id) => removePhoto('after', id)}
@@ -824,10 +812,10 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                   <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-[#475569]">
                     <Building2 className="h-4 w-4 text-[#0e6b40]" />
                     <span>{schoolName || 'Partner school not selected'}</span>
-                    {districtShort && (
+                    {schoolLocationLabel && (
                       <>
                         <span className="text-[#cbd5e1]">·</span>
-                        <span>{districtShort}</span>
+                        <span>{schoolLocationLabel}</span>
                       </>
                     )}
                   </p>
@@ -879,7 +867,7 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
               <h2 className="font-heading text-[14.5px] font-bold text-[#17243a]">
                 Story Details
               </h2>
-              <p className="text-[12px] text-[#64748b]">Classification &amp; metadata</p>
+              <p className="text-[12px] text-[#64748b]">Visibility, school &amp; timeline</p>
             </div>
 
             <div className="space-y-3.5">
@@ -917,7 +905,7 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                 </div>
               </div>
 
-              {/* Partner School (auto-derives District) */}
+              {/* Partner School (auto-derives Community & District) */}
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
@@ -927,10 +915,10 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                     <Building2 className="h-3.5 w-3.5 text-[#0e6b40]" />
                     <span>Partner School</span>
                   </label>
-                  {districtShort && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5fb] px-2 py-0.5 text-[10.5px] font-bold text-[#28458b]">
-                      <MapPin className="h-2.5 w-2.5" />
-                      <span>{districtShort}</span>
+                  {schoolLocationLabel && (
+                    <span className="inline-flex max-w-[190px] items-center gap-1 truncate rounded-full bg-[#f1f5fb] px-2 py-0.5 text-[10.5px] font-bold text-[#28458b]">
+                      <MapPin className="h-2.5 w-2.5 shrink-0" />
+                      <span className="truncate">{schoolLocationLabel}</span>
                     </span>
                   )}
                 </div>
@@ -942,7 +930,7 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                   searchPlaceholder="Search partner schools..."
                   placeholder="Select partner school"
                   options={[]}
-                  groups={PARTNER_SCHOOL_GROUPS}
+                  groups={partnerSchoolGroups}
                 />
               </div>
 
@@ -968,24 +956,6 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
                       dotColor: cat.color,
                     })),
                   ]}
-                />
-              </div>
-
-              {/* Community */}
-              <div>
-                <label
-                  htmlFor="story-community-input"
-                  className="mb-1.5 block text-[12px] font-semibold text-[#475569]"
-                >
-                  Community
-                </label>
-                <input
-                  id="story-community-input"
-                  type="text"
-                  value={community}
-                  onChange={(e) => setCommunity(e.target.value)}
-                  placeholder="e.g. Essaman, Abuesi, Tanokrom"
-                  className="h-10 w-full rounded-xl border border-[#dce3ee] bg-[#fafbfd] px-3 text-[13px] font-semibold text-[#17243a] outline-none placeholder:font-normal placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white"
                 />
               </div>
 
@@ -1075,14 +1045,33 @@ function StoryEditorContent({ existingStory }: { existingStory: StoryRecord | nu
       </div>
 
       {/* Media Library Photo Picker Modal for Before / After Stages */}
-      {libraryPickerStage && (
-        <StoryMediaPickerModal
-          stage={libraryPickerStage}
-          photos={mediaLibrary.filter((m) => m.mediaType !== 'video')}
-          onClose={() => setLibraryPickerStage(null)}
-          onConfirm={(ids) => handlePickFromLibrary(libraryPickerStage, ids)}
-        />
-      )}
+      <MediaLibraryPickerModal
+        open={libraryPickerStage !== null}
+        mode="multiple"
+        title={
+          libraryPickerStage === 'after' ? 'Choose After Photos' : 'Choose Before Photos'
+        }
+        subtitle="Select one or more photos already uploaded to your Media Library."
+        mediaLibrary={mediaLibrary}
+        onClose={() => setLibraryPickerStage(null)}
+        onSelect={(items) => {
+          if (libraryPickerStage) handlePickFromLibrary(libraryPickerStage, items)
+        }}
+      />
+
+      <ConfirmationModal
+        open={discardConfirmOpen}
+        variant="discard"
+        title="Discard unsaved changes?"
+        description="You have unsaved edits in this impact story. Leaving now will discard your changes."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={() => {
+          setDiscardConfirmOpen(false)
+          navigate(existingStory ? `/gallery/stories/${existingStory.id}` : '/gallery/stories')
+        }}
+        onClose={() => setDiscardConfirmOpen(false)}
+      />
     </div>
   )
 }
@@ -1096,8 +1085,6 @@ function PhotoStagePanel({
   accentText,
   badgeBg,
   photos,
-  onUploadClick,
-  onDropFiles,
   onPickLibraryClick,
   onUpdatePhoto,
   onRemovePhoto,
@@ -1112,41 +1099,16 @@ function PhotoStagePanel({
   accentText: string
   badgeBg: string
   photos: StoryPhotoEntry[]
-  onUploadClick: () => void
-  onDropFiles: (files: FileList) => void
   onPickLibraryClick: () => void
   onUpdatePhoto: (id: string, patch: Partial<StoryPhotoEntry>) => void
   onRemovePhoto: (id: string) => void
   onSetCover: (id: string) => void
   onMovePhoto: (index: number, direction: -1 | 1) => void
 }) {
-  const [isDragging, setIsDragging] = useState(false)
   const stageLabel = stage === 'before' ? 'Before' : 'After'
 
   return (
-    <section
-      onDragOver={(e) => {
-        e.preventDefault()
-        if (!isDragging) setIsDragging(true)
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsDragging(false)
-        }
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        setIsDragging(false)
-        if (e.dataTransfer.files?.length) {
-          onDropFiles(e.dataTransfer.files)
-        }
-      }}
-      className={`flex flex-col overflow-hidden rounded-[22px] border bg-white transition-all ${
-        isDragging
-          ? 'border-[#28458b] ring-3 ring-[#28458b]/18'
-          : accentBorder
-      }`}
-    >
+    <section className={`flex flex-col overflow-hidden rounded-[22px] border bg-white ${accentBorder}`}>
       <div className={`border-b ${accentBorder} ${accentBg} px-4 py-3.5 sm:px-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1156,25 +1118,14 @@ function PhotoStagePanel({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onPickLibraryClick}
-              className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#dce3ee] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#17243a] hover:border-[#28458b] hover:text-[#28458b]"
-            >
-              <Images className="h-3.5 w-3.5" />
-              <span>Library</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onUploadClick}
-              className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#28458b] px-3 py-1.5 text-[12px] font-bold text-white hover:bg-[#17243a]"
-            >
-              <CloudUpload className="h-3.5 w-3.5" />
-              <span>Upload Photos</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onPickLibraryClick}
+            className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#28458b] px-3.5 py-1.5 text-[12px] font-bold text-white hover:bg-[#17243a]"
+          >
+            <Images className="h-3.5 w-3.5" />
+            <span>Choose from Library</span>
+          </button>
         </div>
         <p className="mt-1 text-[12.5px] text-[#64748b]">{subtitle}</p>
       </div>
@@ -1183,19 +1134,15 @@ function PhotoStagePanel({
         {photos.length === 0 ? (
           <button
             type="button"
-            onClick={onUploadClick}
-            className={`bs-tactile flex w-full flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-10 text-center transition-colors ${
-              isDragging
-                ? 'border-[#28458b] bg-[#eff4fb]'
-                : 'border-[#cbd5e1] bg-[#fafbfd] hover:border-[#28458b] hover:bg-[#f4f7fd]'
-            }`}
+            onClick={onPickLibraryClick}
+            className="bs-tactile flex w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#cbd5e1] bg-[#fafbfd] px-4 py-10 text-center transition-colors hover:border-[#28458b] hover:bg-[#f4f7fd]"
           >
             <ImageIcon className="h-6 w-6 text-[#94a3b8]" />
             <p className="mt-2.5 text-[13.5px] font-semibold text-[#475569]">
-              Drop multiple {stageLabel} photos here, or click to browse
+              Choose {stageLabel} photos from Media Library
             </p>
             <p className="mt-0.5 text-[12px] text-[#94a3b8]">
-              Select one or multiple images from your device, or pick from Media Library.
+              Pick one or more photos already uploaded to your Media Library.
             </p>
           </button>
         ) : (
@@ -1284,189 +1231,18 @@ function PhotoStagePanel({
               </div>
             ))}
 
-            {/* Quick Add / Drop More Photos Footer */}
+            {/* Quick Add More Photos Footer */}
             <button
               type="button"
-              onClick={onUploadClick}
-              className={`bs-tactile flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-3 text-[12.5px] font-semibold transition-colors ${
-                isDragging
-                  ? 'border-[#28458b] bg-[#eff4fb] text-[#28458b]'
-                  : 'border-[#cbd5e1] bg-[#fafbfd] text-[#475569] hover:border-[#28458b] hover:bg-[#f4f7fd] hover:text-[#28458b]'
-              }`}
+              onClick={onPickLibraryClick}
+              className="bs-tactile flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#cbd5e1] bg-[#fafbfd] px-4 py-3 text-[12.5px] font-semibold text-[#475569] transition-colors hover:border-[#28458b] hover:bg-[#f4f7fd] hover:text-[#28458b]"
             >
-              <CloudUpload className="h-4 w-4" />
-              <span>Add or drop more {stageLabel} photos</span>
+              <Images className="h-4 w-4" />
+              <span>Add more {stageLabel} photos from Media Library</span>
             </button>
           </>
         )}
       </div>
     </section>
-  )
-}
-
-function StoryMediaPickerModal({
-  stage,
-  photos,
-  onClose,
-  onConfirm,
-}: {
-  stage: PhotoStage
-  photos: AdminOutletContext['mediaLibrary']
-  onClose: () => void
-  onConfirm: (selectedIds: string[]) => void
-}) {
-  const [search, setSearch] = useState('')
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return photos
-    return photos.filter((p) =>
-      `${p.title} ${p.schoolName ?? ''} ${p.districtShort} ${p.summary}`.toLowerCase().includes(q),
-    )
-  }, [photos, search])
-
-  function toggle(id: string) {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-  }
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (selectedIds.length === 0) return
-    onConfirm(selectedIds)
-  }
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Select ${stage} photos from Media Library`}
-      className="bs-overlay-enter fixed inset-0 z-[80] flex items-end justify-center bg-[#0b1220]/65 backdrop-blur-[4px] sm:items-center sm:p-4"
-    >
-      <form
-        onSubmit={handleSubmit}
-        className="bs-responsive-sheet flex h-[90dvh] w-full max-w-[1100px] flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:h-[85vh] sm:rounded-[24px]"
-      >
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#eff1f5] px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <h3 className="font-heading text-[15.5px] font-bold text-[#17243a]">
-              Pick {stage === 'before' ? 'Before' : 'After'} Photos
-            </h3>
-            <span className="rounded-full bg-[#eff4fb] px-2.5 py-0.5 text-[11.5px] font-bold text-[#28458b]">
-              Media Library
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative w-[200px] sm:w-[260px]">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94a3b8]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search uploaded photos..."
-                className="h-8.5 w-full rounded-full border border-[#dce3ee] bg-[#fafbfd] pr-3 pl-8.5 text-[12.5px] text-[#17243a] outline-none focus:border-[#28458b] focus:bg-white"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close media picker"
-              className="bs-tactile inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#e2e8f0] text-[#475569] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#fafbfd] p-4">
-          {filtered.length === 0 ? (
-            <div className="py-16 text-center text-[14px] text-[#64748b]">
-              No matching photos in the Media Library.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filtered.map((item) => {
-                const active = selectedIds.includes(item.id)
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggle(item.id)}
-                    aria-pressed={active}
-                    className={`group flex flex-col overflow-hidden rounded-[14px] border bg-white text-left transition-all ${
-                      active
-                        ? 'border-[#28458b] ring-2 ring-[#28458b]/25'
-                        : 'border-[#e5e9f0] hover:border-[#28458b]/45'
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#eef2f6]">
-                      <ShimmerImage
-                        src={item.thumbnail}
-                        alt={item.title}
-                        toneKey={`story-picker-${item.id}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        className={`absolute top-1.5 right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                          active
-                            ? 'border-white bg-[#28458b] text-white'
-                            : 'border-white/90 bg-white/85 text-transparent'
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                      </span>
-                    </div>
-                    <div className="p-2">
-                      <p className="truncate font-heading text-[11.5px] font-bold text-[#17243a]">
-                        {item.hasTitle !== false ? item.title : 'Untitled'}
-                      </p>
-                      <p className="truncate text-[10.5px] text-[#64748b]">
-                        {item.schoolName || item.districtShort}
-                      </p>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#eff1f5] bg-white px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2 text-[13px] text-[#64748b]">
-            <strong className="text-[#17243a]">{selectedIds.length} selected</strong>
-            {selectedIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#64748b] hover:text-[#17243a]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Clear</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="bs-tactile rounded-full border border-[#dce3ee] bg-white px-4 py-2 text-[13px] font-semibold text-[#475569]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={selectedIds.length === 0}
-              className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#28458b] px-5 py-2 font-heading text-[13px] font-bold text-white hover:bg-[#17243a] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-[#64748b]"
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span>Add Selected ({selectedIds.length})</span>
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
   )
 }

@@ -76,6 +76,8 @@ export interface JourneyStoryItem {
   title: string
   /** Admin-assigned story category used for on-page category filtering */
   storyCategory: string
+  /** Slug of the admin-assigned story category (for matching sidebar categories) */
+  storyCategorySlug?: string
   schoolName: string
   community: string
   districtKey: string
