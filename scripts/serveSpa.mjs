@@ -6,6 +6,14 @@ import path from 'node:path'
 const distArg = process.argv[2] ?? 'dist'
 const distDir = path.resolve(process.cwd(), distArg)
 const indexFile = path.join(distDir, 'index.html')
+const distParent = path.basename(path.dirname(distDir))
+const isPrivateAppDir = distParent === 'admin' || distParent === 'portal'
+
+function isPrivateAppRequest(req) {
+  if (isPrivateAppDir) return true
+  const rawHost = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').toLowerCase()
+  return rawHost.startsWith('admin.') || rawHost.startsWith('portal.')
+}
 
 const port = Number(process.env.PORT ?? 4173)
 const host = process.env.HOST ?? '0.0.0.0'
@@ -151,7 +159,7 @@ function proxyToApi(req, res) {
   req.pipe(proxyReq)
 }
 
-function sendFile(req, res, filePath, urlPath) {
+function sendFile(req, res, filePath, urlPath, extraHeaders = {}) {
   const ext = path.extname(filePath).toLowerCase()
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream'
   const cacheControl = getCacheControl(urlPath, ext)
@@ -168,6 +176,7 @@ function sendFile(req, res, filePath, urlPath) {
       'Content-Length': stat.size,
       'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
     })
 
     if (req.method === 'HEAD') {
@@ -227,6 +236,26 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  const privateApp = isPrivateAppRequest(req)
+
+  if (privateApp && decodedPath === '/robots.txt') {
+    const body = 'User-agent: *\nDisallow: /\n'
+    res.writeHead(200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    res.end(req.method === 'HEAD' ? undefined : body)
+    return
+  }
+
+  if (privateApp && decodedPath === '/sitemap.xml') {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Not Found')
+    return
+  }
+
   if (relativePath && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
     sendFile(req, res, candidate, decodedPath)
     return
@@ -239,7 +268,13 @@ const server = http.createServer((req, res) => {
     return
   }
 
-  sendFile(req, res, indexFile, '/index.html')
+  sendFile(
+    req,
+    res,
+    indexFile,
+    '/index.html',
+    privateApp ? { 'X-Robots-Tag': 'noindex, nofollow' } : {},
+  )
 })
 
 server.listen(port, host, () => {

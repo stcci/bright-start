@@ -19,15 +19,28 @@ import { SectionRailNav } from '@/components/brightstart/SectionRailNav'
 import { SiteFooter } from '@/components/brightstart/SiteFooter'
 import { SplashScreen } from '@/components/brightstart/SplashScreen'
 import { SubpageHeader } from '@/components/brightstart/SubpageHeader'
+import { applyPageSeo, type PublicView } from '@/lib/seo'
 
-type ViewMode = 'landing' | 'faq' | 'gallery' | 'login'
+type ViewMode = PublicView
 
-function getViewFromHash(): ViewMode {
+function getViewFromLocation(): ViewMode {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (pathname === '/faq') return 'faq'
+  if (pathname === '/gallery') return 'gallery'
+  if (pathname === '/login') return 'login'
+
   const hash = window.location.hash
   if (hash === '#/faq') return 'faq'
   if (hash === '#/gallery') return 'gallery'
   if (hash === '#/login') return 'login'
   return 'landing'
+}
+
+function getPathForView(view: ViewMode): string {
+  if (view === 'faq') return '/faq'
+  if (view === 'gallery') return '/gallery'
+  if (view === 'login') return '/login'
+  return '/'
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -50,10 +63,10 @@ const HOMEPAGE_CRITICAL_ASSETS = [
 ]
 
 export function App() {
-  const [view, setView] = useState<ViewMode>(() => getViewFromHash())
+  const [view, setView] = useState<ViewMode>(() => getViewFromLocation())
   const [previousView, setPreviousView] = useState<Exclude<ViewMode, 'login'>>('landing')
-  const [showInitialSplash] = useState(() => getViewFromHash() === 'landing')
-  const [heroRevealed, setHeroRevealed] = useState(() => getViewFromHash() !== 'landing')
+  const [showInitialSplash] = useState(() => getViewFromLocation() === 'landing')
+  const [heroRevealed, setHeroRevealed] = useState(() => getViewFromLocation() !== 'landing')
   const [scrolledPastHero, setScrolledPastHero] = useState(false)
   const [lightboxTarget, setLightboxTarget] = useState<SchoolLightboxTarget | null>(null)
 
@@ -66,23 +79,33 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    const onHashChange = () => {
-      setView(getViewFromHash())
+    // Normalize legacy hash routes (#/faq, #/gallery) to clean canonical paths.
+    const hash = window.location.hash
+    if (hash === '#/faq' || hash === '#/gallery') {
+      const cleanPath = hash === '#/faq' ? '/faq' : '/gallery'
+      window.history.replaceState(null, '', cleanPath + window.location.search)
     }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
+
+    const syncLocation = () => {
+      setView(getViewFromLocation())
+    }
+    window.addEventListener('popstate', syncLocation)
+    window.addEventListener('hashchange', syncLocation)
+    return () => {
+      window.removeEventListener('popstate', syncLocation)
+      window.removeEventListener('hashchange', syncLocation)
+    }
   }, [])
+
+  useEffect(() => {
+    applyPageSeo(view)
+  }, [view])
 
   const navigateToPage = useCallback((nextView: ViewMode) => {
     setView(nextView)
-    const targetHash =
-      nextView === 'landing' ? '' : `#/${nextView}`
-    if (window.location.hash !== targetHash) {
-      if (targetHash) {
-        window.location.hash = targetHash
-      } else {
-        window.history.pushState(null, '', window.location.pathname + window.location.search)
-      }
+    const targetPath = getPathForView(nextView)
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState(null, '', targetPath + window.location.search)
     }
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
@@ -91,7 +114,7 @@ export function App() {
     (sectionId: string) => {
       if (view !== 'landing') {
         setView('landing')
-        window.history.pushState(null, '', window.location.pathname + window.location.search)
+        window.history.pushState(null, '', '/' + window.location.search)
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })

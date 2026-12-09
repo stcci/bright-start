@@ -169,7 +169,7 @@ function GalleryViewerContent({
   }, [activeIndex, isFullscreen, items.length, onChangeIndex, onClose])
 
   function handleShare() {
-    const url = `${window.location.origin}${window.location.pathname}#/gallery`
+    const url = `${window.location.origin}/gallery`
     if (navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(url).catch(() => undefined)
     }

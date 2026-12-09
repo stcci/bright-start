@@ -191,7 +191,7 @@ export function GalleryApp({
 
   function handleShareCard(e: React.MouseEvent, id: string) {
     e.stopPropagation()
-    const url = `${window.location.origin}${window.location.pathname}#/gallery`
+    const url = `${window.location.origin}/gallery`
     if (navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(url).catch(() => undefined)
     }
