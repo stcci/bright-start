@@ -58,7 +58,7 @@ export function LoginPage() {
 
   return (
     <div className="bs-portal-login-page">
-      <div className="bs-portal-login-shell bs-page-enter">
+      <div className="bs-portal-login-card bs-page-enter">
         <div className="flex flex-col justify-center px-7 py-10 sm:px-11 sm:py-12">
           <div className="mx-auto w-full max-w-[23.5rem]">
             <div className="flex items-center justify-between gap-3">
@@ -262,21 +262,6 @@ export function LoginPage() {
                 )}
               </div>
             )}
-          </div>
-        </div>
-
-        <div className="bs-portal-login-art">
-          <div className="relative z-10 text-white">
-            <p className="text-[11.5px] font-extrabold tracking-[0.14em] text-[#f9a21a] uppercase">
-              Jubilee &amp; TEN Partners · STCCI
-            </p>
-            <h2 className="mt-2 font-editorial text-[30px] leading-[1.2] font-semibold">
-              Western Region STEM Portal
-            </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-white/80">
-              One workspace for Regional &amp; District Directors, SISOs, STEM Coordinators,
-              Headteachers, and Classroom Teachers across 7 coastal districts.
-            </p>
           </div>
         </div>
       </div>
