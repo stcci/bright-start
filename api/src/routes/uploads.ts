@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { Hono } from 'hono'
 import { eq } from 'drizzle-orm'
 import { profileMedia } from '@brightstart/db'
@@ -14,6 +15,7 @@ import {
   PUBLIC_IMMUTABLE_CACHE_CONTROL,
   getSignedProfileObjectUrl,
   resolveGalleryPublicUrl,
+  s3,
   uploadObject,
 } from '../lib/s3.ts'
 import { requireAdmin, type AuthVariables } from '../lib/session.ts'
@@ -21,6 +23,45 @@ import { requireAdmin, type AuthVariables } from '../lib/session.ts'
 export const uploadRoutes = new Hono<{ Variables: AuthVariables }>()
 
 const ALLOWED_GALLERY_MIME_PREFIXES = ['image/', 'video/']
+
+uploadRoutes.get('/media/*', async (c) => {
+  const prefix = '/api/media/'
+  const rawKey = c.req.path.startsWith(prefix) ? c.req.path.slice(prefix.length) : ''
+  const objectKey = decodeURIComponent(rawKey).replace(/^\/+/, '')
+
+  if (!objectKey || objectKey.includes('..') || objectKey.startsWith('avatars/')) {
+    return c.json({ error: 'Not found' }, 404)
+  }
+
+  try {
+    const obj = await s3.send(
+      new GetObjectCommand({
+        Bucket: env.s3GalleryBucket,
+        Key: objectKey,
+      }),
+    )
+
+    if (!obj.Body) {
+      return c.json({ error: 'Not found' }, 404)
+    }
+
+    const bytes = await obj.Body.transformToByteArray()
+    const headers: Record<string, string> = {
+      'Content-Type': obj.ContentType ?? 'application/octet-stream',
+      'Cache-Control': obj.CacheControl ?? PUBLIC_IMMUTABLE_CACHE_CONTROL,
+      'X-Content-Type-Options': 'nosniff',
+    }
+    if (obj.ETag) headers.ETag = obj.ETag
+
+    return new Response(bytes as BodyInit, { status: 200, headers })
+  } catch (err) {
+    const status = (err as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode
+    if (status === 404 || status === 403) {
+      return c.json({ error: 'Not found' }, 404)
+    }
+    throw err
+  }
+})
 
 uploadRoutes.post('/admin/uploads', requireAdmin, async (c) => {
   const form = await c.req.formData()
