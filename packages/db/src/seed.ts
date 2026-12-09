@@ -523,7 +523,7 @@ async function seedObjectStorage() {
     },
   })
 
-  for (const bucket of [galleryBucket, profileBucket]) {
+  for (const bucket of new Set([galleryBucket, profileBucket])) {
     try {
       await s3.send(new HeadBucketCommand({ Bucket: bucket }))
     } catch {
@@ -531,22 +531,26 @@ async function seedObjectStorage() {
     }
   }
 
-  await s3.send(
-    new PutBucketPolicyCommand({
-      Bucket: galleryBucket,
-      Policy: JSON.stringify({
-        Version: '2012-10-17',
-        Statement: [
-          {
-            Effect: 'Allow',
-            Principal: '*',
-            Action: ['s3:GetObject'],
-            Resource: [`arn:aws:s3:::${galleryBucket}/*`],
-          },
-        ],
+  try {
+    await s3.send(
+      new PutBucketPolicyCommand({
+        Bucket: galleryBucket,
+        Policy: JSON.stringify({
+          Version: '2012-10-17',
+          Statement: [
+            {
+              Effect: 'Allow',
+              Principal: '*',
+              Action: ['s3:GetObject'],
+              Resource: [`arn:aws:s3:::${galleryBucket}/*`],
+            },
+          ],
+        }),
       }),
-    }),
-  )
+    )
+  } catch {
+    console.warn(`Skipping bucket policy update for "${galleryBucket}" (not supported by provider).`)
+  }
 
   const publicRoot = path.resolve(import.meta.dirname, '../../../public')
   let uploaded = 0
