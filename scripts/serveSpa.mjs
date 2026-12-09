@@ -84,7 +84,7 @@ const HOP_BY_HOP_HEADERS = new Set([
 ])
 
 function getCacheControl(urlPath, ext) {
-  if (urlPath === '/index.html' || ext === '.html') {
+  if (urlPath === '/index.html' || urlPath === '/sw.js' || ext === '.html' || ext === '.webmanifest') {
     return 'no-cache'
   }
   if (urlPath.startsWith('/assets/') || IMMUTABLE_EXTENSIONS.has(ext)) {
