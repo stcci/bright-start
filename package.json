@@ -22,6 +22,9 @@
     "lint:admin": "npm --workspace=admin run lint",
     "lint:portal": "npm --workspace=portal run lint",
     "lint:api": "npm --workspace=api run lint",
+    "start": "node scripts/serveSpa.mjs dist",
+    "start:admin": "npm --workspace=admin run start",
+    "start:portal": "npm --workspace=portal run start",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -14,7 +14,7 @@ interface SiteFooterProps {
   currentYear: number
   onOpenLogin: () => void
   onNavigateSection: (sectionId: string) => void
-  onNavigatePage: (page: 'faq' | 'gallery' | 'foundations' | 'widgets') => void
+  onNavigatePage: (page: 'faq' | 'gallery') => void
 }
 
 export function SiteFooter({
@@ -184,29 +184,12 @@ export function SiteFooter({
               </div>
             </div>
 
-            {/* Bottom Copyright & UI Kit Bar */}
-            <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-5 text-[14px] sm:flex-row">
+            {/* Bottom Copyright Bar */}
+            <div className="mt-6 flex items-center justify-center border-t border-white/10 pt-5 text-center text-[14px]">
               <p>
                 &copy; {currentYear} Bright Start Project. All rights reserved. • Sponsored by Jubilee
                 &amp; TEN Partners • Implemented by STCCI
               </p>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('foundations')}
-                  className="text-[#94a3b8] underline-offset-4 transition-colors hover:text-white hover:underline"
-                >
-                  Foundations
-                </button>
-                <span className="text-white/20">•</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('widgets')}
-                  className="text-[#94a3b8] underline-offset-4 transition-colors hover:text-white hover:underline"
-                >
-                  Widget Kit
-                </button>
-              </div>
             </div>
           </div>
         </div>

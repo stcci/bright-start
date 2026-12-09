@@ -166,17 +166,17 @@ export function HeroSection({
         </div>
 
         {/* Integrated Top Navigation Bar */}
-        <header className="relative z-30 flex items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-10 lg:py-6">
+        <header className="relative z-30 flex items-center justify-between gap-2 px-3.5 py-3 sm:gap-4 sm:px-8 sm:py-5 lg:px-10 lg:py-6">
           {/* Brand Logo */}
-          <a href="#hero" className="group flex items-center gap-3">
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden sm:h-14 sm:w-14">
+          <a href="#hero" className="group flex shrink-0 items-center gap-2 sm:gap-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden sm:h-14 sm:w-14">
               <img
                 src="/logo.PNG"
                 alt="BrightStart Logo"
                 className="h-full w-full scale-[2.15] object-contain transition-transform duration-200 group-hover:scale-[2.25]"
               />
             </span>
-            <span className="font-heading text-[23px] font-extrabold tracking-tight text-[#17243a] sm:text-[27px]">
+            <span className="font-heading text-[18px] font-extrabold tracking-tight text-[#17243a] sm:text-[27px]">
               Bright<span className="text-[#f08a18]">Start</span>
             </span>
           </a>
@@ -185,7 +185,7 @@ export function HeroSection({
           <div className="flex-1" />
 
           {/* Trailing Pages (FAQs, Our Gallery) + Portal Log In + Mobile Hamburger */}
-          <div className="flex items-center gap-7 sm:gap-8">
+          <div className="flex items-center gap-2 sm:gap-8">
             <nav aria-label="Primary pages" className="hidden items-center gap-7 lg:flex lg:gap-9">
               <button
                 type="button"
@@ -203,25 +203,30 @@ export function HeroSection({
               </button>
             </nav>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="bs-tactile group inline-flex items-center gap-3 rounded-full bg-[#17243a] py-2 pr-2 pl-6 font-heading text-[15.5px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(23,36,58,0.45)] hover:bg-[#28458b] sm:text-[16.5px]"
+                className="bs-tactile group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#17243a] py-1.5 pr-1.5 pl-3.5 font-heading text-[12.5px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(23,36,58,0.45)] hover:bg-[#28458b] sm:gap-3 sm:py-2 sm:pr-2 sm:pl-6 sm:text-[16.5px]"
               >
                 <span>Portal Log In</span>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#17243a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowUpRight className="h-4 w-4" />
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#17243a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-9 sm:w-9">
+                  <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
               </button>
 
               <button
                 type="button"
                 aria-label="Toggle navigation menu"
+                aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e7e5df] bg-white text-[#17243a] lg:hidden"
+                className="bs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e7e5df] bg-white text-[#17243a] sm:h-11 sm:w-11 lg:hidden"
               >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {mobileMenuOpen ? (
+                  <X className="h-4 w-4 sm:h-5 sm:w-5" />
+                ) : (
+                  <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
+                )}
               </button>
             </div>
           </div>

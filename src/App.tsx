@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowUpRight,
-} from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { GalleryApp } from '@/apps/gallery/GalleryApp'
 import { AboutJourneySection } from '@/components/brightstart/AboutJourneySection'
 import { CoastalDistrictsSection } from '@/components/brightstart/CoastalDistrictsSection'
 import { FaqPage } from '@/components/brightstart/FaqPage'
-import { FoundationsShowcase } from '@/components/brightstart/FoundationsShowcase'
 import { HeroSection } from '@/components/brightstart/HeroSection'
 import { LmsPortalSection } from '@/components/brightstart/LmsPortalSection'
 import { PartnersShowcase } from '@/components/brightstart/PartnersShowcase'
@@ -23,21 +19,24 @@ import { SectionRailNav } from '@/components/brightstart/SectionRailNav'
 import { SiteFooter } from '@/components/brightstart/SiteFooter'
 import { SplashScreen } from '@/components/brightstart/SplashScreen'
 import { SubpageHeader } from '@/components/brightstart/SubpageHeader'
-import { WidgetCardsShowcase } from '@/components/brightstart/WidgetCardsShowcase'
 
-type ViewMode = 'landing' | 'faq' | 'gallery' | 'login' | 'foundations' | 'widgets'
+type ViewMode = 'landing' | 'faq' | 'gallery' | 'login'
 
 function getViewFromHash(): ViewMode {
   const hash = window.location.hash
   if (hash === '#/faq') return 'faq'
   if (hash === '#/gallery') return 'gallery'
   if (hash === '#/login') return 'login'
-  if (hash === '#/foundations') return 'foundations'
-  if (hash === '#/widgets') return 'widgets'
   return 'landing'
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
+
+const PORTAL_LOGIN_URL = (() => {
+  const configured = (import.meta.env.VITE_PORTAL_APP_URL ?? '').trim().replace(/\/$/, '')
+  if (configured) return `${configured}/login`
+  return import.meta.env.DEV ? 'http://localhost:5176/login' : null
+})()
 
 const HOMEPAGE_CRITICAL_ASSETS = [
   '/hero-student.png',
@@ -106,11 +105,21 @@ export function App() {
   )
 
   const openLoginScreen = useCallback(() => {
+    if (PORTAL_LOGIN_URL) {
+      window.location.assign(PORTAL_LOGIN_URL)
+      return
+    }
     if (view !== 'login') {
       setPreviousView(view)
     }
     navigateToPage('login')
   }, [navigateToPage, view])
+
+  useEffect(() => {
+    if (view === 'login' && PORTAL_LOGIN_URL) {
+      window.location.replace(PORTAL_LOGIN_URL)
+    }
+  }, [view])
 
   const handleSplashRevealStart = useCallback(() => {
     setHeroRevealed(true)
@@ -161,29 +170,29 @@ export function App() {
       {/* Floating Sticky Pill Header (appears smoothly after scrolling past the hero) */}
       {view === 'landing' && (
         <div
-          className={`fixed inset-x-0 top-4 z-40 flex justify-center px-4 transition-all duration-300 ${
+          className={`fixed inset-x-0 top-2.5 z-40 flex justify-center px-3 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:top-4 sm:px-4 ${
             scrolledPastHero
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none -translate-y-4 opacity-0'
           }`}
         >
-          <div className="flex w-full max-w-[1040px] items-center justify-between gap-4 rounded-full border border-[#e5e3dc] bg-white/92 py-2.5 pr-2.5 pl-6 shadow-[0_18px_42px_-16px_rgba(23,36,58,0.22)] backdrop-blur-md">
-            <a href="#hero" className="flex items-center gap-2.5">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden sm:h-11 sm:w-11">
+          <div className="flex w-full max-w-[1040px] items-center justify-between gap-2 rounded-full border border-[#e5e3dc] bg-white/92 py-1.5 pr-1.5 pl-3.5 shadow-[0_18px_42px_-16px_rgba(23,36,58,0.22)] backdrop-blur-md sm:gap-4 sm:py-2.5 sm:pr-2.5 sm:pl-6">
+            <a href="#hero" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden sm:h-11 sm:w-11">
                 <img
                   src="/logo.PNG"
                   alt="BrightStart"
                   className="h-full w-full scale-[2.15] object-contain"
                 />
               </span>
-              <span className="font-heading text-[19px] font-extrabold tracking-tight text-[#17243a] sm:text-[21px]">
+              <span className="font-heading text-[16.5px] font-extrabold tracking-tight text-[#17243a] sm:text-[21px]">
                 Bright<span className="text-[#f08a18]">Start</span>
               </span>
             </a>
 
             <div className="flex-1" />
 
-            <div className="flex items-center gap-6 sm:gap-8">
+            <div className="flex items-center gap-3 sm:gap-8">
               <nav aria-label="Floating header pages" className="hidden items-center gap-6 md:flex md:gap-8">
                 <button
                   type="button"
@@ -204,55 +213,16 @@ export function App() {
               <button
                 type="button"
                 onClick={openLoginScreen}
-                className="bs-tactile group inline-flex items-center gap-2.5 rounded-full bg-[#17243a] py-2 pr-2 pl-5 font-heading text-[15px] font-semibold text-white hover:bg-[#28458b] sm:text-[16px]"
+                className="bs-tactile group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#17243a] py-1.5 pr-1.5 pl-3.5 font-heading text-[12.5px] font-semibold text-white hover:bg-[#28458b] sm:gap-2.5 sm:py-2 sm:pr-2 sm:pl-5 sm:text-[16px]"
               >
                 <span>Portal Log In</span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#17243a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowUpRight className="h-4 w-4" />
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#17243a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-8 sm:w-8">
+                  <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
               </button>
             </div>
           </div>
         </div>
-      )}
-
-      {/* Design System Showcase Top Bar (when inspecting Foundations or Widget Kit) */}
-      {(view === 'foundations' || view === 'widgets') && (
-        <header className="sticky top-0 z-40 border-b border-[#e5e3dc] bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6">
-            <button
-              type="button"
-              onClick={() => navigateToPage('landing')}
-              className="inline-flex items-center gap-2 rounded-full border border-[#e5e3dc] bg-[#f6f6f3] px-4 py-2 text-xs font-semibold text-[#17243a] transition-colors hover:bg-[#ebe8e0]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to Website
-            </button>
-            <div className="flex items-center gap-1 rounded-full border border-[#e5e3dc] bg-[#f6f6f3] p-1">
-              <button
-                type="button"
-                onClick={() => navigateToPage('foundations')}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
-                  view === 'foundations'
-                    ? 'bg-[#17243a] text-white'
-                    : 'text-[#64748b] hover:text-[#17243a]'
-                }`}
-              >
-                Foundations
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateToPage('widgets')}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
-                  view === 'widgets'
-                    ? 'bg-[#17243a] text-white'
-                    : 'text-[#64748b] hover:text-[#17243a]'
-                }`}
-              >
-                Widget Kit
-              </button>
-            </div>
-          </div>
-        </header>
       )}
 
       {/* Standalone FAQ Subpage Header */}
@@ -266,16 +236,7 @@ export function App() {
         />
       )}
 
-      {view === 'widgets' ? (
-        <div key="route-widgets" className="bs-page-enter">
-          <WidgetCardsShowcase />
-        </div>
-      ) : view === 'foundations' ? (
-        <div key="route-foundations" className="bs-page-enter">
-          <FoundationsShowcase />
-        </div>
-      ) : (
-        <main key={`route-${view}`} className="bs-page-enter">
+      <main key={`route-${view}`} className="bs-page-enter">
           {view === 'faq' ? (
             <FaqPage />
           ) : (
@@ -402,7 +363,6 @@ export function App() {
             onNavigatePage={navigateToPage}
           />
         </main>
-      )}
 
       {/* Expanding Accordion School & District Photo Lightbox */}
       <SchoolLightboxModal

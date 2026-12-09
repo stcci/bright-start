@@ -266,7 +266,7 @@ export const STCCI_PROFILE = {
   logo: '/stcci.png',
   url: 'https://stcci.org',
   headlineTop: 'Implementing Bright Start',
-  headlineBottom: 'Across Coastal Ghana.',
+  headlineBottom: "Across Ghana's Western Region Coast.",
   summary:
     'As the implementing partner of the Bright Start Project, the Sekondi-Takoradi Chamber of Commerce & Industry (STCCI) leads on-the-ground coordination and delivery across the 7 coastal districts of the Western Region of Ghana.',
   efforts: [
