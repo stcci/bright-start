@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { api } from '@/api'
 import { useAuth } from '@/context/useAuth'
 
@@ -55,14 +55,17 @@ export function LoginPage() {
 
   return (
     <div className="bs-admin-login-page">
-      <div className="bs-admin-login-shell bs-page-enter">
-        {/* Left Form Panel */}
+      <div className="bs-admin-login-card bs-page-enter">
         <div className="flex flex-col justify-center px-7 py-10 sm:px-11 sm:py-12">
           <div className="mx-auto w-full max-w-[23.5rem]">
             {/* Brand Lockup */}
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 ring-1 ring-[#e2e8f0]">
-                <img src="/logo.PNG" alt="BrightStart" className="h-full w-full object-contain" />
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f8fafc] ring-1 ring-[#e2e8f0]">
+                <img
+                  src="/logo.PNG"
+                  alt="BrightStart"
+                  className="h-full w-full scale-[2.15] object-contain"
+                />
               </span>
               <div>
                 <p className="font-heading text-[18px] leading-tight font-extrabold tracking-[-0.02em] text-[#17243a]">
@@ -77,12 +80,8 @@ export function LoginPage() {
             {mode === 'login' ? (
               <>
                 <div className="mt-7">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f1f5fb] px-3 py-1 text-[11.5px] font-bold tracking-[0.08em] text-[#28458b] uppercase">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Administrator Access
-                  </span>
-                  <h1 className="mt-3 font-heading text-[28px] leading-tight font-extrabold tracking-[-0.025em] text-[#17243a]">
-                    Sign in to Admin
+                  <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-[-0.025em] text-[#17243a]">
+                    Welcome back
                   </h1>
                 </div>
 
@@ -132,7 +131,7 @@ export function LoginPage() {
                           setError('')
                           setResetSent(false)
                         }}
-                        className="text-[13px] font-semibold text-[#28458b] hover:text-[#e58d0b]"
+                        className="rounded text-[13px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#e58d0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
                       >
                         Forgot password?
                       </button>
@@ -152,7 +151,7 @@ export function LoginPage() {
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute top-1/2 right-4 -translate-y-1/2 text-[#94a3b8] hover:text-[#17243a]"
+                        className="absolute top-1/2 right-4 -translate-y-1/2 rounded text-[#94a3b8] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#17243a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4.5 w-4.5" />
@@ -169,7 +168,7 @@ export function LoginPage() {
                     aria-busy={submitting}
                     className="bs-tactile mt-2 w-full rounded-full bg-[#28458b] py-3.5 font-heading text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(40,69,139,0.65)] hover:bg-[#1f3770] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {submitting ? 'Signing in…' : 'Sign in to Admin Console'}
+                    {submitting ? 'Signing in…' : 'Sign in'}
                   </button>
                 </form>
               </>
@@ -182,7 +181,7 @@ export function LoginPage() {
                     setError('')
                     setResetSent(false)
                   }}
-                  className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#28458b] hover:text-[#17243a]"
+                  className="inline-flex items-center gap-1.5 rounded text-[13.5px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#17243a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   <span>Back to sign in</span>
@@ -241,18 +240,6 @@ export function LoginPage() {
                 )}
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Right Brand Visual Panel */}
-        <div className="bs-admin-login-art">
-          <div className="relative z-10 text-white">
-            <p className="text-[11.5px] font-extrabold tracking-[0.14em] text-[#f9a21a] uppercase">
-              Jubilee &amp; TEN Partners · STCCI
-            </p>
-            <h2 className="mt-2 font-editorial text-[30px] leading-[1.2] font-semibold">
-              BrightStart Operations
-            </h2>
           </div>
         </div>
       </div>
