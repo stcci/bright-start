@@ -238,6 +238,12 @@ const server = http.createServer((req, res) => {
 
   const privateApp = isPrivateAppRequest(req)
 
+  if (!privateApp && decodedPath === '/sw.js') {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Not Found')
+    return
+  }
+
   if (privateApp && decodedPath === '/robots.txt') {
     const body = 'User-agent: *\nDisallow: /\n'
     res.writeHead(200, {

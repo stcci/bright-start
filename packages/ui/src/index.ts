@@ -45,4 +45,7 @@ export {
   type SplitTabItem,
   type SplitTabOverlayProps,
 } from './overlay/SplitTabOverlay'
-export { registerServiceWorker } from './pwa/registerServiceWorker'
+export {
+  registerServiceWorker,
+  unregisterServiceWorkers,
+} from './pwa/registerServiceWorker'
