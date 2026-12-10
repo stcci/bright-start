@@ -14,9 +14,9 @@ interface RouteSeoSpec {
 
 const ROUTE_SEO: Record<PublicView, RouteSeoSpec> = {
   landing: {
-    title: 'Bright Start — Inspiring Excellence Through STEM Education',
+    title: "Bright Start (Jubilee & TEN Partners) — STEM Education in Ghana's Western Region",
     description:
-      "Bright Start is a STEM education initiative backed by the Jubilee and TEN Partners consortium and implemented by STCCI across 14 partner schools and 7 coastal districts in Ghana's Western Region.",
+      "The Jubilee & TEN Bright Start Project is a 3-year STEM education initiative implemented by STCCI across 14 partner schools and 7 coastal districts in Ghana's Western Region.",
     canonicalUrl: `${SITE_ORIGIN}/`,
     robots: 'index, follow, max-image-preview:large',
   },

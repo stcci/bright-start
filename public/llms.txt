@@ -1,0 +1,39 @@
+# Jubilee & TEN Bright Start Project (Western Region, Ghana)
+
+> Public overview of the Bright Start Project — a three-year STEM education initiative backed by the Jubilee & TEN Partners consortium and implemented by the Sekondi-Takoradi Chamber of Commerce & Industry (STCCI) across 7 coastal districts and 14 partner schools in Ghana's Western Region. Distinct from unrelated organizations named Bright Start outside Ghana.
+
+## Quick Facts
+
+- **Official Name:** Bright Start Project (Jubilee & TEN Partners Initiative)
+- **Region:** Western Region, Ghana (7 coastal districts)
+- **Scale:** 14 partner public schools, 1,000+ students reached over 3 years
+- **Sponsor Consortium (Jubilee & TEN Partners):** Tullow Ghana (Lead Field Operator), Kosmos Energy, PetroSA, GNPC, and Explorco
+- **Implementing Partner:** Sekondi-Takoradi Chamber of Commerce & Industry (STCCI)
+- **Public Desk Contact:** stcci.ghana@gmail.com | +233 24 469 4781
+
+## Core Pillars
+
+1. **Teacher Capacity Building:** Modern teaching methodologies, STEM-focused workshops, and continuous professional development.
+2. **Teaching & Learning Materials:** STEM kits, digital tools, structured lesson plans, and Learning Management System (LMS) access.
+3. **Infrastructural Support:** Building, renovating, and equipping classrooms, science labs, and school learning spaces.
+
+## Participating Districts & Partner Schools (Public Directory)
+
+- **Ahanta-West Municipal Assembly (Agona Nkwanta):** Cape 3 Points M/A Basic School (Cape Three Points), Miemia M/A Basic School (Miemia)
+- **Shama District Assembly (Shama):** Shama Junction D/A Primary School (Shama Junction), Abuesi Methodist Basic School (A & B) (Abuesi)
+- **Sekondi-Takoradi Metropolitan Assembly — STMA (Sekondi-Takoradi):** St. John The Baptist Catholic Primary (Essaman), Gethsemane M/A Basic School (Sekondi-Takoradi)
+- **Effia-Kwesimintsim Municipal Assembly — EKMA (Kwesimintsim):** Tanokrom M/A Basic School (A & B) (Tanokrom), Whindo Methodist Primary/KG School (Whindo)
+- **Nzema-East Municipal Assembly (Axim):** Brawire/Akyinim M/A Basic School (Brawire • Akyinim), Apewosika M/A Basic School (Apewosika)
+- **Ellembelle District Assembly (Nkroful):** Ankobra Catholic Basic School (Ankobra), Santaso M/A Primary/JHS School (Santaso)
+- **Jomoro Municipal Assembly (Half Assini):** Nana Ayebie Amihere M/A Basic School (Half Assini), Effasu M/A Primary and JHS (Effasu)
+
+## Public Pages
+
+- [Homepage & Overview](https://stccijubileebrightstart.org/)
+- [Public Gallery & Impact Stories](https://stccijubileebrightstart.org/gallery)
+- [Frequently Asked Questions](https://stccijubileebrightstart.org/faq)
+
+## Privacy & Access Boundary
+
+- **Publicly accessible:** Program overview, partner consortium details, district and school names, public FAQ, and approved public gallery items/stories.
+- **Protected behind authentication (not crawlable):** Full LMS lesson materials, quizzes, student/educator records, user accounts, and operational M&E analytics live on authenticated subdomains (`portal.stccijubileebrightstart.org` and `admin.stccijubileebrightstart.org`), enforced via server-side authentication (`401`/`403`) and marked `noindex, nofollow`.
