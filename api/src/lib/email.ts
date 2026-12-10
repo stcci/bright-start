@@ -300,7 +300,7 @@ function buildPasswordResetOtpEmailContent(input: PasswordResetOtpEmailInput): {
 } {
   const portalName = getPortalDisplayName(input.targetPortal)
   const dateLabel = formatFullUtcTimestamp(input.requestedAtIso)
-  const subject = `Your BrightStart verification code: ${input.code}`
+  const subject = "Here's your one-time verification code."
 
   const attemptLines = [
     `Account: ${input.toEmail}`,
@@ -311,14 +311,13 @@ function buildPasswordResetOtpEmailContent(input: PasswordResetOtpEmailInput): {
   ]
 
   const text = [
-    `Reset your password with this code in the next 20 minutes.`,
+    'Reset your password with this code in the next 20 minutes.',
     '',
-    `Hello ${input.fullName},`,
-    `Finish resetting your ${portalName} password by entering this one-time verification code on the sign-in screen:`,
+    `Finish resetting your ${portalName} password with this one-time verification code:`,
     '',
     input.code,
     '',
-    'If you did not make this request and have concerns about someone trying to access your account, please contact STCCI support.',
+    "If you didn't make this request and have concerns about someone trying to access your account, please contact STCCI support.",
     '',
     'Verification attempt info:',
     ...attemptLines,
@@ -335,22 +334,13 @@ function buildPasswordResetOtpEmailContent(input: PasswordResetOtpEmailInput): {
   const safeDate = escapeHtml(dateLabel)
 
   const bodyHtml = `
-    <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155;">
-      Hello <strong>${safeName}</strong>, return to your <strong>${safePortal}</strong> sign-in screen and enter this one-time code to set a new password.
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#334155;">
+      Hello <strong>${safeName}</strong>, your one-time verification code for <strong>${safePortal}</strong> is:
     </p>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;background-color:#f8fafc;border:1px solid #dbe2ec;border-radius:14px;">
-      <tr>
-        <td align="center" style="padding:22px 16px;">
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;margin-bottom:8px;">
-            One-Time Verification Code
-          </div>
-          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:0.22em;color:#17243a;">
-            ${safeCode}
-          </div>
-        </td>
-      </tr>
-    </table>
+    <div style="margin:0 0 22px;padding:18px 20px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;text-align:center;">
+      <p style="margin:0;font-size:28px;line-height:1.25;font-weight:700;color:#17243a;">${safeCode}</p>
+    </div>
 
     <p style="margin:0 0 26px;font-size:14px;line-height:1.6;color:#475569;">
       If you didn't make this request and have concerns about someone trying to access your account, please contact <a href="${PUBLIC_SITE_URL}/#faq" style="color:#28458b;font-weight:600;text-decoration:underline;">STCCI support</a>.
