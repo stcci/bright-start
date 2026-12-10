@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { FloatingToast, type FloatingToastData } from '@brightstart/ui'
 import { api } from '@/api'
 import { useAuth } from '@/context/useAuth'
 
@@ -13,18 +14,24 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [resetSent, setResetSent] = useState(false)
+
+  const dismissToast = useCallback(() => setToast(null), [])
 
   const publicSiteUrl = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    setError('')
+    setToast(null)
 
     if (mode === 'forgot') {
       if (!email.trim()) {
-        setError('Enter your portal email address to receive a reset link.')
+        setToast({
+          kind: 'error',
+          title: 'Email required',
+          message: 'Enter your portal email address to receive a reset link.',
+        })
         return
       }
       setSubmitting(true)
@@ -32,7 +39,12 @@ export function LoginPage() {
         await api.forgotPassword(email.trim())
         setResetSent(true)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to send reset link. Please try again.')
+        setToast({
+          kind: 'error',
+          title: 'Reset failed',
+          message:
+            err instanceof Error ? err.message : 'Unable to send reset link. Please try again.',
+        })
       } finally {
         setSubmitting(false)
       }
@@ -40,7 +52,11 @@ export function LoginPage() {
     }
 
     if (!email.trim() || !password) {
-      setError('Please enter both your email address and password.')
+      setToast({
+        kind: 'error',
+        title: 'Missing credentials',
+        message: 'Please enter both your email address and password.',
+      })
       return
     }
 
@@ -49,7 +65,11 @@ export function LoginPage() {
       await login(email.trim(), password)
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.')
+      setToast({
+        kind: 'error',
+        title: 'Sign-in failed',
+        message: err instanceof Error ? err.message : 'Unable to sign in. Please try again.',
+      })
     } finally {
       setSubmitting(false)
     }
@@ -57,6 +77,7 @@ export function LoginPage() {
 
   return (
     <div className="bs-portal-login-page">
+      <FloatingToast toast={toast} onDismiss={dismissToast} />
       <div className="bs-portal-login-card bs-page-enter">
         <div className="flex flex-col justify-center px-7 py-10 sm:px-11 sm:py-12">
           <div className="mx-auto w-full max-w-[23.5rem]">
@@ -97,15 +118,6 @@ export function LoginPage() {
                 </div>
 
                 <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
-                  {error && (
-                    <div
-                      role="alert"
-                      className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-                    >
-                      {error}
-                    </div>
-                  )}
-
                   <div>
                     <label
                       htmlFor="portal-email"
@@ -139,7 +151,7 @@ export function LoginPage() {
                         type="button"
                         onClick={() => {
                           setMode('forgot')
-                          setError('')
+                          setToast(null)
                           setResetSent(false)
                         }}
                         className="rounded text-[13px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#e58d0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
@@ -189,7 +201,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => {
                     setMode('login')
-                    setError('')
+                    setToast(null)
                     setResetSent(false)
                   }}
                   className="inline-flex items-center gap-1.5 rounded text-[13.5px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#17243a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
@@ -212,14 +224,6 @@ export function LoginPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-                    {error && (
-                      <div
-                        role="alert"
-                        className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
-                      >
-                        {error}
-                      </div>
-                    )}
                     <div>
                       <label
                         htmlFor="portal-reset-email"

@@ -1,0 +1,20 @@
+@keyframes bs-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.progressBar {
+  transform-origin: left center;
+  animation: bs-toast-countdown linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBar {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

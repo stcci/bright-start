@@ -20,6 +20,12 @@ export {
   type ConfirmationModalVariant,
 } from './feedback/ConfirmationModal'
 export {
+  FloatingToast,
+  type FloatingToastData,
+  type FloatingToastKind,
+  type FloatingToastProps,
+} from './feedback/FloatingToast'
+export {
   SidebarToggleIcon,
   type SidebarToggleIconProps,
 } from './icons/SidebarToggleIcon'
