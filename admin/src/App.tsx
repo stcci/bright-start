@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { AdminLayout } from '@/components/AdminLayout'
 import { LoginPage } from '@/pages/LoginPage'
 import { AcceptInvitePage } from '@/pages/AcceptInvitePage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { GalleryMediaPage } from '@/modules/gallery/GalleryMediaPage'
 import { GalleryMediaUploadPage } from '@/modules/gallery/GalleryMediaUploadPage'
 import { GalleryStoriesPage } from '@/modules/gallery/GalleryStoriesPage'
@@ -25,6 +26,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/invite/:token" element={<AcceptInvitePage />} />
+          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminLayout />}>

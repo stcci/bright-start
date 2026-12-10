@@ -144,3 +144,42 @@ export const userInvitations = identitySchema.table(
       .where(sql`${t.acceptedAt} IS NULL AND ${t.revokedAt} IS NULL`),
   ],
 )
+
+export const passwordResets = identitySchema.table(
+  'password_resets',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    targetPortal: text('target_portal').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'password_resets_email_chk',
+      sql`char_length(${t.email}) BETWEEN 1 AND 254 AND ${t.email} = lower(${t.email})`,
+    ),
+    check(
+      'password_resets_target_portal_chk',
+      sql`${t.targetPortal} IN ('admin', 'portal')`,
+    ),
+    check(
+      'password_resets_expiry_chk',
+      sql`${t.expiresAt} > ${t.createdAt}`,
+    ),
+    index('idx_password_resets_user_active')
+      .on(t.userId)
+      .where(sql`${t.usedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+    index('idx_password_resets_pending_expiry')
+      .on(t.expiresAt)
+      .where(sql`${t.usedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+  ],
+)

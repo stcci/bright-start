@@ -1,11 +1,12 @@
 import crypto from 'node:crypto'
 import { type Context, Hono } from 'hono'
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
-import { schools, users } from '@brightstart/db'
+import { passwordResets, schools, users } from '@brightstart/db'
 import { env } from '../env.ts'
-import { recordLoginEvent } from '../lib/audit.ts'
-import { db } from '../lib/db.ts'
+import { recordAuditLog, recordLoginEvent } from '../lib/audit.ts'
+import { db, pool } from '../lib/db.ts'
+import { sendPasswordResetEmail } from '../lib/email.ts'
 import { resolveAvatarUrl, resolveUserScopeLabels } from '../lib/profile.ts'
 import { getClientIp } from '../lib/request.ts'
 import {
@@ -16,12 +17,16 @@ import {
   setSessionCookie,
 } from '../lib/session.ts'
 import {
+  extractWorkosErrorMessage,
   extractWorkosSessionId,
   getWorkOS,
   isWorkOSConfigured,
+  splitFullName,
 } from '../lib/workos.ts'
 
 export const authRoutes = new Hono()
+
+const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -31,6 +36,63 @@ const loginSchema = z.object({
 const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
 })
+
+const completePasswordResetSchema = z.object({
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(200)
+    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+    .regex(/[a-z]/, 'Password must contain a lowercase letter')
+    .regex(/\d/, 'Password must contain a number'),
+})
+
+function hashResetToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex')
+}
+
+function buildResetUrl(scope: AuthScope, rawToken: string): string {
+  const base = (scope === 'admin' ? env.adminAppUrl : env.portalAppUrl).replace(/\/+$/, '')
+  return `${base}/reset-password/${encodeURIComponent(rawToken)}`
+}
+
+let ensurePasswordResetsPromise: Promise<void> | null = null
+
+function ensurePasswordResetsTable(): Promise<void> {
+  if (!ensurePasswordResetsPromise) {
+    ensurePasswordResetsPromise = pool
+      .query(`
+        CREATE TABLE IF NOT EXISTS "identity"."password_resets" (
+          "id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+          "user_id" uuid NOT NULL,
+          "email" text NOT NULL,
+          "token_hash" text NOT NULL,
+          "target_portal" text NOT NULL,
+          "expires_at" timestamp with time zone NOT NULL,
+          "used_at" timestamp with time zone,
+          "revoked_at" timestamp with time zone,
+          "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+          CONSTRAINT "password_resets_token_hash_unique" UNIQUE("token_hash"),
+          CONSTRAINT "password_resets_email_chk" CHECK (char_length("identity"."password_resets"."email") BETWEEN 1 AND 254 AND "identity"."password_resets"."email" = lower("identity"."password_resets"."email")),
+          CONSTRAINT "password_resets_target_portal_chk" CHECK ("identity"."password_resets"."target_portal" IN ('admin', 'portal')),
+          CONSTRAINT "password_resets_expiry_chk" CHECK ("identity"."password_resets"."expires_at" > "identity"."password_resets"."created_at")
+        );
+        DO $$ BEGIN
+          ALTER TABLE "identity"."password_resets" ADD CONSTRAINT "password_resets_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;
+        EXCEPTION
+          WHEN duplicate_object THEN null;
+        END $$;
+        CREATE INDEX IF NOT EXISTS "idx_password_resets_user_active" ON "identity"."password_resets" USING btree ("user_id") WHERE "identity"."password_resets"."used_at" IS NULL AND "identity"."password_resets"."revoked_at" IS NULL;
+        CREATE INDEX IF NOT EXISTS "idx_password_resets_pending_expiry" ON "identity"."password_resets" USING btree ("expires_at") WHERE "identity"."password_resets"."used_at" IS NULL AND "identity"."password_resets"."revoked_at" IS NULL;
+      `)
+      .then(() => undefined)
+      .catch((err) => {
+        ensurePasswordResetsPromise = null
+        throw err
+      })
+  }
+  return ensurePasswordResetsPromise
+}
 
 type AuthScope = 'admin' | 'portal'
 
@@ -257,29 +319,284 @@ async function handlePasswordLogin(c: Context, scope: AuthScope) {
   })
 }
 
-async function handleForgotPassword(c: Context) {
+async function handleForgotPassword(c: Context, scope: AuthScope) {
   const rawBody: unknown = await c.req.json().catch(() => null)
   const parsed = forgotPasswordSchema.safeParse(rawBody)
   if (!parsed.success) {
     return c.json({ error: 'Please enter a valid email address.' }, 400)
   }
 
-  if (isWorkOSConfigured()) {
-    try {
-      const workos = getWorkOS()
-      await workos.userManagement.createPasswordReset({ email: parsed.data.email })
-    } catch {
-      // Never disclose whether an email address exists
+  const normalizedEmail = parsed.data.email
+
+  try {
+    await ensurePasswordResetsTable()
+
+    const [userRow] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1)
+
+    if (userRow && userRow.isActive && isRoleAllowedInScope(userRow.role, scope)) {
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS)
+      const rawToken = crypto.randomBytes(32).toString('base64url')
+      const tokenHash = hashResetToken(rawToken)
+      const resetUrl = buildResetUrl(scope, rawToken)
+
+      await db
+        .update(passwordResets)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(passwordResets.userId, userRow.id),
+            isNull(passwordResets.usedAt),
+            isNull(passwordResets.revokedAt),
+          ),
+        )
+
+      const [createdReset] = await db
+        .insert(passwordResets)
+        .values({
+          userId: userRow.id,
+          email: userRow.email,
+          tokenHash,
+          targetPortal: scope,
+          expiresAt,
+        })
+        .returning({ id: passwordResets.id })
+
+      await sendPasswordResetEmail({
+        toEmail: userRow.email,
+        fullName: userRow.fullName,
+        resetUrl,
+        expiresAtIso: expiresAt.toISOString(),
+        targetPortal: scope,
+      })
+
+      await recordAuditLog({
+        actorId: userRow.id,
+        actorRole: userRow.role,
+        action: 'identity.password_reset_requested',
+        entitySchema: 'identity',
+        entityTable: 'password_resets',
+        entityId: createdReset.id,
+        metadata: { targetPortal: scope },
+      })
     }
+  } catch (err) {
+    // Log diagnostics internally while keeping the HTTP response neutral
+    console.error('[Password reset request failed]', err instanceof Error ? err.message : err)
   }
 
   return c.json({ success: true })
 }
 
+type ValidPasswordResetResult =
+  | {
+      ok: true
+      reset: typeof passwordResets.$inferSelect
+      user: typeof users.$inferSelect
+    }
+  | {
+      ok: false
+      status: 404 | 410
+      error: string
+      errorCode: string
+    }
+
+async function loadValidPasswordReset(rawToken: string): Promise<ValidPasswordResetResult> {
+  if (!rawToken || rawToken.length < 16) {
+    return {
+      ok: false,
+      status: 404,
+      error: 'This password reset link is invalid.',
+      errorCode: 'password_reset_invalid',
+    }
+  }
+
+  await ensurePasswordResetsTable()
+
+  const [reset] = await db
+    .select()
+    .from(passwordResets)
+    .where(eq(passwordResets.tokenHash, hashResetToken(rawToken)))
+    .limit(1)
+
+  if (!reset) {
+    return {
+      ok: false,
+      status: 404,
+      error: 'This password reset link is invalid.',
+      errorCode: 'password_reset_invalid',
+    }
+  }
+  if (reset.revokedAt) {
+    return {
+      ok: false,
+      status: 410,
+      error: 'A newer password reset link was issued. Please use the latest email sent to you.',
+      errorCode: 'password_reset_revoked',
+    }
+  }
+  if (reset.usedAt) {
+    return {
+      ok: false,
+      status: 410,
+      error: 'This password reset link has already been used.',
+      errorCode: 'password_reset_used',
+    }
+  }
+  if (reset.expiresAt.getTime() <= Date.now()) {
+    return {
+      ok: false,
+      status: 410,
+      error: 'This password reset link has expired. Request a new one from the sign-in screen.',
+      errorCode: 'password_reset_expired',
+    }
+  }
+
+  const [userRow] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, reset.userId))
+    .limit(1)
+
+  if (!userRow || !userRow.isActive) {
+    return {
+      ok: false,
+      status: 410,
+      error: 'This account is no longer active.',
+      errorCode: 'account_inactive',
+    }
+  }
+
+  return { ok: true, reset, user: userRow }
+}
+
+authRoutes.get('/password-resets/:token', async (c) => {
+  const result = await loadValidPasswordReset(c.req.param('token'))
+  if (!result.ok) {
+    return c.json({ error: result.error, errorCode: result.errorCode }, result.status)
+  }
+
+  return c.json({
+    ok: true,
+    reset: {
+      email: result.user.email,
+      fullName: result.user.fullName,
+      targetPortal: result.reset.targetPortal === 'admin' ? 'admin' : 'portal',
+      expiresAt: result.reset.expiresAt.toISOString(),
+    },
+  })
+})
+
+authRoutes.post('/password-resets/:token/complete', async (c) => {
+  const rawBody: unknown = await c.req.json().catch(() => null)
+  const parsed = completePasswordResetSchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return c.json(
+      {
+        error: parsed.error.issues[0]?.message ?? 'Password does not meet security requirements.',
+        errorCode: 'validation_failed',
+      },
+      400,
+    )
+  }
+
+  const result = await loadValidPasswordReset(c.req.param('token'))
+  if (!result.ok) {
+    return c.json({ error: result.error, errorCode: result.errorCode }, result.status)
+  }
+
+  const { reset, user: userRow } = result
+  const { password } = parsed.data
+  let workosId = userRow.workosId
+
+  if (isWorkOSConfigured()) {
+    try {
+      const workos = getWorkOS()
+      const existingList = await workos.userManagement.listUsers({ email: userRow.email })
+      const existingWorkos = existingList.data[0]
+
+      if (existingWorkos) {
+        const updated = await workos.userManagement.updateUser({
+          userId: existingWorkos.id,
+          password,
+          emailVerified: true,
+        })
+        workosId = updated.id
+      } else {
+        const { firstName, lastName } = splitFullName(userRow.fullName)
+        const created = await workos.userManagement.createUser({
+          email: userRow.email,
+          password,
+          firstName,
+          lastName,
+          emailVerified: true,
+        })
+        workosId = created.id
+      }
+    } catch (err) {
+      return c.json(
+        {
+          error: extractWorkosErrorMessage(err, 'Unable to update your password.'),
+          errorCode: 'auth_provider_error',
+        },
+        400,
+      )
+    }
+  } else if (!env.allowDevAuth) {
+    return c.json({ error: 'Authentication service is not configured.' }, 503)
+  }
+
+  const now = new Date()
+
+  if (workosId !== userRow.workosId) {
+    await db
+      .update(users)
+      .set({ workosId, updatedAt: now })
+      .where(eq(users.id, userRow.id))
+  }
+
+  await db
+    .update(passwordResets)
+    .set({ usedAt: now })
+    .where(eq(passwordResets.id, reset.id))
+
+  await db
+    .update(passwordResets)
+    .set({ revokedAt: now })
+    .where(
+      and(
+        eq(passwordResets.userId, userRow.id),
+        ne(passwordResets.id, reset.id),
+        isNull(passwordResets.usedAt),
+        isNull(passwordResets.revokedAt),
+      ),
+    )
+
+  await recordAuditLog({
+    actorId: userRow.id,
+    actorRole: userRow.role,
+    action: 'identity.password_reset_completed',
+    entitySchema: 'identity',
+    entityTable: 'users',
+    entityId: userRow.id,
+    metadata: { email: userRow.email, targetPortal: reset.targetPortal },
+  })
+
+  return c.json({
+    ok: true,
+    email: userRow.email,
+    targetPortal: reset.targetPortal === 'admin' ? 'admin' : 'portal',
+  })
+})
+
 // — Admin Console auth endpoints —
 authRoutes.get('/admin/me', (c) => handleGetMe(c, 'admin'))
 authRoutes.post('/admin/login', (c) => handlePasswordLogin(c, 'admin'))
-authRoutes.post('/admin/forgot-password', handleForgotPassword)
+authRoutes.post('/admin/forgot-password', (c) => handleForgotPassword(c, 'admin'))
 authRoutes.post('/admin/logout', (c) => {
   clearSessionCookie(c)
   return c.json({ success: true })
@@ -288,7 +605,7 @@ authRoutes.post('/admin/logout', (c) => {
 // — Non-Admin Portal auth endpoints —
 authRoutes.get('/portal/me', (c) => handleGetMe(c, 'portal'))
 authRoutes.post('/portal/login', (c) => handlePasswordLogin(c, 'portal'))
-authRoutes.post('/portal/forgot-password', handleForgotPassword)
+authRoutes.post('/portal/forgot-password', (c) => handleForgotPassword(c, 'portal'))
 authRoutes.post('/portal/logout', (c) => {
   clearSessionCookie(c)
   return c.json({ success: true })

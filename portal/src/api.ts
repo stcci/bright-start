@@ -76,6 +76,25 @@ export const api = {
       body: JSON.stringify({ email }),
       skipAuthRedirect: true,
     }),
+  getPasswordReset: (token: string) =>
+    apiFetch<{
+      ok: boolean
+      reset: {
+        email: string
+        fullName: string
+        targetPortal: 'admin' | 'portal'
+        expiresAt: string
+      }
+    }>(`/api/password-resets/${encodeURIComponent(token)}`, { skipAuthRedirect: true }),
+  completePasswordReset: (token: string, password: string) =>
+    apiFetch<{ ok: boolean; email: string; targetPortal: 'admin' | 'portal' }>(
+      `/api/password-resets/${encodeURIComponent(token)}/complete`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ password }),
+        skipAuthRedirect: true,
+      },
+    ),
   getInvitation: (token: string) =>
     apiFetch<{
       ok: boolean

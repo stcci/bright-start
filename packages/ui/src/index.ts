@@ -55,3 +55,8 @@ export {
   registerServiceWorker,
   unregisterServiceWorkers,
 } from './pwa/registerServiceWorker'
+export {
+  ResetPasswordView,
+  type PasswordResetPreview,
+  type ResetPasswordViewProps,
+} from './auth/ResetPasswordView'
