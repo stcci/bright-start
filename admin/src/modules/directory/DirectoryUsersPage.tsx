@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
+  Archive,
+  ArchiveRestore,
   Building2,
   Check,
   Clock,
@@ -60,7 +62,9 @@ export function DirectoryUsersPage() {
   } = useOutletContext<AdminOutletContext>()
 
   const [roleFilter, setRoleFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'pending'>('all')
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'inactive' | 'pending' | 'archived'
+  >('all')
   const [invitations, setInvitations] = useState<PendingInvitation[]>([])
   const [invitationsLoading, setInvitationsLoading] = useState(true)
   const [onboardingMode, setOnboardingMode] = useState<'invite' | 'password'>('invite')
@@ -89,9 +93,16 @@ export function DirectoryUsersPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null)
   const [toggleError, setToggleError] = useState('')
   const [formError, setFormError] = useState('')
+  const [archiveTarget, setArchiveTarget] = useState<DirectoryUser | null>(null)
+  const [archiving, setArchiving] = useState(false)
+  const [archiveError, setArchiveError] = useState('')
+  const [restoreTarget, setRestoreTarget] = useState<DirectoryUser | null>(null)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreError, setRestoreError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<DirectoryUser | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
 
   const openCreateModal = useCallback(() => {
     setEditingUser(null)
@@ -201,11 +212,14 @@ export function DirectoryUsersPage() {
     }))
   }, [])
 
+  const archivedUsers = useMemo(() => directory.archivedUsers ?? [], [directory.archivedUsers])
+  const userListForRoleFilter = statusFilter === 'archived' ? archivedUsers : directory.users
+
   const roleFilterOptions = useMemo(
     () => [
-      { value: 'all', label: `All Roles (${directory.users.length})` },
+      { value: 'all', label: `All Roles (${userListForRoleFilter.length})` },
       ...DIRECTORY_ROLE_OPTIONS.map((r) => {
-        const count = directory.users.filter((u) => u.role === r.value).length
+        const count = userListForRoleFilter.filter((u) => u.role === r.value).length
         return {
           value: r.value,
           label: r.label,
@@ -214,7 +228,7 @@ export function DirectoryUsersPage() {
         }
       }),
     ],
-    [directory.users],
+    [userListForRoleFilter],
   )
 
   async function handleSubmit(e: FormEvent) {
@@ -359,6 +373,42 @@ export function DirectoryUsersPage() {
     }
   }
 
+  async function handleConfirmArchive() {
+    if (!archiveTarget) return
+    setArchiveError('')
+    setArchiving(true)
+    try {
+      const snapshot = await api.archiveUser(archiveTarget.id)
+      applyDirectorySnapshot(snapshot)
+      setActionNotice(
+        `Archived ${archiveTarget.fullName}. Access is suspended until restored or permanently deleted from Archived.`,
+      )
+      setArchiveTarget(null)
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : 'Unable to archive user.')
+    } finally {
+      setArchiving(false)
+    }
+  }
+
+  async function handleConfirmRestore() {
+    if (!restoreTarget) return
+    setRestoreError('')
+    setRestoring(true)
+    try {
+      const snapshot = await api.restoreUser(restoreTarget.id)
+      applyDirectorySnapshot(snapshot)
+      setActionNotice(
+        `Restored ${restoreTarget.fullName} and reactivated their sign-in access.`,
+      )
+      setRestoreTarget(null)
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Unable to restore user.')
+    } finally {
+      setRestoring(false)
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return
     setDeleteError('')
@@ -366,6 +416,7 @@ export function DirectoryUsersPage() {
     try {
       const snapshot = await api.deleteUser(deleteTarget.id)
       applyDirectorySnapshot(snapshot)
+      setActionNotice(`Permanently deleted ${deleteTarget.fullName} from the database.`)
       setDeleteTarget(null)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : 'Unable to delete user.')
@@ -385,7 +436,8 @@ export function DirectoryUsersPage() {
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return directory.users.filter((u) => {
+    const sourceList = statusFilter === 'archived' ? archivedUsers : directory.users
+    return sourceList.filter((u) => {
       if (roleFilter !== 'all' && u.role !== roleFilter) return false
       if (statusFilter === 'active' && !u.isActive) return false
       if (statusFilter === 'inactive' && u.isActive) return false
@@ -395,7 +447,7 @@ export function DirectoryUsersPage() {
         .toLowerCase()
         .includes(q)
     })
-  }, [directory.users, roleFilter, statusFilter, searchQuery])
+  }, [archivedUsers, directory.users, roleFilter, statusFilter, searchQuery])
 
   const filteredInvitations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -419,7 +471,7 @@ export function DirectoryUsersPage() {
         capabilities={[
           'Assign each person a role for the whole region, a district, or a partner school',
           'Districts are matched automatically whenever you choose a Partner School',
-          'Deactivate accounts at any time without losing past records',
+          'Archive accounts first to suspend access; restore mistakes or delete permanently from Archived',
         ]}
       />
 
@@ -476,6 +528,11 @@ export function DirectoryUsersPage() {
               label: 'Pending Invites',
               count: invitations.length,
             },
+            {
+              key: 'archived' as const,
+              label: 'Archived',
+              count: archivedUsers.length,
+            },
           ].map((tab) => {
             const active = statusFilter === tab.key
             return (
@@ -489,10 +546,17 @@ export function DirectoryUsersPage() {
                     : 'text-[#64748b] hover:text-[#17243a]'
                 }`}
               >
+                {tab.key === 'archived' && <Archive className="h-3.5 w-3.5" />}
                 <span>{tab.label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
-                    active ? 'bg-[#eff4fb] text-[#28458b]' : 'bg-[#e9eef5] text-[#64748b]'
+                    active
+                      ? tab.key === 'archived'
+                        ? 'bg-[#fef6e7] text-[#b45309]'
+                        : 'bg-[#eff4fb] text-[#28458b]'
+                      : tab.key === 'archived' && tab.count > 0
+                        ? 'bg-[#fef6e7] text-[#b45309]'
+                        : 'bg-[#e9eef5] text-[#64748b]'
                   }`}
                 >
                   {tab.count}
@@ -547,6 +611,46 @@ export function DirectoryUsersPage() {
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Action Feedback Banner */}
+      {actionNotice && (
+        <div
+          role="status"
+          className="bs-surface-enter flex items-center justify-between gap-3 rounded-[20px] border border-[#ccebd9] bg-[#f0fdf4] px-4 py-3 text-[13.5px] font-semibold text-[#0e6b40]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Check className="h-4 w-4 shrink-0" />
+            <span>{actionNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionNotice(null)}
+            aria-label="Dismiss notification"
+            className="bs-tactile inline-flex h-7 w-7 items-center justify-center rounded-full text-[#166534] hover:bg-[#dcfce7]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Archived Users Safety Banner */}
+      {statusFilter === 'archived' && archivedUsers.length > 0 && (
+        <div className="bs-surface-enter flex items-start gap-3 rounded-[20px] border border-[#fde2b8] bg-[#fefaf3] px-4 py-3.5">
+          <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#fef3c7] text-[#b45309]">
+            <Archive className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="font-heading text-[13.5px] font-bold text-[#17243a]">
+              {archivedUsers.length} archived {archivedUsers.length === 1 ? 'account' : 'accounts'}
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-[#64748b]">
+              Archived accounts are suspended and cannot sign in or appear in portal directories.
+              Restore an account to reactivate access, or delete permanently to remove its database
+              and authentication records.
+            </p>
           </div>
         </div>
       )}
@@ -741,22 +845,36 @@ export function DirectoryUsersPage() {
       ) : filteredUsers.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-[#d8e0ec] bg-[#fafbfd] px-6 py-14 text-center">
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff4fb] text-[#28458b]">
-            <Users className="h-6 w-6" />
+            {statusFilter === 'archived' ? (
+              <Archive className="h-6 w-6" />
+            ) : (
+              <Users className="h-6 w-6" />
+            )}
           </span>
           <h3 className="mt-4 font-heading text-[17px] font-bold text-[#17243a]">
-            No matching users
+            {statusFilter === 'archived'
+              ? archivedUsers.length === 0
+                ? 'No archived accounts'
+                : 'No matching archived accounts'
+              : 'No matching users'}
           </h3>
           <p className="mt-1 max-w-sm text-[14px] text-[#64748b]">
-            Adjust your search or role filter, or provision a new user account.
+            {statusFilter === 'archived'
+              ? archivedUsers.length === 0
+                ? 'Accounts moved to Archive appear here suspended until you restore or permanently delete them.'
+                : 'Try adjusting your search or role filter.'
+              : 'Adjust your search or role filter, or provision a new user account.'}
           </p>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#17243a]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add User</span>
-          </button>
+          {statusFilter !== 'archived' && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white hover:bg-[#17243a]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add User</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-[22px] border border-[#e6eaf0] bg-white">
@@ -767,7 +885,9 @@ export function DirectoryUsersPage() {
                   <th className="px-5 py-3.5">User</th>
                   <th className="px-4 py-3.5">Role</th>
                   <th className="px-4 py-3.5">Assignment</th>
-                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">
+                    {statusFilter === 'archived' ? 'Archived' : 'Status'}
+                  </th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -852,64 +972,113 @@ export function DirectoryUsersPage() {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <button
-                          type="button"
-                          disabled={isSelf || togglingId === entry.id}
-                          onClick={() => {
-                            setToggleError('')
-                            setToggleTarget(entry)
-                          }}
-                          title={
-                            isSelf
-                              ? 'You cannot deactivate your own account'
-                              : entry.isActive
-                                ? 'Deactivate account'
-                                : 'Activate account'
-                          }
-                          className={`bs-tactile inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold disabled:cursor-not-allowed disabled:opacity-65 ${
-                            entry.isActive
-                              ? 'border-[#ccebd9] bg-[#ecfdf3] text-[#0e6b40] hover:bg-[#daf7e7]'
-                              : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#f1f5f9]'
-                          }`}
-                        >
-                          {entry.isActive ? (
-                            <>
-                              <UserCheck className="h-3.5 w-3.5" />
-                              <span>Active</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserX className="h-3.5 w-3.5" />
-                              <span>Inactive</span>
-                            </>
-                          )}
-                        </button>
+                        {statusFilter === 'archived' ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#fde2b8] bg-[#fef6e7] px-2.5 py-1 text-[12px] font-bold text-[#b45309]">
+                              <Archive className="h-3.5 w-3.5" />
+                              <span>Archived · Suspended</span>
+                            </span>
+                            {entry.archivedAt && (
+                              <p className="pl-1 text-[11.5px] text-[#94a3b8]">
+                                {entry.archivedAt.slice(0, 10)}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isSelf || togglingId === entry.id}
+                            onClick={() => {
+                              setToggleError('')
+                              setToggleTarget(entry)
+                            }}
+                            title={
+                              isSelf
+                                ? 'You cannot deactivate your own account'
+                                : entry.isActive
+                                  ? 'Deactivate account'
+                                  : 'Activate account'
+                            }
+                            className={`bs-tactile inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold disabled:cursor-not-allowed disabled:opacity-65 ${
+                              entry.isActive
+                                ? 'border-[#ccebd9] bg-[#ecfdf3] text-[#0e6b40] hover:bg-[#daf7e7]'
+                                : 'border-[#e2e8f0] bg-[#f8fafc] text-[#64748b] hover:bg-[#f1f5f9]'
+                            }`}
+                          >
+                            {entry.isActive ? (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span>Active</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserX className="h-3.5 w-3.5" />
+                                <span>Inactive</span>
+                              </>
+                            )}
+                          </button>
+                        )}
                       </td>
 
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(entry)}
-                            aria-label={`Edit ${entry.fullName}`}
-                            className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            onClick={() => {
-                              setDeleteError('')
-                              setDeleteTarget(entry)
-                            }}
-                            aria-label={`Delete ${entry.fullName}`}
-                            title={isSelf ? 'You cannot delete your own account' : 'Delete user'}
-                            className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef2f2] hover:text-[#cc2222] disabled:cursor-not-allowed disabled:opacity-35"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        {statusFilter === 'archived' ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRestoreError('')
+                                setRestoreTarget(entry)
+                              }}
+                              aria-label={`Restore ${entry.fullName}`}
+                              title="Restore user account"
+                              className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#ccebd9] bg-[#ecfdf3] px-3 py-1.5 text-[12px] font-bold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white"
+                            >
+                              <ArchiveRestore className="h-3.5 w-3.5" />
+                              <span>Restore</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              onClick={() => {
+                                setDeleteError('')
+                                setDeleteTarget(entry)
+                              }}
+                              aria-label={`Permanently delete ${entry.fullName}`}
+                              title="Permanently delete user"
+                              className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#fecaca] bg-white text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(entry)}
+                              aria-label={`Edit ${entry.fullName}`}
+                              className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#475569] hover:bg-[#eff4fb] hover:text-[#28458b]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              onClick={() => {
+                                setArchiveError('')
+                                setArchiveTarget(entry)
+                              }}
+                              aria-label={`Archive ${entry.fullName}`}
+                              title={
+                                isSelf
+                                  ? 'You cannot archive your own account'
+                                  : 'Move user to Archive'
+                              }
+                              className="bs-tactile inline-flex h-8 w-8 items-center justify-center rounded-full text-[#64748b] hover:bg-[#fef6e7] hover:text-[#b45309] disabled:cursor-not-allowed disabled:opacity-35"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )
@@ -1316,18 +1485,72 @@ export function DirectoryUsersPage() {
         )}
       </ConfirmationModal>
 
-      {/* Delete Confirmation Modal */}
+      {/* Archive (Soft Delete) Confirmation Modal */}
+      <ConfirmationModal
+        open={Boolean(archiveTarget)}
+        variant="discard"
+        icon={Archive}
+        title="Move user account to Archive?"
+        description={
+          archiveTarget
+            ? `Archiving ${archiveTarget.fullName} (${archiveTarget.email}) will immediately suspend their sign-in access and move their record to the Archived tab. You can restore them later or permanently delete them from Archived.`
+            : undefined
+        }
+        confirmLabel={archiving ? 'Archiving…' : 'Archive user'}
+        cancelLabel="Cancel"
+        isConfirming={archiving}
+        onConfirm={handleConfirmArchive}
+        onClose={() => setArchiveTarget(null)}
+      >
+        {archiveError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {archiveError}
+          </div>
+        )}
+      </ConfirmationModal>
+
+      {/* Restore User Confirmation Modal */}
+      <ConfirmationModal
+        open={Boolean(restoreTarget)}
+        variant="save"
+        icon={ArchiveRestore}
+        title="Restore user account?"
+        description={
+          restoreTarget
+            ? `Restoring ${restoreTarget.fullName} (${restoreTarget.email}) will return their account to Users & Roles and reactivate their sign-in access.`
+            : undefined
+        }
+        confirmLabel={restoring ? 'Restoring…' : 'Restore user'}
+        cancelLabel="Cancel"
+        isConfirming={restoring}
+        onConfirm={handleConfirmRestore}
+        onClose={() => setRestoreTarget(null)}
+      >
+        {restoreError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13.5px] font-medium text-[#b91c1c]"
+          >
+            {restoreError}
+          </div>
+        )}
+      </ConfirmationModal>
+
+      {/* Permanent Delete Confirmation Modal */}
       <ConfirmationModal
         open={Boolean(deleteTarget)}
         variant="danger"
         icon={Trash2}
-        title="Delete user account?"
+        title="Permanently delete user account?"
         description={
           deleteTarget
-            ? `Delete ${deleteTarget.fullName} (${deleteTarget.email})? Users with authored content should be deactivated instead.`
+            ? `This permanently deletes ${deleteTarget.fullName} (${deleteTarget.email}) from the database and removes their WorkOS authentication account. This cannot be undone.`
             : undefined
         }
-        confirmLabel={deleting ? 'Deleting…' : 'Delete user'}
+        confirmLabel={deleting ? 'Deleting…' : 'Delete permanently'}
         cancelLabel="Cancel"
         isConfirming={deleting}
         onConfirm={handleConfirmDelete}

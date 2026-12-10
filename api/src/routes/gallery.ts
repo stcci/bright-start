@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { asc, desc, eq, inArray, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   categories,
@@ -13,7 +13,7 @@ import {
 } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordAuditLog } from '../lib/audit.ts'
-import { db } from '../lib/db.ts'
+import { db, ensureArchiveSchema } from '../lib/db.ts'
 import { sendCachedJson } from '../lib/httpCache.ts'
 import { deleteObject, resolveGalleryPublicUrl } from '../lib/s3.ts'
 import { requireAdmin, type AuthVariables } from '../lib/session.ts'
@@ -87,6 +87,8 @@ async function resolveSchoolIdByName(schoolName?: string | null): Promise<string
 }
 
 async function buildGallerySnapshot(publicOnly: boolean) {
+  await ensureArchiveSchema()
+
   const [districtRows, schoolRows, categoryRows, assetRows, linkRows, storyRows, photoRows] =
     await Promise.all([
       db.select().from(districts),
@@ -105,7 +107,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
         ? db
             .select()
             .from(mediaAssets)
-            .where(eq(mediaAssets.visibility, 'public'))
+            .where(and(eq(mediaAssets.visibility, 'public'), isNull(mediaAssets.archivedAt)))
             .orderBy(desc(mediaAssets.uploadedAt), desc(mediaAssets.createdAt))
         : db
             .select()
@@ -141,7 +143,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
     linksByAsset.set(link.assetId, entry)
   }
 
-  const mediaLibrary = assetRows.map((asset) => {
+  const mapAssetToMediaItem = (asset: (typeof assetRows)[number]) => {
     const school = asset.schoolId ? schoolMap.get(asset.schoolId) : undefined
     const district = school ? districtMap.get(school.districtId) : undefined
     const links = linksByAsset.get(asset.id)
@@ -164,6 +166,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
         : 'Western Region',
       districtShort: district?.shortName ?? '',
       date: asset.uploadedAt,
+      archivedAt: asset.archivedAt ? asset.archivedAt.toISOString() : null,
       thumbnail: asset.mediaType === 'video' ? thumbUrl : deliveryUrl,
       videoUrl: isPlayableVideo ? deliveryUrl : undefined,
       mediaType: asset.mediaType as 'image' | 'video',
@@ -176,7 +179,14 @@ async function buildGallerySnapshot(publicOnly: boolean) {
       categoryIds: links?.categoryIds ?? [],
       primaryCategoryId: links?.primaryCategoryId ?? links?.categoryIds[0] ?? null,
     }
-  })
+  }
+
+  const mediaLibrary = assetRows.filter((a) => !a.archivedAt).map(mapAssetToMediaItem)
+  const archivedMedia = publicOnly
+    ? []
+    : [...assetRows.filter((a) => Boolean(a.archivedAt))]
+        .sort((a, b) => (b.archivedAt?.getTime() ?? 0) - (a.archivedAt?.getTime() ?? 0))
+        .map(mapAssetToMediaItem)
 
   const mediaById = new Map(mediaLibrary.map((m) => [m.id, m]))
 
@@ -313,6 +323,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
 
   return {
     mediaLibrary,
+    ...(publicOnly ? {} : { archivedMedia }),
     stories,
     galleryCategories,
     storyCategories,
@@ -453,7 +464,10 @@ galleryRoutes.patch('/admin/gallery/media/:id', requireAdmin, async (c) => {
   }
 
   await db.transaction(async (tx) => {
-    await tx.update(mediaAssets).set(updates).where(eq(mediaAssets.id, id))
+    await tx
+      .update(mediaAssets)
+      .set(updates)
+      .where(and(eq(mediaAssets.id, id), isNull(mediaAssets.archivedAt)))
 
     if (data.categoryIds !== undefined) {
       await tx.delete(mediaCategoryLinks).where(eq(mediaCategoryLinks.assetId, id))
@@ -504,7 +518,7 @@ galleryRoutes.patch('/admin/gallery/media-visibility', requireAdmin, async (c) =
   await db
     .update(mediaAssets)
     .set({ visibility: parsed.data.visibility, updatedAt: new Date() })
-    .where(inArray(mediaAssets.id, parsed.data.ids))
+    .where(and(inArray(mediaAssets.id, parsed.data.ids), isNull(mediaAssets.archivedAt)))
 
   await recordAuditLog({
     actorId: user.id,
@@ -519,7 +533,72 @@ galleryRoutes.patch('/admin/gallery/media-visibility', requireAdmin, async (c) =
   return c.json({ ok: true, ...snapshot })
 })
 
+galleryRoutes.post('/admin/gallery/media/archive', requireAdmin, async (c) => {
+  await ensureArchiveSchema()
+  const user = c.get('user')
+  const raw: unknown = await c.req.json().catch(() => null)
+  const parsed = z
+    .object({ ids: z.array(z.string().uuid()).min(1) })
+    .safeParse(raw)
+  if (!parsed.success) {
+    return c.json({ error: 'Invalid archive payload' }, 400)
+  }
+
+  const now = new Date()
+  const archivedRows = await db
+    .update(mediaAssets)
+    .set({ archivedAt: now, updatedAt: now })
+    .where(and(inArray(mediaAssets.id, parsed.data.ids), isNull(mediaAssets.archivedAt)))
+    .returning({ id: mediaAssets.id })
+
+  await recordAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'media.archived',
+    entitySchema: 'gallery',
+    entityTable: 'media_assets',
+    entityId: archivedRows.length === 1 ? archivedRows[0].id : null,
+    metadata: { count: archivedRows.length },
+  })
+
+  const snapshot = await buildGallerySnapshot(false)
+  return c.json({ ok: true, ...snapshot })
+})
+
+galleryRoutes.post('/admin/gallery/media/restore', requireAdmin, async (c) => {
+  await ensureArchiveSchema()
+  const user = c.get('user')
+  const raw: unknown = await c.req.json().catch(() => null)
+  const parsed = z
+    .object({ ids: z.array(z.string().uuid()).min(1) })
+    .safeParse(raw)
+  if (!parsed.success) {
+    return c.json({ error: 'Invalid restore payload' }, 400)
+  }
+
+  const now = new Date()
+  const restoredRows = await db
+    .update(mediaAssets)
+    .set({ archivedAt: null, updatedAt: now })
+    .where(and(inArray(mediaAssets.id, parsed.data.ids), isNotNull(mediaAssets.archivedAt)))
+    .returning({ id: mediaAssets.id })
+
+  await recordAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'media.restored',
+    entitySchema: 'gallery',
+    entityTable: 'media_assets',
+    entityId: restoredRows.length === 1 ? restoredRows[0].id : null,
+    metadata: { count: restoredRows.length },
+  })
+
+  const snapshot = await buildGallerySnapshot(false)
+  return c.json({ ok: true, ...snapshot })
+})
+
 galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
+  await ensureArchiveSchema()
   const user = c.get('user')
   const raw: unknown = await c.req.json().catch(() => null)
   const parsed = z
@@ -531,14 +610,28 @@ galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
 
   const deletedRows = await db
     .delete(mediaAssets)
-    .where(inArray(mediaAssets.id, parsed.data.ids))
-    .returning({ id: mediaAssets.id, objectKey: mediaAssets.objectKey })
+    .where(and(inArray(mediaAssets.id, parsed.data.ids), isNotNull(mediaAssets.archivedAt)))
+    .returning({
+      id: mediaAssets.id,
+      objectKey: mediaAssets.objectKey,
+      thumbnailKey: mediaAssets.thumbnailKey,
+    })
+
+  if (deletedRows.length === 0) {
+    return c.json(
+      { error: 'Archive media items before permanently deleting them.' },
+      400,
+    )
+  }
 
   const candidateKeys = Array.from(
     new Set(
       deletedRows
-        .map((row) => row.objectKey)
-        .filter((key) => !key.startsWith('legacy/')),
+        .flatMap((row) => [row.objectKey, row.thumbnailKey])
+        .filter(
+          (key): key is string =>
+            typeof key === 'string' && key.length > 0 && !key.startsWith('legacy/'),
+        ),
     ),
   )
 
@@ -547,9 +640,14 @@ galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
     const [remainingMedia, usedByStories, usedBySchools, usedByDistricts, usedByPartners] =
       await Promise.all([
         db
-          .select({ key: mediaAssets.objectKey })
+          .select({ key: mediaAssets.objectKey, thumbKey: mediaAssets.thumbnailKey })
           .from(mediaAssets)
-          .where(inArray(mediaAssets.objectKey, candidateKeys)),
+          .where(
+            or(
+              inArray(mediaAssets.objectKey, candidateKeys),
+              inArray(mediaAssets.thumbnailKey, candidateKeys),
+            ),
+          ),
         db
           .select({ key: storyPhotos.objectKey })
           .from(storyPhotos)
@@ -574,7 +672,10 @@ galleryRoutes.delete('/admin/gallery/media', requireAdmin, async (c) => {
       ])
 
     const stillReferenced = new Set<string>()
-    for (const r of remainingMedia) stillReferenced.add(r.key)
+    for (const r of remainingMedia) {
+      stillReferenced.add(r.key)
+      if (r.thumbKey) stillReferenced.add(r.thumbKey)
+    }
     for (const r of usedByStories) stillReferenced.add(r.key)
     for (const r of usedBySchools) if (r.key) stillReferenced.add(r.key)
     for (const r of usedByDistricts) if (r.key) stillReferenced.add(r.key)

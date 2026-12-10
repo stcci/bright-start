@@ -43,6 +43,7 @@ export const users = identitySchema.table(
       { onDelete: 'set null' },
     ),
     isActive: boolean('is_active').notNull().default(true),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     districtId: uuid('district_id').references(() => districts.id, {
       onDelete: 'restrict',
     }),
@@ -56,6 +57,7 @@ export const users = identitySchema.table(
       foreignColumns: [schools.id, schools.districtId],
       name: 'users_school_district_fk',
     }).onDelete('restrict'),
+    index('users_archived_at_idx').on(t.archivedAt),
     check(
       'users_workos_id_chk',
       sql`char_length(${t.workosId}) <= 64 AND ${t.workosId} LIKE 'user_%'`,
@@ -98,9 +100,9 @@ export const userInvitations = identitySchema.table(
     }),
     schoolId: uuid('school_id'),
     tokenHash: text('token_hash').notNull().unique(),
-    invitedByUserId: uuid('invited_by_user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'restrict' }),
+    invitedByUserId: uuid('invited_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),

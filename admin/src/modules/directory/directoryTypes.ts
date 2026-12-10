@@ -65,6 +65,7 @@ export interface DirectoryUser {
   phone: string | null
   role: DirectoryUserRole
   isActive: boolean
+  archivedAt?: string | null
   districtId: string | null
   districtName: string | null
   schoolId: string | null
@@ -95,6 +96,7 @@ export interface DirectorySnapshot {
   schools: DirectorySchool[]
   partners: DirectoryPartner[]
   users: DirectoryUser[]
+  archivedUsers?: DirectoryUser[]
 }
 
 export type RoleScopeKind = 'regional' | 'district' | 'school'

@@ -103,7 +103,9 @@ export function formatTargetLabel(entityTable: string): string {
 const FRIENDLY_ACTION_LABELS: Record<string, string> = {
   'media.uploaded': 'Uploaded photo or video',
   'media.updated': 'Updated photo or video',
-  'media.deleted': 'Removed photo or video',
+  'media.archived': 'Archived photo or video',
+  'media.restored': 'Restored photo or video',
+  'media.deleted': 'Permanently deleted photo or video',
   'media.visibility_changed': 'Changed photo visibility',
   'story.created': 'Created impact story',
   'story.updated': 'Updated impact story',
@@ -122,7 +124,9 @@ const FRIENDLY_ACTION_LABELS: Record<string, string> = {
   'directory.partner_deleted': 'Removed partner',
   'identity.user_created': 'Added user account',
   'identity.user_updated': 'Updated user account',
-  'identity.user_deleted': 'Removed user account',
+  'identity.user_archived': 'Archived user account',
+  'identity.user_restored': 'Restored user account',
+  'identity.user_deleted': 'Permanently deleted user account',
   'identity.profile_updated': 'Updated own profile',
   'identity.password_changed': 'Changed password',
   'identity.password_reset_requested': 'Requested password reset',
@@ -152,7 +156,13 @@ export function formatAuditAction(action: string): {
       toneClass: 'bg-[#fef2f2] text-[#cc2222] border-[#fecaca]',
     }
   }
-  if (lower.includes('create') || lower.includes('upload') || lower.includes('add')) {
+  if (lower.includes('archive')) {
+    return {
+      label: clean,
+      toneClass: 'bg-[#fef6e7] text-[#b45309] border-[#fde2b8]',
+    }
+  }
+  if (lower.includes('restore') || lower.includes('create') || lower.includes('upload') || lower.includes('add')) {
     return {
       label: clean,
       toneClass: 'bg-[#ecfdf3] text-[#0e6b40] border-[#ccebd9]',

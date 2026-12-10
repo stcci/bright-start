@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, asc, desc, eq, gte, ne, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, ne, sql, type SQL } from 'drizzle-orm'
 import {
   districts,
   loginEvents,
@@ -39,7 +39,7 @@ function getScopeKind(role: UserRole): PortalScopeKind {
 }
 
 function buildScopedUserCondition(user: SessionUser): SQL | undefined {
-  const conditions: SQL[] = [ne(users.role, 'admin')]
+  const conditions: SQL[] = [ne(users.role, 'admin'), isNull(users.archivedAt)]
 
   if (user.role === 'regional_director') {
     return and(...conditions)

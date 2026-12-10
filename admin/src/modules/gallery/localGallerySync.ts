@@ -8,6 +8,7 @@ export interface LocalGallerySyncPayload {
   initialized?: boolean
   updatedAt?: number
   mediaLibrary?: LinkedCategoryItem[]
+  archivedMedia?: LinkedCategoryItem[]
   stories?: StoryRecord[]
   galleryCategories?: CategoryRecord[]
   storyCategories?: CategoryRecord[]
@@ -52,6 +53,7 @@ export async function loadLocalGalleryState(): Promise<LocalGallerySyncPayload |
 
 export async function saveLocalGalleryState(payload: {
   mediaLibrary: LinkedCategoryItem[]
+  archivedMedia?: LinkedCategoryItem[]
   stories: StoryRecord[]
   galleryCategories: CategoryRecord[]
   storyCategories: CategoryRecord[]

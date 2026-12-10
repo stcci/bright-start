@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
+  Archive,
+  ArchiveRestore,
   Building2,
   Calendar,
   Check,
@@ -39,7 +41,9 @@ interface MediaDetailOverlayProps {
     nextCategoryId: string | null,
     nextCategoryIds?: string[],
   ) => void
-  onDelete: (id: string) => void
+  onArchive: (id: string) => void
+  onRestore?: (id: string) => void
+  onPermanentDelete?: (id: string) => void
 }
 
 type MediaDetailTab = 'preview' | 'edit'
@@ -51,7 +55,9 @@ export function MediaDetailOverlay({
   galleryCategories,
   onClose,
   onSave,
-  onDelete,
+  onArchive,
+  onRestore,
+  onPermanentDelete,
 }: MediaDetailOverlayProps) {
   if (!item) return null
   return (
@@ -63,7 +69,9 @@ export function MediaDetailOverlay({
       galleryCategories={galleryCategories}
       onClose={onClose}
       onSave={onSave}
-      onDelete={onDelete}
+      onArchive={onArchive}
+      onRestore={onRestore}
+      onPermanentDelete={onPermanentDelete}
     />
   )
 }
@@ -75,7 +83,9 @@ function MediaDetailContent({
   galleryCategories,
   onClose,
   onSave,
-  onDelete,
+  onArchive,
+  onRestore,
+  onPermanentDelete,
 }: {
   item: LinkedCategoryItem
   currentCategory: CategoryRecord | null
@@ -88,7 +98,9 @@ function MediaDetailContent({
     nextCategoryId: string | null,
     nextCategoryIds?: string[],
   ) => void
-  onDelete: (id: string) => void
+  onArchive: (id: string) => void
+  onRestore?: (id: string) => void
+  onPermanentDelete?: (id: string) => void
 }) {
   const [activeTab, setActiveTab] = useState<MediaDetailTab>('preview')
   const [titleInput, setTitleInput] = useState(item.hasTitle !== false ? item.title : '')
@@ -114,29 +126,40 @@ function MediaDetailContent({
     item.visibility === 'private' ? 'private' : 'public',
   )
   const [savedNotice, setSavedNotice] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmPermanentDelete, setConfirmPermanentDelete] = useState(false)
 
   const isVideo = item.mediaType === 'video'
   const isPublic = item.visibility !== 'private'
+  const isArchived = Boolean(item.archivedAt)
 
   const derivedDistrict =
     getDistrictForSchool(schoolInput) ||
     (schoolInput && schoolInput === (item.schoolName ?? '') ? item.districtShort : '')
 
-  const tabs: SplitTabItem<MediaDetailTab>[] = [
-    {
-      key: 'preview',
-      label: 'Preview & Info',
-      icon: isVideo ? Film : ImageIcon,
-      activeIconClass: 'text-[#28458b]',
-    },
-    {
-      key: 'edit',
-      label: 'Edit Details',
-      icon: Settings,
-      activeIconClass: 'text-[#e58d0b]',
-    },
-  ]
+  const tabs: SplitTabItem<MediaDetailTab>[] = isArchived
+    ? [
+        {
+          key: 'preview',
+          label: 'Preview & Info',
+          icon: isVideo ? Film : ImageIcon,
+          activeIconClass: 'text-[#28458b]',
+        },
+      ]
+    : [
+        {
+          key: 'preview',
+          label: 'Preview & Info',
+          icon: isVideo ? Film : ImageIcon,
+          activeIconClass: 'text-[#28458b]',
+        },
+        {
+          key: 'edit',
+          label: 'Edit Details',
+          icon: Settings,
+          activeIconClass: 'text-[#e58d0b]',
+        },
+      ]
 
   const trimmedTitle = titleInput.trim()
 
@@ -209,8 +232,18 @@ function MediaDetailContent({
     window.setTimeout(() => setSavedNotice(false), 1800)
   }
 
-  function handleConfirmDelete() {
-    onDelete(item.id)
+  function handleConfirmArchive() {
+    onArchive(item.id)
+    onClose()
+  }
+
+  function handleConfirmRestore() {
+    onRestore?.(item.id)
+    onClose()
+  }
+
+  function handleConfirmPermanentDelete() {
+    onPermanentDelete?.(item.id)
     onClose()
   }
 
@@ -237,6 +270,7 @@ function MediaDetailContent({
       value: isPublic ? 'Public (Visible in public gallery)' : 'Private (Admin only)',
     },
     { label: 'Date', value: item.date || 'Not set' },
+    ...(item.archivedAt ? [{ label: 'Archived on', value: item.archivedAt.slice(0, 10) }] : []),
     ...(item.fileSizeLabel ? [{ label: 'File size', value: item.fileSizeLabel }] : []),
   ]
 
@@ -261,18 +295,25 @@ function MediaDetailContent({
       closeAriaLabel="Close media details"
       tabListAriaLabel="Media detail sections"
       headerActions={
-        <span
-          className={`hidden items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold sm:inline-flex ${
-            isPublic
-              ? 'border-[#cbead8] bg-[#f2fbf6] text-[#0e6b40]'
-              : 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]'
-          }`}
-        >
+        isArchived ? (
+          <span className="hidden items-center gap-1.5 rounded-full border border-[#fde2b8] bg-[#fef6e7] px-3.5 py-1.5 text-[13px] font-semibold text-[#b45309] sm:inline-flex">
+            <Archive className="h-3.5 w-3.5" />
+            <span>Archived</span>
+          </span>
+        ) : (
           <span
-            className={`h-2 w-2 rounded-full ${isPublic ? 'bg-[#0e6b40]' : 'bg-[#94a3b8]'}`}
-          />
-          <span>{isPublic ? 'Public' : 'Private'}</span>
-        </span>
+            className={`hidden items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold sm:inline-flex ${
+              isPublic
+                ? 'border-[#cbead8] bg-[#f2fbf6] text-[#0e6b40]'
+                : 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${isPublic ? 'bg-[#0e6b40]' : 'bg-[#94a3b8]'}`}
+            />
+            <span>{isPublic ? 'Public' : 'Private'}</span>
+          </span>
+        )
       }
     >
       {activeTab === 'preview' && (
@@ -353,13 +394,38 @@ function MediaDetailContent({
               <p className="text-[14.5px] leading-relaxed text-[#475569]">{item.summary}</p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('edit')}
-              className="bs-tactile shrink-0 rounded-full border border-[#dbe3f4] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#28458b] hover:bg-[#28458b] hover:text-white"
-            >
-              Edit Details
-            </button>
+            {isArchived ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {onRestore && (
+                  <button
+                    type="button"
+                    onClick={handleConfirmRestore}
+                    className="bs-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#ccebd9] bg-[#ecfdf3] px-4 py-2 text-[13.5px] font-semibold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white"
+                  >
+                    <ArchiveRestore className="h-4 w-4" />
+                    <span>Restore</span>
+                  </button>
+                )}
+                {onPermanentDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPermanentDelete(true)}
+                    className="bs-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13.5px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete Permanently</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveTab('edit')}
+                className="bs-tactile shrink-0 rounded-full border border-[#dbe3f4] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#28458b] hover:bg-[#28458b] hover:text-white"
+              >
+                Edit Details
+              </button>
+            )}
           </div>
 
           {/* Structured Specification Rows */}
@@ -618,24 +684,24 @@ function MediaDetailContent({
             </div>
           </form>
 
-          {/* Danger Zone: Delete Media */}
-          <div className="rounded-2xl border border-[#fecaca] bg-[#fef2f2]/60 p-5">
+          {/* Danger Zone: Move Media to Archive */}
+          <div className="rounded-2xl border border-[#fde2b8] bg-[#fefaf3] p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="font-heading text-[15px] font-bold text-[#991b1b]">Delete media</p>
-                <p className="mt-0.5 text-[13px] text-[#7f1d1d]/80">
-                  Permanently remove this {isVideo ? 'video' : 'photo'} from the Media Library and
-                  any linked category.
+                <p className="font-heading text-[15px] font-bold text-[#9a3412]">Move to Archive</p>
+                <p className="mt-0.5 text-[13px] text-[#7c2d12]/80">
+                  Hide this {isVideo ? 'video' : 'photo'} from the public gallery and categories.
+                  You can restore it or delete it permanently from the Archived tab.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-bold text-[#cc2222] hover:border-[#cc2222] hover:bg-[#cc2222] hover:text-white"
+                onClick={() => setConfirmArchive(true)}
+                className="bs-tactile inline-flex items-center gap-1.5 rounded-full border border-[#fdba74] bg-white px-4 py-2 text-[13px] font-bold text-[#b45309] hover:border-[#b45309] hover:bg-[#b45309] hover:text-white"
               >
-                <Trash2 className="h-4 w-4" />
-                <span>Delete media</span>
+                <Archive className="h-4 w-4" />
+                <span>Archive media</span>
               </button>
             </div>
           </div>
@@ -643,15 +709,27 @@ function MediaDetailContent({
       )}
 
       <ConfirmationModal
-        open={confirmDelete}
+        open={confirmArchive}
+        variant="discard"
+        icon={Archive}
+        title={`Move ${isVideo ? 'video' : 'photo'} to Archive?`}
+        description={`"${item.title}" will be hidden from the Public Gallery and Categories while remaining in storage until you delete it permanently from the Archived tab.`}
+        confirmLabel="Move to Archive"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmArchive}
+        onClose={() => setConfirmArchive(false)}
+      />
+
+      <ConfirmationModal
+        open={confirmPermanentDelete}
         variant="danger"
         icon={Trash2}
-        title={`Delete ${isVideo ? 'video' : 'photo'}?`}
-        description={`Permanently remove "${item.title}" from the Media Library and any linked categories?`}
-        confirmLabel="Delete media"
+        title={`Permanently delete ${isVideo ? 'video' : 'photo'}?`}
+        description={`This permanently removes "${item.title}"${item.fileSizeLabel ? ` (${item.fileSizeLabel})` : ''} from the database and Cloudflare R2 storage. This cannot be undone.`}
+        confirmLabel="Delete permanently"
         cancelLabel="Cancel"
-        onConfirm={handleConfirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        onConfirm={handleConfirmPermanentDelete}
+        onClose={() => setConfirmPermanentDelete(false)}
       />
     </SplitTabOverlay>
   )

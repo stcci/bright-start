@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import {
+  Archive,
+  ArchiveRestore,
   Building2,
   Check,
   CheckSquare,
@@ -26,9 +28,10 @@ import {
   resolveCategoryLinkedItems,
   splitStorageDisplay,
   type CategoryRecord,
+  type LinkedCategoryItem,
 } from '@/modules/gallery/galleryCategoriesData'
 
-type MediaTypeFilter = 'all' | 'image' | 'video'
+type MediaTypeFilter = 'all' | 'image' | 'video' | 'archived'
 
 const TICK_SLOTS = 32
 const MAX_MEDIA_STROKES = 28
@@ -41,8 +44,11 @@ export function GalleryMediaPage() {
     filters,
     statsOpen,
     mediaLibrary,
+    archivedMedia,
     updateMediaItem,
     batchUpdateMediaVisibility,
+    archiveMediaItems,
+    restoreMediaItems,
     deleteMediaItems,
     galleryCategories,
     linkCategoryItems,
@@ -52,11 +58,13 @@ export function GalleryMediaPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null)
 
-  // Bulk selection mode
+  // Bulk selection & two-step archive / permanent delete state
   const [bulkMode, setBulkMode] = useState(false)
   const [bulkIds, setBulkIds] = useState<string[]>([])
   const [bulkCategoryTarget, setBulkCategoryTarget] = useState<string>('')
-  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false)
+  const [bulkArchiveConfirmOpen, setBulkArchiveConfirmOpen] = useState(false)
+  const [permanentDeleteIds, setPermanentDeleteIds] = useState<string[] | null>(null)
+  const [mutatingMedia, setMutatingMedia] = useState(false)
   const uploadedFromNav = (location.state as { uploadedCount?: number } | null)?.uploadedCount
   const [toastMessage, setToastMessage] = useState<string | null>(() =>
     uploadedFromNav
@@ -120,14 +128,18 @@ export function GalleryMediaPage() {
   const categorizedPercent = totalCount > 0 ? Math.round((categorizedCount / totalCount) * 100) : 0
   const categorizedTicks = Math.round((categorizedPercent / 100) * TICK_SLOTS)
 
-  // Live Total Uploaded Data Size (Photos vs Videos)
+  // Live Total Uploaded Data Size (Photos vs Videos + Archived footprint in R2)
   const storageStats = useMemo(() => {
     let photoBytes = 0
     let videoBytes = 0
+    let archivedBytes = 0
     for (const item of mediaLibrary) {
       const size = getMediaSizeBytes(item)
       if (item.mediaType === 'video') videoBytes += size
       else photoBytes += size
+    }
+    for (const item of archivedMedia) {
+      archivedBytes += getMediaSizeBytes(item)
     }
     const totalBytes = photoBytes + videoBytes
     const photoRatio = totalBytes > 0 ? photoBytes / totalBytes : 0
@@ -138,12 +150,13 @@ export function GalleryMediaPage() {
     return {
       photoBytes,
       videoBytes,
+      archivedBytes,
       totalBytes,
       display: splitStorageDisplay(totalBytes),
       photoTicks,
       photoPercent: totalBytes > 0 ? Math.round(photoRatio * 100) : 0,
     }
-  }, [mediaLibrary])
+  }, [archivedMedia, mediaLibrary])
 
   // Discrete strokes for Card 1 (1-to-1 up to 28 files; proportional cap beyond 28)
   const mediaStrokeCounts = useMemo(() => {
@@ -156,25 +169,32 @@ export function GalleryMediaPage() {
     return { blue, orange: MAX_MEDIA_STROKES - blue }
   }, [photoCount, totalCount, videoCount])
 
+  const isArchivedTab = mediaTypeFilter === 'archived'
+
   // Filtered & sorted media list
   const visibleMedia = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    const filtered = mediaLibrary.filter((item) => {
+    const sourceList: LinkedCategoryItem[] = isArchivedTab ? archivedMedia : mediaLibrary
+    const filtered = sourceList.filter((item) => {
       const isPrivate = item.visibility === 'private'
 
-      if (mediaTypeFilter === 'image' && item.mediaType === 'video') return false
-      if (mediaTypeFilter === 'video' && item.mediaType !== 'video') return false
+      if (!isArchivedTab) {
+        if (mediaTypeFilter === 'image' && item.mediaType === 'video') return false
+        if (mediaTypeFilter === 'video' && item.mediaType !== 'video') return false
+      }
 
       const assignedCats = mediaCategoriesMap.get(item.id) ?? []
       const assignedCat = mediaCategoryMap.get(item.id)
 
-      if (categoryFilter === 'untagged' && assignedCats.length > 0) return false
-      if (categoryFilter !== 'all' && categoryFilter !== 'untagged') {
-        if (!assignedCats.some((c) => c.id === categoryFilter)) return false
+      if (!isArchivedTab) {
+        if (categoryFilter === 'untagged' && assignedCats.length > 0) return false
+        if (categoryFilter !== 'all' && categoryFilter !== 'untagged') {
+          if (!assignedCats.some((c) => c.id === categoryFilter)) return false
+        }
+        if (filters.status === 'public' && isPrivate) return false
+        if (filters.status === 'private' && !isPrivate) return false
       }
 
-      if (filters.status === 'public' && isPrivate) return false
-      if (filters.status === 'private' && !isPrivate) return false
       if (filters.year !== 'all' && !item.date.startsWith(filters.year)) return false
 
       if (filters.date) {
@@ -192,6 +212,9 @@ export function GalleryMediaPage() {
 
     return [...filtered].sort((a, b) => {
       if (filters.sortBy === 'title') return a.title.localeCompare(b.title)
+      if (isArchivedTab) {
+        return (b.archivedAt ?? b.date ?? '').localeCompare(a.archivedAt ?? a.date ?? '')
+      }
       if (!a.date && !b.date) return 0
       if (!a.date) return 1
       if (!b.date) return -1
@@ -199,12 +222,14 @@ export function GalleryMediaPage() {
       return b.date.localeCompare(a.date)
     })
   }, [
+    archivedMedia,
     categoryFilter,
     filters.date,
     filters.dateMode,
     filters.sortBy,
     filters.status,
     filters.year,
+    isArchivedTab,
     mediaCategoriesMap,
     mediaCategoryMap,
     mediaLibrary,
@@ -214,8 +239,21 @@ export function GalleryMediaPage() {
 
   const selectedMediaItem =
     selectedMediaId !== null
-      ? (mediaLibrary.find((item) => item.id === selectedMediaId) ?? null)
+      ? (mediaLibrary.find((item) => item.id === selectedMediaId) ??
+        archivedMedia.find((item) => item.id === selectedMediaId) ??
+        null)
       : null
+
+  const permanentDeleteTargets = useMemo(() => {
+    if (!permanentDeleteIds || permanentDeleteIds.length === 0) return []
+    const set = new Set(permanentDeleteIds)
+    return archivedMedia.filter((m) => set.has(m.id))
+  }, [archivedMedia, permanentDeleteIds])
+
+  const permanentDeleteBytes = useMemo(
+    () => permanentDeleteTargets.reduce((sum, item) => sum + getMediaSizeBytes(item), 0),
+    [permanentDeleteTargets],
+  )
 
   function showToast(msg: string) {
     setToastMessage(msg)
@@ -253,13 +291,54 @@ export function GalleryMediaPage() {
     exitBulkMode()
   }
 
-  function handleBulkDelete() {
+  async function handleBulkArchive() {
     if (bulkIds.length === 0) return
     const count = bulkIds.length
-    deleteMediaItems(bulkIds)
-    setBulkDeleteConfirmOpen(false)
-    showToast(`Deleted ${count} ${count === 1 ? 'media item' : 'media items'}.`)
-    exitBulkMode()
+    setMutatingMedia(true)
+    try {
+      await archiveMediaItems(bulkIds)
+      setBulkArchiveConfirmOpen(false)
+      showToast(`Moved ${count} ${count === 1 ? 'media item' : 'media items'} to Archived.`)
+      exitBulkMode()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to archive selected media.')
+    } finally {
+      setMutatingMedia(false)
+    }
+  }
+
+  async function handleRestoreIds(ids: string[]) {
+    if (ids.length === 0) return
+    setMutatingMedia(true)
+    try {
+      await restoreMediaItems(ids)
+      showToast(
+        `Restored ${ids.length} ${ids.length === 1 ? 'media item' : 'media items'} to Media Library.`,
+      )
+      if (bulkMode) exitBulkMode()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to restore selected media.')
+    } finally {
+      setMutatingMedia(false)
+    }
+  }
+
+  async function handleConfirmPermanentDelete() {
+    if (!permanentDeleteIds || permanentDeleteIds.length === 0) return
+    const count = permanentDeleteIds.length
+    setMutatingMedia(true)
+    try {
+      await deleteMediaItems(permanentDeleteIds)
+      setPermanentDeleteIds(null)
+      showToast(
+        `Permanently deleted ${count} ${count === 1 ? 'media item' : 'media items'} from database and R2 storage.`,
+      )
+      if (bulkMode) exitBulkMode()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete selected media.')
+    } finally {
+      setMutatingMedia(false)
+    }
   }
 
   return (
@@ -273,7 +352,7 @@ export function GalleryMediaPage() {
         capabilities={[
           'Use + Upload Media to add single or batch files.',
           'Click any card to preview, edit details, or switch Public / Private.',
-          'Use Select to bulk categorize, toggle visibility, or delete items.',
+          'Archiving hides items safely; permanently delete from Archived to free R2 storage.',
         ]}
       />
 
@@ -410,6 +489,12 @@ export function GalleryMediaPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-[#f08a18]" />
               <span>{formatFileSize(storageStats.videoBytes)} videos</span>
             </span>
+            {storageStats.archivedBytes > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[#b45309]">
+                <Archive className="h-3 w-3" />
+                <span>{formatFileSize(storageStats.archivedBytes)} in Archive</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -518,6 +603,7 @@ export function GalleryMediaPage() {
               { key: 'all', label: 'All', count: totalCount, icon: Layers },
               { key: 'image', label: 'Photos', count: photoCount, icon: ImageIcon },
               { key: 'video', label: 'Videos', count: videoCount, icon: Film },
+              { key: 'archived', label: 'Archived', count: archivedMedia.length, icon: Archive },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon
@@ -528,7 +614,10 @@ export function GalleryMediaPage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setMediaTypeFilter(tab.key)}
+                onClick={() => {
+                  setMediaTypeFilter(tab.key)
+                  exitBulkMode()
+                }}
                 className={`bs-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-semibold ${
                   active
                     ? 'bg-white text-[#17243a] shadow-xs'
@@ -539,7 +628,13 @@ export function GalleryMediaPage() {
                 <span>{tab.label}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
-                    active ? 'bg-[#eff4fb] text-[#28458b]' : 'bg-[#e8edf5] text-[#64748b]'
+                    active
+                      ? tab.key === 'archived'
+                        ? 'bg-[#fef6e7] text-[#b45309]'
+                        : 'bg-[#eff4fb] text-[#28458b]'
+                      : tab.key === 'archived' && tab.count > 0
+                        ? 'bg-[#fef6e7] text-[#b45309]'
+                        : 'bg-[#e8edf5] text-[#64748b]'
                   }`}
                 >
                   {tab.count}
@@ -551,26 +646,28 @@ export function GalleryMediaPage() {
 
         {/* Right Controls: Category Filter + Bulk Select */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-[195px]">
-            <SelectDropdown
-              ariaLabel="Filter by gallery category"
-              size="sm"
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              menuMinWidth={220}
-              className="h-9.5 bg-white"
-              options={[
-                { value: 'all', label: 'All Categories' },
-                { value: 'untagged', label: 'Uncategorized only', hint: String(untaggedCount) },
-                ...galleryCategories.map((cat) => ({
-                  value: cat.id,
-                  label: cat.name,
-                  hint: String(cat.itemCount),
-                  dotColor: cat.color,
-                })),
-              ]}
-            />
-          </div>
+          {!isArchivedTab && (
+            <div className="w-[195px]">
+              <SelectDropdown
+                ariaLabel="Filter by gallery category"
+                size="sm"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                menuMinWidth={220}
+                className="h-9.5 bg-white"
+                options={[
+                  { value: 'all', label: 'All Categories' },
+                  { value: 'untagged', label: 'Uncategorized only', hint: String(untaggedCount) },
+                  ...galleryCategories.map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                    hint: String(cat.itemCount),
+                    dotColor: cat.color,
+                  })),
+                ]}
+              />
+            </div>
+          )}
 
           <button
             type="button"
@@ -589,6 +686,40 @@ export function GalleryMediaPage() {
           </button>
         </div>
       </div>
+
+      {/* Archived Media Storage Notice Banner */}
+      {isArchivedTab && archivedMedia.length > 0 && (
+        <div className="bs-surface-enter flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#fde2b8] bg-[#fefaf3] px-4 py-3.5">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#fef3c7] text-[#b45309]">
+              <Archive className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-heading text-[13.5px] font-bold text-[#17243a]">
+                {archivedMedia.length} archived {archivedMedia.length === 1 ? 'file' : 'files'} ·{' '}
+                <span className="text-[#b45309]">
+                  {formatFileSize(storageStats.archivedBytes)} still stored in R2
+                </span>
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-[#64748b]">
+                Archived media is hidden from the Public Gallery and Categories. Restore an item to
+                bring it back, or delete permanently to remove its database record and free R2
+                storage.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={mutatingMedia}
+            onClick={() => setPermanentDeleteIds(archivedMedia.map((m) => m.id))}
+            className="bs-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#fecaca] bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:opacity-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Empty Archive</span>
+          </button>
+        </div>
+      )}
 
       {/* Bulk Action Strip (Visible in Select Mode) */}
       {bulkMode && (
@@ -613,59 +744,83 @@ export function GalleryMediaPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-[185px]">
-              <SelectDropdown
-                ariaLabel="Assign selected media to category"
-                size="sm"
-                pill
-                disabled={bulkIds.length === 0}
-                value={bulkCategoryTarget}
-                placeholder="Assign to category…"
-                menuMinWidth={210}
-                className="h-8.5 bg-white"
-                onChange={(val) => {
-                  setBulkCategoryTarget(val)
-                  if (val) handleBulkAssignCategory(val)
-                }}
-                options={galleryCategories.map((cat) => ({
-                  value: cat.id,
-                  label: cat.name,
-                  dotColor: cat.color,
-                }))}
-              />
+          {isArchivedTab ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={bulkIds.length === 0 || mutatingMedia}
+                onClick={() => void handleRestoreIds(bulkIds)}
+                className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#cbead8] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white disabled:opacity-40"
+              >
+                <ArchiveRestore className="h-3.5 w-3.5" />
+                <span>Restore</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={bulkIds.length === 0 || mutatingMedia}
+                onClick={() => setPermanentDeleteIds(bulkIds)}
+                className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#fecaca] bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Permanently</span>
+              </button>
             </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-[185px]">
+                <SelectDropdown
+                  ariaLabel="Assign selected media to category"
+                  size="sm"
+                  pill
+                  disabled={bulkIds.length === 0}
+                  value={bulkCategoryTarget}
+                  placeholder="Assign to category…"
+                  menuMinWidth={210}
+                  className="h-8.5 bg-white"
+                  onChange={(val) => {
+                    setBulkCategoryTarget(val)
+                    if (val) handleBulkAssignCategory(val)
+                  }}
+                  options={galleryCategories.map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                    dotColor: cat.color,
+                  }))}
+                />
+              </div>
 
-            <button
-              type="button"
-              disabled={bulkIds.length === 0}
-              onClick={() => handleBulkVisibility('public')}
-              className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#cbead8] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white disabled:opacity-40"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Public</span>
-            </button>
+              <button
+                type="button"
+                disabled={bulkIds.length === 0}
+                onClick={() => handleBulkVisibility('public')}
+                className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#cbead8] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white disabled:opacity-40"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Public</span>
+              </button>
 
-            <button
-              type="button"
-              disabled={bulkIds.length === 0}
-              onClick={() => handleBulkVisibility('private')}
-              className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#dce3ee] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#475569] hover:bg-[#17243a] hover:text-white disabled:opacity-40"
-            >
-              <EyeOff className="h-3.5 w-3.5" />
-              <span>Private</span>
-            </button>
+              <button
+                type="button"
+                disabled={bulkIds.length === 0}
+                onClick={() => handleBulkVisibility('private')}
+                className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#dce3ee] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#475569] hover:bg-[#17243a] hover:text-white disabled:opacity-40"
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                <span>Private</span>
+              </button>
 
-            <button
-              type="button"
-              disabled={bulkIds.length === 0}
-              onClick={() => setBulkDeleteConfirmOpen(true)}
-              className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#fecaca] bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:opacity-40"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={bulkIds.length === 0 || mutatingMedia}
+                onClick={() => setBulkArchiveConfirmOpen(true)}
+                className="bs-tactile inline-flex items-center gap-1 rounded-full border border-[#fdba74] bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#b45309] hover:bg-[#b45309] hover:text-white disabled:opacity-40"
+              >
+                <Archive className="h-3.5 w-3.5" />
+                <span>Archive</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -673,24 +828,36 @@ export function GalleryMediaPage() {
       {visibleMedia.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-[#cbd5e1] bg-[#fafbfd] px-6 py-16 text-center">
           <span className="inline-flex h-13 w-13 items-center justify-center rounded-2xl bg-[#eff4fb] text-[#28458b]">
-            <CloudUpload className="h-6 w-6" />
+            {isArchivedTab ? <Archive className="h-6 w-6" /> : <CloudUpload className="h-6 w-6" />}
           </span>
           <h2 className="mt-4 font-heading text-[18px] font-bold text-[#17243a]">
-            {mediaLibrary.length === 0 ? 'No media uploaded yet' : 'No media matches this filter'}
+            {isArchivedTab
+              ? archivedMedia.length === 0
+                ? 'Archive is empty'
+                : 'No archived media matches this filter'
+              : mediaLibrary.length === 0
+                ? 'No media uploaded yet'
+                : 'No media matches this filter'}
           </h2>
           <p className="mt-1.5 max-w-md text-[14px] text-[#64748b]">
-            {mediaLibrary.length === 0
-              ? 'Upload photos and videos from partner schools, workshops, and community outreach.'
-              : 'Try clearing your search or category filter, or upload new photos and videos.'}
+            {isArchivedTab
+              ? archivedMedia.length === 0
+                ? 'Media moved to Archive appears here until you restore it or permanently delete it to free storage.'
+                : 'Try clearing your search or date filter.'
+              : mediaLibrary.length === 0
+                ? 'Upload photos and videos from partner schools, workshops, and community outreach.'
+                : 'Try clearing your search or category filter, or upload new photos and videos.'}
           </p>
-          <button
-            type="button"
-            onClick={() => navigate('/gallery/upload')}
-            className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(40,69,139,0.55)] hover:bg-[#17243a]"
-          >
-            <CloudUpload className="h-4 w-4" />
-            <span>Upload Media</span>
-          </button>
+          {!isArchivedTab && (
+            <button
+              type="button"
+              onClick={() => navigate('/gallery/upload')}
+              className="bs-tactile mt-5 inline-flex items-center gap-2 rounded-full bg-[#28458b] px-5 py-2.5 font-heading text-[14px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(40,69,139,0.55)] hover:bg-[#17243a]"
+            >
+              <CloudUpload className="h-4 w-4" />
+              <span>Upload Media</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -772,6 +939,11 @@ export function GalleryMediaPage() {
                       }`}
                     >
                       <Check className="h-3.5 w-3.5 stroke-[3]" />
+                    </span>
+                  ) : isArchivedTab ? (
+                    <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#fef6e7]/95 px-2 py-0.5 text-[10.5px] font-bold text-[#b45309] shadow-xs backdrop-blur-xs">
+                      <Archive className="h-2.5 w-2.5" />
+                      <span>Archived</span>
                     </span>
                   ) : (
                     <span
@@ -856,7 +1028,43 @@ export function GalleryMediaPage() {
                       ) : (
                         <span />
                       )}
-                      {item.date && <span className="shrink-0 text-[#94a3b8]">{item.date}</span>}
+                      {isArchivedTab && item.fileSizeLabel ? (
+                        <span className="shrink-0 font-semibold text-[#94a3b8]">
+                          {item.fileSizeLabel}
+                        </span>
+                      ) : (
+                        item.date && <span className="shrink-0 text-[#94a3b8]">{item.date}</span>
+                      )}
+                    </div>
+                  )}
+
+                  {isArchivedTab && !bulkMode && (
+                    <div className="flex items-center gap-1.5 border-t border-[#f1f3f6] pt-2">
+                      <button
+                        type="button"
+                        disabled={mutatingMedia}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          void handleRestoreIds([item.id])
+                        }}
+                        className="bs-tactile inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-[#ccebd9] bg-[#f2fbf6] px-2.5 py-1 text-[11.5px] font-bold text-[#0e6b40] hover:bg-[#0e6b40] hover:text-white disabled:opacity-50"
+                      >
+                        <ArchiveRestore className="h-3 w-3" />
+                        <span>Restore</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={mutatingMedia}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPermanentDeleteIds([item.id])
+                        }}
+                        aria-label={`Permanently delete ${item.title}`}
+                        title="Delete permanently"
+                        className="bs-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#fecaca] bg-white text-[#cc2222] hover:bg-[#cc2222] hover:text-white disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -881,27 +1089,71 @@ export function GalleryMediaPage() {
           updateMediaItem(id, patch, nextCategoryId, nextCategoryIds)
           showToast('Media details updated.')
         }}
-        onDelete={(id) => {
-          deleteMediaItems([id])
-          showToast('Media item deleted.')
+        onArchive={(id) => {
+          void archiveMediaItems([id])
+            .then(() => showToast('Moved media item to Archived.'))
+            .catch((err) =>
+              showToast(err instanceof Error ? err.message : 'Unable to archive media item.'),
+            )
+        }}
+        onRestore={(id) => {
+          void handleRestoreIds([id])
+        }}
+        onPermanentDelete={(id) => {
+          setPermanentDeleteIds([id])
         }}
       />
       <ConfirmationModal
-        open={bulkDeleteConfirmOpen}
-        variant="danger"
-        icon={Trash2}
+        open={bulkArchiveConfirmOpen}
+        variant="discard"
+        icon={Archive}
         title={
-          bulkIds.length === 1 ? 'Delete selected media item?' : `Delete ${bulkIds.length} media items?`
+          bulkIds.length === 1
+            ? 'Move selected media item to Archive?'
+            : `Move ${bulkIds.length} media items to Archive?`
         }
         description={
           bulkIds.length === 1
-            ? 'This permanently removes the selected media item from the Media Library and any linked categories.'
-            : `This permanently removes ${bulkIds.length} selected media items from the Media Library and any linked categories.`
+            ? 'The selected item will be hidden from the Public Gallery and Categories while remaining in storage until permanently deleted from the Archived tab.'
+            : `These ${bulkIds.length} items will be hidden from the Public Gallery and Categories while remaining in storage until permanently deleted from the Archived tab.`
         }
-        confirmLabel={bulkIds.length === 1 ? 'Delete item' : `Delete ${bulkIds.length} items`}
+        confirmLabel={
+          mutatingMedia
+            ? 'Archiving…'
+            : bulkIds.length === 1
+              ? 'Move to Archive'
+              : `Archive ${bulkIds.length} items`
+        }
         cancelLabel="Cancel"
-        onConfirm={handleBulkDelete}
-        onClose={() => setBulkDeleteConfirmOpen(false)}
+        isConfirming={mutatingMedia}
+        onConfirm={handleBulkArchive}
+        onClose={() => setBulkArchiveConfirmOpen(false)}
+      />
+      <ConfirmationModal
+        open={Boolean(permanentDeleteIds && permanentDeleteIds.length > 0)}
+        variant="danger"
+        icon={Trash2}
+        title={
+          permanentDeleteTargets.length === 1
+            ? 'Permanently delete archived media?'
+            : `Permanently delete ${permanentDeleteTargets.length} archived files?`
+        }
+        description={
+          permanentDeleteTargets.length === 1
+            ? `This permanently deletes "${permanentDeleteTargets[0]?.title ?? 'this item'}"${permanentDeleteBytes > 0 ? ` (${formatFileSize(permanentDeleteBytes)})` : ''} from the database and Cloudflare R2 storage. This cannot be undone.`
+            : `This permanently deletes ${permanentDeleteTargets.length} archived files${permanentDeleteBytes > 0 ? ` (freeing ${formatFileSize(permanentDeleteBytes)})` : ''} from the database and Cloudflare R2 storage. This cannot be undone.`
+        }
+        confirmLabel={
+          mutatingMedia
+            ? 'Deleting…'
+            : permanentDeleteTargets.length === 1
+              ? 'Delete permanently'
+              : `Delete ${permanentDeleteTargets.length} permanently`
+        }
+        cancelLabel="Cancel"
+        isConfirming={mutatingMedia}
+        onConfirm={handleConfirmPermanentDelete}
+        onClose={() => setPermanentDeleteIds(null)}
       />
     </div>
   )

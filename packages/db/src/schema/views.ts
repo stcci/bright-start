@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { eq, isNull, sql } from 'drizzle-orm'
 import { directorySchema, districts, schools } from './directory.ts'
 import { users } from './identity.ts'
 
@@ -19,5 +19,6 @@ export const participants = directorySchema.view('participants').as((qb) =>
     })
     .from(users)
     .leftJoin(districts, eq(users.districtId, districts.id))
-    .leftJoin(schools, eq(users.schoolId, schools.id)),
+    .leftJoin(schools, eq(users.schoolId, schools.id))
+    .where(isNull(users.archivedAt)),
 )

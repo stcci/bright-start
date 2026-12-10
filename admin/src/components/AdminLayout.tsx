@@ -44,6 +44,7 @@ export interface AdminOutletContext {
   categoryScope: CategoryScope
   setCategoryScope: (scope: CategoryScope) => void
   mediaLibrary: LinkedCategoryItem[]
+  archivedMedia: LinkedCategoryItem[]
   addUploadedMedia: (submissions: UploadedMediaSubmission[]) => void
   updateMediaItem: (
     id: string,
@@ -52,7 +53,9 @@ export interface AdminOutletContext {
     nextCategoryIds?: string[],
   ) => void
   batchUpdateMediaVisibility: (ids: string[], visibility: MediaVisibility) => void
-  deleteMediaItems: (ids: string[]) => void
+  archiveMediaItems: (ids: string[]) => Promise<void>
+  restoreMediaItems: (ids: string[]) => Promise<void>
+  deleteMediaItems: (ids: string[]) => Promise<void>
   stories: StoryRecord[]
   createStory: (story: StoryRecord) => Promise<void>
   updateStory: (id: string, patch: Partial<StoryRecord>) => Promise<void>
@@ -95,6 +98,7 @@ export function AdminLayout() {
   // Shared Media Library, Stories & Category state so uploads, edits, and category links stay in sync.
   // Seeded with static demo data first; replaced by the real API snapshot on mount.
   const [mediaLibrary, setMediaLibrary] = useState<LinkedCategoryItem[]>(UPLOADED_GALLERY_MEDIA)
+  const [archivedMedia, setArchivedMedia] = useState<LinkedCategoryItem[]>([])
   const [stories, setStories] = useState<StoryRecord[]>(INITIAL_STORIES)
   const [categoryScope, setCategoryScope] = useState<CategoryScope>('gallery')
   const [galleryCategories, setGalleryCategories] = useState<CategoryRecord[]>(
@@ -121,6 +125,7 @@ export function AdminLayout() {
     schools: [],
     partners: [],
     users: [],
+    archivedUsers: [],
   }
 
   const applyDirectorySnapshot = useCallback(
@@ -130,6 +135,7 @@ export function AdminLayout() {
         schools: Array.isArray(snapshot.schools) ? snapshot.schools : [],
         partners: Array.isArray(snapshot.partners) ? snapshot.partners : [],
         users: Array.isArray(snapshot.users) ? snapshot.users : [],
+        archivedUsers: Array.isArray(snapshot.archivedUsers) ? snapshot.archivedUsers : [],
       })
     },
     [queryClient],
@@ -140,6 +146,7 @@ export function AdminLayout() {
     (snapshot: GallerySnapshot) => {
       queryClient.setQueryData(['admin', 'gallery'], snapshot)
       if (Array.isArray(snapshot.mediaLibrary)) setMediaLibrary(snapshot.mediaLibrary)
+      if (Array.isArray(snapshot.archivedMedia)) setArchivedMedia(snapshot.archivedMedia)
       if (Array.isArray(snapshot.stories)) setStories(snapshot.stories)
       if (Array.isArray(snapshot.galleryCategories)) setGalleryCategories(snapshot.galleryCategories)
       if (Array.isArray(snapshot.storyCategories)) setStoryCategories(snapshot.storyCategories)
@@ -166,6 +173,7 @@ export function AdminLayout() {
         void loadLocalGalleryState().then((local) => {
           if (cancelled || !local) return
           if (Array.isArray(local.mediaLibrary)) setMediaLibrary(local.mediaLibrary)
+          if (Array.isArray(local.archivedMedia)) setArchivedMedia(local.archivedMedia)
           if (Array.isArray(local.stories)) setStories(local.stories)
           if (Array.isArray(local.galleryCategories)) setGalleryCategories(local.galleryCategories)
           if (Array.isArray(local.storyCategories)) setStoryCategories(local.storyCategories)
@@ -183,10 +191,16 @@ export function AdminLayout() {
   useEffect(() => {
     if (!import.meta.env.DEV || !apiHydrated) return
     const timer = window.setTimeout(() => {
-      void saveLocalGalleryState({ mediaLibrary, stories, galleryCategories, storyCategories })
+      void saveLocalGalleryState({
+        mediaLibrary,
+        archivedMedia,
+        stories,
+        galleryCategories,
+        storyCategories,
+      })
     }, 60)
     return () => window.clearTimeout(timer)
-  }, [apiHydrated, mediaLibrary, stories, galleryCategories, storyCategories])
+  }, [apiHydrated, mediaLibrary, archivedMedia, stories, galleryCategories, storyCategories])
 
   const liveStoryCatalog = stories.map(storyToLinkedCategoryItem)
 
@@ -433,10 +447,18 @@ export function AdminLayout() {
     void api.batchUpdateVisibility(ids, visibility).then(applySnapshot).catch(() => {})
   }
 
-  function handleDeleteMediaItems(ids: string[]) {
+  async function handleArchiveMediaItems(ids: string[]) {
     if (ids.length === 0) return
     const idSet = new Set(ids)
+    const nowIso = new Date().toISOString()
+    const targets = mediaLibrary.filter((item) => idSet.has(item.id))
     setMediaLibrary((prev) => prev.filter((item) => !idSet.has(item.id)))
+    if (targets.length > 0) {
+      setArchivedMedia((prev) => [
+        ...targets.map((item) => ({ ...item, archivedAt: nowIso })),
+        ...prev.filter((item) => !idSet.has(item.id)),
+      ])
+    }
     setGalleryCategories((prev) =>
       prev.map((cat) => {
         const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
@@ -450,7 +472,44 @@ export function AdminLayout() {
         }
       }),
     )
-    void api.deleteMedia(ids).then(applySnapshot).catch(() => {})
+    const snapshot = await api.archiveMedia(ids)
+    applySnapshot(snapshot)
+  }
+
+  async function handleRestoreMediaItems(ids: string[]) {
+    if (ids.length === 0) return
+    const idSet = new Set(ids)
+    const restoring = archivedMedia
+      .filter((item) => idSet.has(item.id))
+      .map((item) => ({ ...item, archivedAt: null }))
+    if (restoring.length > 0) {
+      setArchivedMedia((prev) => prev.filter((item) => !idSet.has(item.id)))
+      setMediaLibrary((prev) => [...restoring, ...prev.filter((item) => !idSet.has(item.id))])
+    }
+    const snapshot = await api.restoreMedia(ids)
+    applySnapshot(snapshot)
+  }
+
+  async function handleDeleteMediaItems(ids: string[]) {
+    if (ids.length === 0) return
+    const idSet = new Set(ids)
+    setMediaLibrary((prev) => prev.filter((item) => !idSet.has(item.id)))
+    setArchivedMedia((prev) => prev.filter((item) => !idSet.has(item.id)))
+    setGalleryCategories((prev) =>
+      prev.map((cat) => {
+        const current = resolveCategoryLinkedItems(cat, 'gallery', mediaLibrary)
+        if (!current.some((item) => idSet.has(item.id))) return cat
+        const remaining = current.filter((item) => !idSet.has(item.id))
+        return {
+          ...cat,
+          linkedItems: remaining,
+          itemCount: remaining.length,
+          updatedLabel: 'Just now',
+        }
+      }),
+    )
+    const snapshot = await api.deleteMedia(ids)
+    applySnapshot(snapshot)
   }
 
   async function handleCreateStory(story: StoryRecord) {
@@ -908,9 +967,12 @@ export function AdminLayout() {
                 categoryScope,
                 setCategoryScope,
                 mediaLibrary,
+                archivedMedia,
                 addUploadedMedia: handleAddUploadedMedia,
                 updateMediaItem: handleUpdateMediaItem,
                 batchUpdateMediaVisibility: handleBatchUpdateMediaVisibility,
+                archiveMediaItems: handleArchiveMediaItems,
+                restoreMediaItems: handleRestoreMediaItems,
                 deleteMediaItems: handleDeleteMediaItems,
                 stories,
                 createStory: handleCreateStory,

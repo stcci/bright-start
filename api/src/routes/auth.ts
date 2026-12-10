@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { passwordResets, schools, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordAuditLog, recordLoginEvent } from '../lib/audit.ts'
-import { db, pool } from '../lib/db.ts'
+import { db, ensureArchiveSchema, pool } from '../lib/db.ts'
 import { sendPasswordResetOtpEmail } from '../lib/email.ts'
 import { resolveAvatarUrl, resolveUserScopeLabels } from '../lib/profile.ts'
 import { getClientIp } from '../lib/request.ts'
@@ -288,6 +288,8 @@ async function handlePasswordLogin(c: Context, scope: AuthScope) {
     return c.json({ error: 'Valid email address and password are required.' }, 400)
   }
 
+  await ensureArchiveSchema()
+
   const { email, password } = parsed.data
   const ip = getClientIp(c)
   const userAgent = c.req.header('user-agent') ?? undefined
@@ -325,8 +327,16 @@ async function handlePasswordLogin(c: Context, scope: AuthScope) {
         return c.json({ error: getUnprovisionedMessage(scope) }, 403)
       }
 
-      if (!userRow.isActive) {
-        return c.json({ error: 'This account has been deactivated.' }, 403)
+      if (!userRow.isActive || userRow.archivedAt !== null) {
+        return c.json(
+          {
+            error:
+              userRow.archivedAt !== null
+                ? 'This account has been archived.'
+                : 'This account has been deactivated.',
+          },
+          403,
+        )
       }
 
       if (!isRoleAllowedInScope(userRow.role, scope)) {
@@ -418,8 +428,16 @@ async function handlePasswordLogin(c: Context, scope: AuthScope) {
     }
   }
 
-  if (!userRow.isActive) {
-    return c.json({ error: 'This account has been deactivated.' }, 403)
+  if (!userRow.isActive || userRow.archivedAt !== null) {
+    return c.json(
+      {
+        error:
+          userRow.archivedAt !== null
+            ? 'This account has been archived.'
+            : 'This account has been deactivated.',
+      },
+      403,
+    )
   }
 
   if (!isRoleAllowedInScope(userRow.role, scope)) {
@@ -544,7 +562,7 @@ async function handleForgotPassword(c: Context, scope: AuthScope) {
   const normalizedEmail = parsed.data.email
 
   try {
-    await ensurePasswordResetsTable()
+    await Promise.all([ensurePasswordResetsTable(), ensureArchiveSchema()])
 
     const [userRow] = await db
       .select()
@@ -552,7 +570,12 @@ async function handleForgotPassword(c: Context, scope: AuthScope) {
       .where(eq(users.email, normalizedEmail))
       .limit(1)
 
-    if (userRow && userRow.isActive && isRoleAllowedInScope(userRow.role, scope)) {
+    if (
+      userRow &&
+      userRow.isActive &&
+      userRow.archivedAt === null &&
+      isRoleAllowedInScope(userRow.role, scope)
+    ) {
       const now = new Date()
       const expiresAt = new Date(now.getTime() + PASSWORD_RESET_OTP_TTL_MS)
       const otpCode = generateSixDigitOtp()
@@ -619,7 +642,7 @@ async function handleVerifyForgotOtp(c: Context, scope: AuthScope) {
     )
   }
 
-  await ensurePasswordResetsTable()
+  await Promise.all([ensurePasswordResetsTable(), ensureArchiveSchema()])
 
   const { email, code } = parsed.data
   const [userRow] = await db
@@ -628,7 +651,12 @@ async function handleVerifyForgotOtp(c: Context, scope: AuthScope) {
     .where(eq(users.email, email))
     .limit(1)
 
-  if (!userRow || !userRow.isActive || !isRoleAllowedInScope(userRow.role, scope)) {
+  if (
+    !userRow ||
+    !userRow.isActive ||
+    userRow.archivedAt !== null ||
+    !isRoleAllowedInScope(userRow.role, scope)
+  ) {
     return c.json({ error: 'Invalid or expired verification code. Request a new code.' }, 400)
   }
 
@@ -754,7 +782,12 @@ async function handleCompleteForgotOtp(c: Context, scope: AuthScope) {
     .where(eq(users.id, ticket.userId))
     .limit(1)
 
-  if (!userRow || !userRow.isActive || !isRoleAllowedInScope(userRow.role, scope)) {
+  if (
+    !userRow ||
+    !userRow.isActive ||
+    userRow.archivedAt !== null ||
+    !isRoleAllowedInScope(userRow.role, scope)
+  ) {
     return c.json({ error: 'This account is no longer active.' }, 410)
   }
 
@@ -847,7 +880,7 @@ async function loadValidPasswordReset(rawToken: string): Promise<ValidPasswordRe
     .where(eq(users.id, reset.userId))
     .limit(1)
 
-  if (!userRow || !userRow.isActive) {
+  if (!userRow || !userRow.isActive || userRow.archivedAt !== null) {
     return {
       ok: false,
       status: 410,

@@ -4,7 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { eq } from 'drizzle-orm'
 import { users } from '@brightstart/db'
 import { env } from '../env.ts'
-import { db } from './db.ts'
+import { db, ensureArchiveSchema } from './db.ts'
 
 export const SESSION_COOKIE_NAME = 'bs_session'
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
@@ -96,6 +96,8 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
   const payload = verifySessionToken(raw)
   if (!payload) return null
 
+  await ensureArchiveSchema()
+
   const [row] = await db
     .select({
       id: users.id,
@@ -103,6 +105,7 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
       email: users.email,
       role: users.role,
       isActive: users.isActive,
+      archivedAt: users.archivedAt,
       districtId: users.districtId,
       schoolId: users.schoolId,
       avatarMediaAssetId: users.avatarMediaAssetId,
@@ -111,7 +114,7 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
     .where(eq(users.id, payload.uid))
     .limit(1)
 
-  if (!row || !row.isActive) return null
+  if (!row || !row.isActive || row.archivedAt !== null) return null
   return {
     id: row.id,
     name: row.name,

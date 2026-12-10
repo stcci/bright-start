@@ -130,6 +130,8 @@ export interface LinkedCategoryItem {
   videoUrl?: string
   mediaType?: 'image' | 'video'
   duration?: string
+  /** ISO timestamp when moved to Archive (null/undefined when active) */
+  archivedAt?: string | null
   /** Visibility in the Media Library (public vs. private) */
   visibility?: MediaVisibility
   /** Exact file size in bytes (used to compute live total uploaded storage) */

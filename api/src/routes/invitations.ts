@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { districts, schools, userInvitations, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordAuditLog } from '../lib/audit.ts'
-import { db } from '../lib/db.ts'
+import { db, ensureArchiveSchema } from '../lib/db.ts'
 import { sendInvitationEmail } from '../lib/email.ts'
 import { requireAdmin, type AuthVariables, type UserRole } from '../lib/session.ts'
 import {
@@ -187,7 +187,9 @@ async function listPendingInvitations() {
     districtName: row.districtId ? (districtById.get(row.districtId)?.shortName ?? null) : null,
     schoolId: row.schoolId,
     schoolName: row.schoolId ? (schoolById.get(row.schoolId)?.name ?? null) : null,
-    invitedByName: inviterById.get(row.invitedByUserId) ?? 'Administrator',
+    invitedByName: row.invitedByUserId
+      ? (inviterById.get(row.invitedByUserId) ?? 'Administrator')
+      : 'Administrator',
     expiresAt: row.expiresAt.toISOString(),
     lastSentAt: row.lastSentAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
@@ -218,13 +220,22 @@ invitationRoutes.post('/admin/invitations', async (c) => {
     return c.json({ error: scope.error }, 400)
   }
 
+  await ensureArchiveSchema()
+
   const [existingUser] = await db
-    .select({ id: users.id })
+    .select({ id: users.id, archivedAt: users.archivedAt })
     .from(users)
     .where(eq(users.email, data.email))
     .limit(1)
   if (existingUser) {
-    return c.json({ error: 'A user account with this email address already exists.' }, 409)
+    return c.json(
+      {
+        error: existingUser.archivedAt
+          ? 'An archived user account with this email already exists. Restore it from Users & Roles -> Archived or delete it permanently first.'
+          : 'A user account with this email address already exists.',
+      },
+      409,
+    )
   }
 
   const [existingInvite] = await db

@@ -46,6 +46,7 @@ export interface AdminProfileRecord {
 /** Shape returned by every gallery mutation and the GET /api/admin/gallery snapshot. */
 export interface GallerySnapshot {
   mediaLibrary: LinkedCategoryItem[]
+  archivedMedia?: LinkedCategoryItem[]
   stories: StoryRecord[]
   galleryCategories: CategoryRecord[]
   storyCategories: CategoryRecord[]
@@ -221,6 +222,16 @@ export const api = {
     apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media-visibility', {
       method: 'PATCH',
       body: JSON.stringify({ ids, visibility }),
+    }),
+  archiveMedia: (ids: string[]) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media/archive', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
+  restoreMedia: (ids: string[]) =>
+    apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media/restore', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
     }),
   deleteMedia: (ids: string[]) =>
     apiFetch<GallerySnapshot & { ok: boolean }>('/api/admin/gallery/media', {
@@ -422,6 +433,14 @@ export const api = {
     apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
+    }),
+  archiveUser: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}/archive`, {
+      method: 'POST',
+    }),
+  restoreUser: (id: string) =>
+    apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}/restore`, {
+      method: 'POST',
     }),
   deleteUser: (id: string) =>
     apiFetch<DirectorySnapshot & { ok: boolean }>(`/api/admin/directory/users/${id}`, {

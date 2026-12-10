@@ -1,11 +1,19 @@
 import crypto from 'node:crypto'
 import { Hono } from 'hono'
-import { asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import { districts, partners, schools, users } from '@brightstart/db'
+import {
+  districts,
+  partners,
+  passwordResets,
+  profileMedia,
+  schools,
+  users,
+} from '@brightstart/db'
+import { env } from '../env.ts'
 import { recordAuditLog } from '../lib/audit.ts'
-import { db } from '../lib/db.ts'
-import { resolveGalleryPublicUrl } from '../lib/s3.ts'
+import { db, ensureArchiveSchema } from '../lib/db.ts'
+import { deleteObject, resolveGalleryPublicUrl } from '../lib/s3.ts'
 import { requireAdmin, type AuthVariables, type UserRole } from '../lib/session.ts'
 import {
   extractWorkosErrorMessage,
@@ -57,6 +65,8 @@ function extractPgCode(err: unknown): string | null {
 }
 
 async function buildAdminDirectorySnapshot() {
+  await ensureArchiveSchema()
+
   const [districtRows, schoolRows, partnerRows, userRows] = await Promise.all([
     db.select().from(districts).orderBy(asc(districts.sortOrder), asc(districts.name)),
     db.select().from(schools).orderBy(asc(schools.sortOrder), asc(schools.name)),
@@ -72,14 +82,39 @@ async function buildAdminDirectorySnapshot() {
     schoolCountByDistrict.set(s.districtId, (schoolCountByDistrict.get(s.districtId) ?? 0) + 1)
   }
 
+  const activeUsers = userRows.filter((u) => !u.archivedAt)
+  const archivedUsersRaw = [...userRows.filter((u) => Boolean(u.archivedAt))].sort(
+    (a, b) => (b.archivedAt?.getTime() ?? 0) - (a.archivedAt?.getTime() ?? 0),
+  )
+
   const userCountByDistrict = new Map<string, number>()
   const userCountBySchool = new Map<string, number>()
-  for (const u of userRows) {
+  for (const u of activeUsers) {
     if (u.districtId) {
       userCountByDistrict.set(u.districtId, (userCountByDistrict.get(u.districtId) ?? 0) + 1)
     }
     if (u.schoolId) {
       userCountBySchool.set(u.schoolId, (userCountBySchool.get(u.schoolId) ?? 0) + 1)
+    }
+  }
+
+  const mapDirectoryUser = (u: (typeof userRows)[number]) => {
+    const district = u.districtId ? districtById.get(u.districtId) : undefined
+    const school = u.schoolId ? schoolById.get(u.schoolId) : undefined
+    return {
+      id: u.id,
+      email: u.email,
+      fullName: u.fullName,
+      phone: u.phone,
+      role: u.role,
+      isActive: u.isActive,
+      archivedAt: u.archivedAt ? u.archivedAt.toISOString() : null,
+      districtId: u.districtId,
+      districtName: district?.shortName ?? district?.name ?? null,
+      schoolId: u.schoolId,
+      schoolName: school?.name ?? null,
+      createdAt: u.createdAt.toISOString(),
+      updatedAt: u.updatedAt.toISOString(),
     }
   }
 
@@ -133,24 +168,8 @@ async function buildAdminDirectorySnapshot() {
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
     })),
-    users: userRows.map((u) => {
-      const district = u.districtId ? districtById.get(u.districtId) : undefined
-      const school = u.schoolId ? schoolById.get(u.schoolId) : undefined
-      return {
-        id: u.id,
-        email: u.email,
-        fullName: u.fullName,
-        phone: u.phone,
-        role: u.role,
-        isActive: u.isActive,
-        districtId: u.districtId,
-        districtName: district?.shortName ?? district?.name ?? null,
-        schoolId: u.schoolId,
-        schoolName: school?.name ?? null,
-        createdAt: u.createdAt.toISOString(),
-        updatedAt: u.updatedAt.toISOString(),
-      }
-    }),
+    users: activeUsers.map(mapDirectoryUser),
+    archivedUsers: archivedUsersRaw.map(mapDirectoryUser),
   }
 }
 
@@ -702,7 +721,25 @@ adminDirectoryRoutes.post('/admin/directory/users', async (c) => {
     return c.json({ error: parsed.error.issues[0]?.message ?? 'Invalid user payload' }, 400)
   }
 
+  await ensureArchiveSchema()
+
   const data = parsed.data
+  const [existingByEmail] = await db
+    .select({ id: users.id, archivedAt: users.archivedAt })
+    .from(users)
+    .where(eq(users.email, data.email))
+    .limit(1)
+  if (existingByEmail) {
+    return c.json(
+      {
+        error: existingByEmail.archivedAt
+          ? 'An archived user account with this email already exists. Restore it from the Archived tab or delete it permanently first.'
+          : 'A user with this email address already exists.',
+      },
+      409,
+    )
+  }
+
   const scope = await resolveRoleScope(data.role, data.districtId, data.schoolId)
   if (!scope.ok) {
     return c.json({ error: scope.error }, 400)
@@ -797,9 +834,14 @@ adminDirectoryRoutes.patch('/admin/directory/users/:id', async (c) => {
     return c.json({ error: parsed.error.issues[0]?.message ?? 'Invalid user update' }, 400)
   }
 
+  await ensureArchiveSchema()
+
   const [existing] = await db.select().from(users).where(eq(users.id, id)).limit(1)
   if (!existing) {
     return c.json({ error: 'User not found' }, 404)
+  }
+  if (existing.archivedAt) {
+    return c.json({ error: 'Restore this user from the Archived tab before editing.' }, 400)
   }
 
   const data = parsed.data
@@ -903,7 +945,99 @@ adminDirectoryRoutes.patch('/admin/directory/users/:id', async (c) => {
   }
 })
 
+adminDirectoryRoutes.post('/admin/directory/users/:id/archive', async (c) => {
+  await ensureArchiveSchema()
+  const actor = c.get('user')
+  const id = c.req.param('id')
+
+  if (id === actor.id) {
+    return c.json({ error: 'You cannot archive your own administrator account.' }, 400)
+  }
+
+  const [existing] = await db.select().from(users).where(eq(users.id, id)).limit(1)
+  if (!existing) {
+    return c.json({ error: 'User not found' }, 404)
+  }
+  if (existing.archivedAt) {
+    return c.json({ error: 'This user account is already archived.' }, 400)
+  }
+
+  const now = new Date()
+  const [archived] = await db
+    .update(users)
+    .set({
+      isActive: false,
+      archivedAt: now,
+      updatedAt: now,
+    })
+    .where(eq(users.id, id))
+    .returning()
+
+  await db
+    .update(passwordResets)
+    .set({ revokedAt: now })
+    .where(
+      and(
+        eq(passwordResets.userId, id),
+        isNull(passwordResets.usedAt),
+        isNull(passwordResets.revokedAt),
+      ),
+    )
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.role,
+    action: 'identity.user_archived',
+    entitySchema: 'identity',
+    entityTable: 'users',
+    entityId: archived.id,
+    metadata: { email: archived.email, role: archived.role },
+  })
+
+  const snapshot = await buildAdminDirectorySnapshot()
+  return c.json({ ok: true, ...snapshot })
+})
+
+adminDirectoryRoutes.post('/admin/directory/users/:id/restore', async (c) => {
+  await ensureArchiveSchema()
+  const actor = c.get('user')
+  const id = c.req.param('id')
+
+  const [existing] = await db.select().from(users).where(eq(users.id, id)).limit(1)
+  if (!existing) {
+    return c.json({ error: 'User not found' }, 404)
+  }
+  if (!existing.archivedAt) {
+    return c.json({ error: 'This user account is not archived.' }, 400)
+  }
+
+  const now = new Date()
+  const [restored] = await db
+    .update(users)
+    .set({
+      archivedAt: null,
+      isActive: true,
+      updatedAt: now,
+    })
+    .where(eq(users.id, id))
+    .returning()
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.role,
+    action: 'identity.user_restored',
+    entitySchema: 'identity',
+    entityTable: 'users',
+    entityId: restored.id,
+    metadata: { email: restored.email, role: restored.role, isActive: restored.isActive },
+  })
+
+  const snapshot = await buildAdminDirectorySnapshot()
+  return c.json({ ok: true, ...snapshot })
+})
+
 adminDirectoryRoutes.delete('/admin/directory/users/:id', async (c) => {
+  await ensureArchiveSchema()
   const actor = c.get('user')
   const id = c.req.param('id')
 
@@ -911,10 +1045,30 @@ adminDirectoryRoutes.delete('/admin/directory/users/:id', async (c) => {
     return c.json({ error: 'You cannot delete your own administrator account.' }, 400)
   }
 
+  const [existing] = await db.select().from(users).where(eq(users.id, id)).limit(1)
+  if (!existing) {
+    return c.json({ error: 'User not found' }, 404)
+  }
+  if (!existing.archivedAt) {
+    return c.json(
+      { error: 'Archive this user account before permanently deleting it.' },
+      400,
+    )
+  }
+
   try {
+    const profilePhotos = await db
+      .select({ objectKey: profileMedia.objectKey })
+      .from(profileMedia)
+      .where(eq(profileMedia.userId, id))
+
     const [deleted] = await db.delete(users).where(eq(users.id, id)).returning()
     if (!deleted) {
       return c.json({ error: 'User not found' }, 404)
+    }
+
+    for (const pm of profilePhotos) {
+      await deleteObject(env.s3ProfileBucket, pm.objectKey).catch(() => {})
     }
 
     if (isWorkOSConfigured() && isRealWorkosUserId(deleted.workosId)) {
@@ -943,7 +1097,7 @@ adminDirectoryRoutes.delete('/admin/directory/users/:id', async (c) => {
       return c.json(
         {
           error:
-            'This user owns authored content or activity records and cannot be deleted. Deactivate the account instead.',
+            'This user still owns database records that prevent permanent deletion. Keep the account archived instead.',
         },
         409,
       )

@@ -38,6 +38,7 @@ export const mediaAssets = gallerySchema.table(
     visibility: varchar('visibility', { length: 7 }).notNull().default('private'),
     uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
     uploadedAt: date('uploaded_at').notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -45,6 +46,7 @@ export const mediaAssets = gallerySchema.table(
     index('media_assets_school_idx').on(t.schoolId),
     index('media_assets_visibility_idx').on(t.visibility),
     index('media_assets_uploaded_at_idx').on(sql`${t.uploadedAt} DESC`),
+    index('media_assets_archived_at_idx').on(t.archivedAt),
     check(
       'media_assets_title_chk',
       sql`${t.title} IS NULL OR (btrim(${t.title}) <> '' AND char_length(${t.title}) <= 120)`,
