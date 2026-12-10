@@ -60,3 +60,8 @@ export {
   type PasswordResetPreview,
   type ResetPasswordViewProps,
 } from './auth/ResetPasswordView'
+export {
+  ForgotPasswordOtpFlow,
+  type ForgotPasswordOtpFlowProps,
+  type OtpVerifyResult,
+} from './auth/ForgotPasswordOtpFlow'

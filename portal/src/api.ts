@@ -76,6 +76,27 @@ export const api = {
       body: JSON.stringify({ email }),
       skipAuthRedirect: true,
     }),
+  verifyForgotOtp: (email: string, code: string) =>
+    apiFetch<{
+      ok: boolean
+      resetTicket: string
+      email: string
+      fullName: string
+      expiresAt: string
+    }>('/api/portal/forgot-password/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+      skipAuthRedirect: true,
+    }),
+  completeForgotOtp: (resetTicket: string, password: string) =>
+    apiFetch<{ ok: boolean; email: string; targetPortal: 'admin' | 'portal' }>(
+      '/api/portal/forgot-password/complete',
+      {
+        method: 'POST',
+        body: JSON.stringify({ resetTicket, password }),
+        skipAuthRedirect: true,
+      },
+    ),
   getPasswordReset: (token: string) =>
     apiFetch<{
       ok: boolean

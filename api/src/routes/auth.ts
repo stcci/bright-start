@@ -1,12 +1,12 @@
 import crypto from 'node:crypto'
 import { type Context, Hono } from 'hono'
-import { and, asc, eq, isNull, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { passwordResets, schools, users } from '@brightstart/db'
 import { env } from '../env.ts'
 import { recordAuditLog, recordLoginEvent } from '../lib/audit.ts'
 import { db, pool } from '../lib/db.ts'
-import { sendPasswordResetEmail } from '../lib/email.ts'
+import { sendPasswordResetOtpEmail } from '../lib/email.ts'
 import { resolveAvatarUrl, resolveUserScopeLabels } from '../lib/profile.ts'
 import { getClientIp } from '../lib/request.ts'
 import {
@@ -26,7 +26,9 @@ import {
 
 export const authRoutes = new Hono()
 
-const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const PASSWORD_RESET_OTP_TTL_MS = 20 * 60 * 1000 // 20 minutes
+const RESET_TICKET_TTL_MS = 10 * 60 * 1000 // 10 minutes after OTP verification
+const MAX_OTP_ATTEMPTS = 5
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -37,23 +39,135 @@ const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
 })
 
-const completePasswordResetSchema = z.object({
-  password: z
+const verifyForgotOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  code: z
     .string()
-    .min(8, 'Password must be at least 8 characters')
-    .max(200)
-    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
-    .regex(/[a-z]/, 'Password must contain a lowercase letter')
-    .regex(/\d/, 'Password must contain a number'),
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit verification code sent to your email.'),
+})
+
+const strongPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(200)
+  .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+  .regex(/[a-z]/, 'Password must contain a lowercase letter')
+  .regex(/\d/, 'Password must contain a number')
+
+const completePasswordResetSchema = z.object({
+  password: strongPasswordSchema,
+})
+
+const completeOtpPasswordResetSchema = z.object({
+  resetTicket: z.string().min(16).max(1024),
+  password: strongPasswordSchema,
 })
 
 function hashResetToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex')
 }
 
-function buildResetUrl(scope: AuthScope, rawToken: string): string {
-  const base = (scope === 'admin' ? env.adminAppUrl : env.portalAppUrl).replace(/\/+$/, '')
-  return `${base}/reset-password/${encodeURIComponent(rawToken)}`
+function hashOtpCode(userId: string, code: string): string {
+  return crypto.createHash('sha256').update(`otp:${userId}:${code}`).digest('hex')
+}
+
+function generateSixDigitOtp(): string {
+  return crypto.randomInt(100000, 1000000).toString()
+}
+
+interface ResetTicketPayload {
+  resetId: string
+  userId: string
+  scope: AuthScope
+  exp: number
+}
+
+function signResetTicket(payload: ResetTicketPayload): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+  const sig = crypto
+    .createHmac('sha256', env.sessionSecret)
+    .update(`reset_ticket:${body}`)
+    .digest('base64url')
+  return `${body}.${sig}`
+}
+
+function verifyResetTicket(ticket: string, expectedScope: AuthScope): ResetTicketPayload | null {
+  const parts = ticket.split('.')
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null
+
+  const expectedSig = crypto
+    .createHmac('sha256', env.sessionSecret)
+    .update(`reset_ticket:${parts[0]}`)
+    .digest()
+  let providedSig: Buffer
+  try {
+    providedSig = Buffer.from(parts[1], 'base64url')
+  } catch {
+    return null
+  }
+  if (
+    providedSig.length !== expectedSig.length ||
+    !crypto.timingSafeEqual(providedSig, expectedSig)
+  ) {
+    return null
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(parts[0], 'base64url').toString('utf8'),
+    ) as Partial<ResetTicketPayload>
+    if (
+      typeof parsed.resetId !== 'string' ||
+      typeof parsed.userId !== 'string' ||
+      parsed.scope !== expectedScope ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Date.now()
+    ) {
+      return null
+    }
+    return {
+      resetId: parsed.resetId,
+      userId: parsed.userId,
+      scope: parsed.scope,
+      exp: parsed.exp,
+    }
+  } catch {
+    return null
+  }
+}
+
+function parseDeviceSummary(userAgent: string | undefined): string | null {
+  if (!userAgent?.trim()) return null
+  let browser = 'Web browser'
+  const edgeMatch = userAgent.match(/Edg\/(\d+)/)
+  const chromeMatch = userAgent.match(/Chrome\/(\d+)/)
+  const firefoxMatch = userAgent.match(/Firefox\/(\d+)/)
+  const safariMatch = userAgent.match(/Version\/(\d+).*Safari\//)
+
+  if (edgeMatch) browser = `Edge ${edgeMatch[1]}`
+  else if (chromeMatch) browser = `Chrome ${chromeMatch[1]}`
+  else if (firefoxMatch) browser = `Firefox ${firefoxMatch[1]}`
+  else if (safariMatch) browser = `Safari ${safariMatch[1]}`
+
+  let os = ''
+  if (/iPhone|iPad/i.test(userAgent)) os = 'iOS'
+  else if (/Android/i.test(userAgent)) os = 'Android'
+  else if (/Windows/i.test(userAgent)) os = 'Windows'
+  else if (/Macintosh|Mac OS X/i.test(userAgent)) os = 'macOS'
+  else if (/Linux/i.test(userAgent)) os = 'Linux'
+
+  return os ? `${browser} on ${os}` : browser
+}
+
+function parseLocationSummary(c: Context): string | null {
+  const city = c.req.header('cf-ipcity')?.trim()
+  const region = c.req.header('cf-region')?.trim()
+  const country = c.req.header('cf-ipcountry')?.trim()
+  const parts = [city, region, country].filter(
+    (part): part is string => Boolean(part && part.toUpperCase() !== 'XX'),
+  )
+  return parts.length > 0 ? parts.join(', ') : null
 }
 
 let ensurePasswordResetsPromise: Promise<void> | null = null
@@ -68,6 +182,7 @@ function ensurePasswordResetsTable(): Promise<void> {
           "email" text NOT NULL,
           "token_hash" text NOT NULL,
           "target_portal" text NOT NULL,
+          "failed_attempts" integer DEFAULT 0 NOT NULL,
           "expires_at" timestamp with time zone NOT NULL,
           "used_at" timestamp with time zone,
           "revoked_at" timestamp with time zone,
@@ -77,8 +192,14 @@ function ensurePasswordResetsTable(): Promise<void> {
           CONSTRAINT "password_resets_target_portal_chk" CHECK ("identity"."password_resets"."target_portal" IN ('admin', 'portal')),
           CONSTRAINT "password_resets_expiry_chk" CHECK ("identity"."password_resets"."expires_at" > "identity"."password_resets"."created_at")
         );
+        ALTER TABLE "identity"."password_resets" ADD COLUMN IF NOT EXISTS "failed_attempts" integer DEFAULT 0 NOT NULL;
         DO $$ BEGIN
           ALTER TABLE "identity"."password_resets" ADD CONSTRAINT "password_resets_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;
+        EXCEPTION
+          WHEN duplicate_object THEN null;
+        END $$;
+        DO $$ BEGIN
+          ALTER TABLE "identity"."password_resets" ADD CONSTRAINT "password_resets_attempts_chk" CHECK ("identity"."password_resets"."failed_attempts" >= 0);
         EXCEPTION
           WHEN duplicate_object THEN null;
         END $$;
@@ -319,6 +440,100 @@ async function handlePasswordLogin(c: Context, scope: AuthScope) {
   })
 }
 
+async function applyNewPasswordInWorkos(
+  userRow: typeof users.$inferSelect,
+  password: string,
+): Promise<{ ok: true; workosId: string } | { ok: false; status: 400 | 503; error: string }> {
+  let workosId = userRow.workosId
+
+  if (isWorkOSConfigured()) {
+    try {
+      const workos = getWorkOS()
+      const existingList = await workos.userManagement.listUsers({ email: userRow.email })
+      const existingWorkos = existingList.data[0]
+
+      if (existingWorkos) {
+        const updated = await workos.userManagement.updateUser({
+          userId: existingWorkos.id,
+          password,
+          emailVerified: true,
+        })
+        workosId = updated.id
+      } else {
+        const { firstName, lastName } = splitFullName(userRow.fullName)
+        const created = await workos.userManagement.createUser({
+          email: userRow.email,
+          password,
+          firstName,
+          lastName,
+          emailVerified: true,
+        })
+        workosId = created.id
+      }
+      return { ok: true, workosId }
+    } catch (err) {
+      return {
+        ok: false,
+        status: 400,
+        error: extractWorkosErrorMessage(err, 'Unable to update your password.'),
+      }
+    }
+  }
+
+  if (!env.allowDevAuth) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Authentication service is not configured.',
+    }
+  }
+
+  return { ok: true, workosId }
+}
+
+async function finalizePasswordResetRecord(params: {
+  resetId: string
+  targetPortal: string
+  userRow: typeof users.$inferSelect
+  workosId: string
+}) {
+  const now = new Date()
+
+  if (params.workosId !== params.userRow.workosId) {
+    await db
+      .update(users)
+      .set({ workosId: params.workosId, updatedAt: now })
+      .where(eq(users.id, params.userRow.id))
+  }
+
+  await db
+    .update(passwordResets)
+    .set({ usedAt: now })
+    .where(eq(passwordResets.id, params.resetId))
+
+  await db
+    .update(passwordResets)
+    .set({ revokedAt: now })
+    .where(
+      and(
+        eq(passwordResets.userId, params.userRow.id),
+        ne(passwordResets.id, params.resetId),
+        isNull(passwordResets.usedAt),
+        isNull(passwordResets.revokedAt),
+      ),
+    )
+
+  await recordAuditLog({
+    actorId: params.userRow.id,
+    actorRole: params.userRow.role,
+    action: 'identity.password_reset_completed',
+    entitySchema: 'identity',
+    entityTable: 'users',
+    entityId: params.userRow.id,
+    metadata: { email: params.userRow.email, targetPortal: params.targetPortal },
+  })
+}
+
 async function handleForgotPassword(c: Context, scope: AuthScope) {
   const rawBody: unknown = await c.req.json().catch(() => null)
   const parsed = forgotPasswordSchema.safeParse(rawBody)
@@ -339,10 +554,9 @@ async function handleForgotPassword(c: Context, scope: AuthScope) {
 
     if (userRow && userRow.isActive && isRoleAllowedInScope(userRow.role, scope)) {
       const now = new Date()
-      const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS)
-      const rawToken = crypto.randomBytes(32).toString('base64url')
-      const tokenHash = hashResetToken(rawToken)
-      const resetUrl = buildResetUrl(scope, rawToken)
+      const expiresAt = new Date(now.getTime() + PASSWORD_RESET_OTP_TTL_MS)
+      const otpCode = generateSixDigitOtp()
+      const tokenHash = hashOtpCode(userRow.id, otpCode)
 
       await db
         .update(passwordResets)
@@ -366,12 +580,15 @@ async function handleForgotPassword(c: Context, scope: AuthScope) {
         })
         .returning({ id: passwordResets.id })
 
-      await sendPasswordResetEmail({
+      await sendPasswordResetOtpEmail({
         toEmail: userRow.email,
         fullName: userRow.fullName,
-        resetUrl,
+        code: otpCode,
         expiresAtIso: expiresAt.toISOString(),
         targetPortal: scope,
+        requestedAtIso: now.toISOString(),
+        deviceSummary: parseDeviceSummary(c.req.header('user-agent')),
+        locationSummary: parseLocationSummary(c),
       })
 
       await recordAuditLog({
@@ -381,15 +598,183 @@ async function handleForgotPassword(c: Context, scope: AuthScope) {
         entitySchema: 'identity',
         entityTable: 'password_resets',
         entityId: createdReset.id,
-        metadata: { targetPortal: scope },
+        metadata: { targetPortal: scope, method: 'otp' },
       })
     }
   } catch (err) {
     // Log diagnostics internally while keeping the HTTP response neutral
-    console.error('[Password reset request failed]', err instanceof Error ? err.message : err)
+    console.error('[Password reset OTP request failed]', err instanceof Error ? err.message : err)
   }
 
   return c.json({ success: true })
+}
+
+async function handleVerifyForgotOtp(c: Context, scope: AuthScope) {
+  const rawBody: unknown = await c.req.json().catch(() => null)
+  const parsed = verifyForgotOtpSchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return c.json(
+      { error: parsed.error.issues[0]?.message ?? 'Enter a valid 6-digit verification code.' },
+      400,
+    )
+  }
+
+  await ensurePasswordResetsTable()
+
+  const { email, code } = parsed.data
+  const [userRow] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1)
+
+  if (!userRow || !userRow.isActive || !isRoleAllowedInScope(userRow.role, scope)) {
+    return c.json({ error: 'Invalid or expired verification code. Request a new code.' }, 400)
+  }
+
+  const [activeReset] = await db
+    .select()
+    .from(passwordResets)
+    .where(
+      and(
+        eq(passwordResets.userId, userRow.id),
+        eq(passwordResets.targetPortal, scope),
+        isNull(passwordResets.usedAt),
+        isNull(passwordResets.revokedAt),
+      ),
+    )
+    .orderBy(desc(passwordResets.createdAt))
+    .limit(1)
+
+  if (!activeReset || activeReset.expiresAt.getTime() <= Date.now()) {
+    return c.json(
+      { error: 'This verification code has expired. Request a new verification code.' },
+      400,
+    )
+  }
+
+  if (activeReset.failedAttempts >= MAX_OTP_ATTEMPTS) {
+    return c.json(
+      { error: 'Too many incorrect attempts. Please request a new verification code.' },
+      429,
+    )
+  }
+
+  const expectedHash = hashOtpCode(userRow.id, code)
+  const matches = crypto.timingSafeEqual(
+    Buffer.from(activeReset.tokenHash, 'utf8'),
+    Buffer.from(expectedHash, 'utf8'),
+  )
+
+  if (!matches) {
+    const nextAttempts = activeReset.failedAttempts + 1
+    await db
+      .update(passwordResets)
+      .set({
+        failedAttempts: nextAttempts,
+        ...(nextAttempts >= MAX_OTP_ATTEMPTS ? { revokedAt: new Date() } : {}),
+      })
+      .where(eq(passwordResets.id, activeReset.id))
+
+    const remaining = MAX_OTP_ATTEMPTS - nextAttempts
+    if (remaining <= 0) {
+      return c.json(
+        { error: 'Too many incorrect attempts. Please request a new verification code.' },
+        429,
+      )
+    }
+
+    return c.json(
+      {
+        error: `Incorrect verification code. ${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining.`,
+      },
+      400,
+    )
+  }
+
+  const resetTicket = signResetTicket({
+    resetId: activeReset.id,
+    userId: userRow.id,
+    scope,
+    exp: Math.min(Date.now() + RESET_TICKET_TTL_MS, activeReset.expiresAt.getTime()),
+  })
+
+  return c.json({
+    ok: true,
+    resetTicket,
+    email: userRow.email,
+    fullName: userRow.fullName,
+    expiresAt: activeReset.expiresAt.toISOString(),
+  })
+}
+
+async function handleCompleteForgotOtp(c: Context, scope: AuthScope) {
+  const rawBody: unknown = await c.req.json().catch(() => null)
+  const parsed = completeOtpPasswordResetSchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return c.json(
+      {
+        error: parsed.error.issues[0]?.message ?? 'Password does not meet security requirements.',
+      },
+      400,
+    )
+  }
+
+  const ticket = verifyResetTicket(parsed.data.resetTicket, scope)
+  if (!ticket) {
+    return c.json(
+      { error: 'Your verification session expired. Please request a new code.' },
+      400,
+    )
+  }
+
+  await ensurePasswordResetsTable()
+
+  const [resetRow] = await db
+    .select()
+    .from(passwordResets)
+    .where(eq(passwordResets.id, ticket.resetId))
+    .limit(1)
+
+  if (
+    !resetRow ||
+    resetRow.revokedAt ||
+    resetRow.usedAt ||
+    resetRow.expiresAt.getTime() <= Date.now()
+  ) {
+    return c.json(
+      { error: 'This verification code is no longer valid. Please request a new code.' },
+      410,
+    )
+  }
+
+  const [userRow] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, ticket.userId))
+    .limit(1)
+
+  if (!userRow || !userRow.isActive || !isRoleAllowedInScope(userRow.role, scope)) {
+    return c.json({ error: 'This account is no longer active.' }, 410)
+  }
+
+  const workosResult = await applyNewPasswordInWorkos(userRow, parsed.data.password)
+  if (!workosResult.ok) {
+    return c.json({ error: workosResult.error }, workosResult.status)
+  }
+
+  await finalizePasswordResetRecord({
+    resetId: resetRow.id,
+    targetPortal: scope,
+    userRow,
+    workosId: workosResult.workosId,
+  })
+
+  return c.json({
+    ok: true,
+    email: userRow.email,
+    targetPortal: scope,
+  })
 }
 
 type ValidPasswordResetResult =
@@ -435,7 +820,7 @@ async function loadValidPasswordReset(rawToken: string): Promise<ValidPasswordRe
     return {
       ok: false,
       status: 410,
-      error: 'A newer password reset link was issued. Please use the latest email sent to you.',
+      error: 'A newer verification code was issued. Please check your latest email.',
       errorCode: 'password_reset_revoked',
     }
   }
@@ -443,7 +828,7 @@ async function loadValidPasswordReset(rawToken: string): Promise<ValidPasswordRe
     return {
       ok: false,
       status: 410,
-      error: 'This password reset link has already been used.',
+      error: 'This password reset has already been completed.',
       errorCode: 'password_reset_used',
     }
   }
@@ -451,7 +836,7 @@ async function loadValidPasswordReset(rawToken: string): Promise<ValidPasswordRe
     return {
       ok: false,
       status: 410,
-      error: 'This password reset link has expired. Request a new one from the sign-in screen.',
+      error: 'This password reset link has expired. Request a new code from the sign-in screen.',
       errorCode: 'password_reset_expired',
     }
   }
@@ -510,80 +895,19 @@ authRoutes.post('/password-resets/:token/complete', async (c) => {
   }
 
   const { reset, user: userRow } = result
-  const { password } = parsed.data
-  let workosId = userRow.workosId
-
-  if (isWorkOSConfigured()) {
-    try {
-      const workos = getWorkOS()
-      const existingList = await workos.userManagement.listUsers({ email: userRow.email })
-      const existingWorkos = existingList.data[0]
-
-      if (existingWorkos) {
-        const updated = await workos.userManagement.updateUser({
-          userId: existingWorkos.id,
-          password,
-          emailVerified: true,
-        })
-        workosId = updated.id
-      } else {
-        const { firstName, lastName } = splitFullName(userRow.fullName)
-        const created = await workos.userManagement.createUser({
-          email: userRow.email,
-          password,
-          firstName,
-          lastName,
-          emailVerified: true,
-        })
-        workosId = created.id
-      }
-    } catch (err) {
-      return c.json(
-        {
-          error: extractWorkosErrorMessage(err, 'Unable to update your password.'),
-          errorCode: 'auth_provider_error',
-        },
-        400,
-      )
-    }
-  } else if (!env.allowDevAuth) {
-    return c.json({ error: 'Authentication service is not configured.' }, 503)
-  }
-
-  const now = new Date()
-
-  if (workosId !== userRow.workosId) {
-    await db
-      .update(users)
-      .set({ workosId, updatedAt: now })
-      .where(eq(users.id, userRow.id))
-  }
-
-  await db
-    .update(passwordResets)
-    .set({ usedAt: now })
-    .where(eq(passwordResets.id, reset.id))
-
-  await db
-    .update(passwordResets)
-    .set({ revokedAt: now })
-    .where(
-      and(
-        eq(passwordResets.userId, userRow.id),
-        ne(passwordResets.id, reset.id),
-        isNull(passwordResets.usedAt),
-        isNull(passwordResets.revokedAt),
-      ),
+  const workosResult = await applyNewPasswordInWorkos(userRow, parsed.data.password)
+  if (!workosResult.ok) {
+    return c.json(
+      { error: workosResult.error, errorCode: 'auth_provider_error' },
+      workosResult.status,
     )
+  }
 
-  await recordAuditLog({
-    actorId: userRow.id,
-    actorRole: userRow.role,
-    action: 'identity.password_reset_completed',
-    entitySchema: 'identity',
-    entityTable: 'users',
-    entityId: userRow.id,
-    metadata: { email: userRow.email, targetPortal: reset.targetPortal },
+  await finalizePasswordResetRecord({
+    resetId: reset.id,
+    targetPortal: reset.targetPortal,
+    userRow,
+    workosId: workosResult.workosId,
   })
 
   return c.json({
@@ -597,6 +921,8 @@ authRoutes.post('/password-resets/:token/complete', async (c) => {
 authRoutes.get('/admin/me', (c) => handleGetMe(c, 'admin'))
 authRoutes.post('/admin/login', (c) => handlePasswordLogin(c, 'admin'))
 authRoutes.post('/admin/forgot-password', (c) => handleForgotPassword(c, 'admin'))
+authRoutes.post('/admin/forgot-password/verify-otp', (c) => handleVerifyForgotOtp(c, 'admin'))
+authRoutes.post('/admin/forgot-password/complete', (c) => handleCompleteForgotOtp(c, 'admin'))
 authRoutes.post('/admin/logout', (c) => {
   clearSessionCookie(c)
   return c.json({ success: true })
@@ -606,6 +932,8 @@ authRoutes.post('/admin/logout', (c) => {
 authRoutes.get('/portal/me', (c) => handleGetMe(c, 'portal'))
 authRoutes.post('/portal/login', (c) => handlePasswordLogin(c, 'portal'))
 authRoutes.post('/portal/forgot-password', (c) => handleForgotPassword(c, 'portal'))
+authRoutes.post('/portal/forgot-password/verify-otp', (c) => handleVerifyForgotOtp(c, 'portal'))
+authRoutes.post('/portal/forgot-password/complete', (c) => handleCompleteForgotOtp(c, 'portal'))
 authRoutes.post('/portal/logout', (c) => {
   clearSessionCookie(c)
   return c.json({ success: true })

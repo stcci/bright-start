@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react'
-import { FloatingToast, type FloatingToastData } from '@brightstart/ui'
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { FloatingToast, ForgotPasswordOtpFlow, type FloatingToastData } from '@brightstart/ui'
 import { api } from '@/api'
 import { useAuth } from '@/context/useAuth'
 
@@ -15,39 +15,12 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [toast, setToast] = useState<FloatingToastData | null>(null)
-  const [resetSent, setResetSent] = useState(false)
 
   const dismissToast = useCallback(() => setToast(null), [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setToast(null)
-
-    if (mode === 'forgot') {
-      if (!email.trim()) {
-        setToast({
-          kind: 'error',
-          title: 'Email required',
-          message: 'Enter your administrator email address to receive a reset link.',
-        })
-        return
-      }
-      setSubmitting(true)
-      try {
-        await api.forgotPassword(email.trim())
-        setResetSent(true)
-      } catch (err) {
-        setToast({
-          kind: 'error',
-          title: 'Reset failed',
-          message:
-            err instanceof Error ? err.message : 'Unable to send reset link. Please try again.',
-        })
-      } finally {
-        setSubmitting(false)
-      }
-      return
-    }
 
     if (!email.trim() || !password) {
       setToast({
@@ -141,7 +114,6 @@ export function LoginPage() {
                         onClick={() => {
                           setMode('forgot')
                           setToast(null)
-                          setResetSent(false)
                         }}
                         className="rounded text-[13px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#e58d0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
                       >
@@ -185,64 +157,20 @@ export function LoginPage() {
                 </form>
               </>
             ) : (
-              <div className="mt-7">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('login')
-                    setToast(null)
-                    setResetSent(false)
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded text-[13.5px] font-semibold text-[#28458b] transition-colors duration-[var(--bs-duration-fast)] ease-[var(--bs-ease-standard)] hover:text-[#17243a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28458b]"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to sign in</span>
-                </button>
-
-                <h1 className="mt-4 font-heading text-[26px] font-extrabold tracking-[-0.02em] text-[#17243a]">
-                  Reset password
-                </h1>
-                <p className="mt-1.5 text-[14.5px] text-[#64748b]">
-                  Enter your administrator email and we&apos;ll send password recovery instructions.
-                </p>
-
-                {resetSent ? (
-                  <div className="mt-6 rounded-2xl border border-[#cbead8] bg-[#f2fbf6] p-4 text-[14px] text-[#163a2a]">
-                    If an admin account exists for <strong>{email}</strong>, password reset
-                    instructions have been sent.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-                    <div>
-                      <label
-                        htmlFor="reset-email"
-                        className="block text-[13.5px] font-semibold text-[#334155]"
-                      >
-                        Email address
-                      </label>
-                      <div className="relative mt-1.5">
-                        <Mail className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-[#94a3b8]" />
-                        <input
-                          id="reset-email"
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="name@brightstart.org"
-                          className="w-full rounded-full border border-[#dbe2ec] bg-[#f8fafc] py-3 pr-5 pl-11 text-[14.5px] text-[#17243a] outline-none placeholder:text-[#94a3b8] focus:border-[#28458b] focus:bg-white focus:ring-3 focus:ring-[#28458b]/12"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      aria-busy={submitting}
-                      className="bs-tactile w-full rounded-full bg-[#28458b] py-3.5 font-heading text-[15px] font-bold text-white hover:bg-[#1f3770] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {submitting ? 'Sending…' : 'Send reset link'}
-                    </button>
-                  </form>
-                )}
-              </div>
+              <ForgotPasswordOtpFlow
+                initialEmail={email}
+                emailPlaceholder="name@brightstart.org"
+                accountDescription="Enter your administrator email."
+                requestOtp={api.forgotPassword}
+                verifyOtp={api.verifyForgotOtp}
+                completeReset={api.completeForgotOtp}
+                onBackToLogin={(updatedEmail) => {
+                  if (updatedEmail) setEmail(updatedEmail)
+                  setPassword('')
+                  setMode('login')
+                }}
+                onToast={setToast}
+              />
             )}
           </div>
         </div>

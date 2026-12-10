@@ -11,12 +11,15 @@ export interface InvitationEmailInput {
   targetPortal: 'admin' | 'portal'
 }
 
-export interface PasswordResetEmailInput {
+export interface PasswordResetOtpEmailInput {
   toEmail: string
   fullName: string
-  resetUrl: string
+  code: string
   expiresAtIso: string
   targetPortal: 'admin' | 'portal'
+  requestedAtIso: string
+  deviceSummary?: string | null
+  locationSummary?: string | null
 }
 
 export interface EmailDispatchResult {
@@ -28,6 +31,9 @@ interface ResendEmailResponse {
   id?: string
   message?: string
 }
+
+const EMAIL_LOGO_URL = 'https://stccijubileebrightstart.org/pwa/icon-192.png'
+const PUBLIC_SITE_URL = 'https://stccijubileebrightstart.org'
 
 export function isResendConfigured(): boolean {
   return Boolean(env.resendApiKey.trim() && env.emailFrom.trim())
@@ -46,72 +52,118 @@ function getPortalDisplayName(targetPortal: 'admin' | 'portal'): string {
   return targetPortal === 'admin' ? 'BrightStart Admin Console' : 'BrightStart LMS & M&E Portal'
 }
 
-function formatUtcTimestamp(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+function getPortalBadgeLabel(targetPortal: 'admin' | 'portal'): string {
+  return targetPortal === 'admin' ? 'Admin Portal' : 'LMS & M&E Portal'
+}
+
+function formatFullUtcTimestamp(iso: string): string {
+  return `${new Date(iso).toLocaleString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
     timeZone: 'UTC',
-  })
+  })} UTC`
 }
 
 function buildBrandedEmailHtml(params: {
-  safeName: string
-  introHtml: string
-  detailsRowsHtml: string
-  ctaLabel: string
-  safeUrl: string
-  safeFooterNote: string
+  targetPortal: 'admin' | 'portal'
+  safeHeadline: string
+  bodyHtml: string
+  calloutTitle: string
+  calloutBody: string
 }): string {
+  const safePortalBadge = escapeHtml(getPortalBadgeLabel(params.targetPortal))
+
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:0;background-color:#f4f7fb;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#17243a;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+  <body style="margin:0;padding:0;background-color:#f3f5f8;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#17243a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f5f8;padding:32px 16px 40px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:20px;border:1px solid #e2e8f0;overflow:hidden;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;">
+            <!-- Header bar above card (GoDaddy-inspired crisp brand lockup + support metadata) -->
             <tr>
-              <td style="background-color:#28458b;padding:24px 32px;">
-                <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#f5c36a;">
-                  Jubilee &amp; TEN Partners · STCCI
-                </p>
-                <h1 style="margin:6px 0 0;font-size:22px;line-height:1.3;font-weight:800;color:#ffffff;">
-                  Bright<span style="color:#f08a18;">Start</span>
-                </h1>
+              <td style="padding:0 4px 20px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td align="left" valign="middle">
+                      <table role="presentation" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td valign="middle" style="padding-right:10px;">
+                            <span style="display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#ffffff;border:1px solid #dce3ee;padding:3px;box-sizing:border-box;">
+                              <img src="${EMAIL_LOGO_URL}" alt="BrightStart" width="30" height="30" style="display:block;width:30px;height:30px;object-fit:contain;" />
+                            </span>
+                          </td>
+                          <td valign="middle">
+                            <div style="font-size:19px;line-height:1.1;font-weight:800;letter-spacing:-0.02em;color:#17243a;">
+                              Bright<span style="color:#e58d0b;">Start</span>
+                            </div>
+                            <div style="margin-top:2px;font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#28458b;">
+                              ${safePortalBadge}
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td align="right" valign="middle" style="font-size:12px;line-height:1.45;color:#475569;">
+                      <div>
+                        Need help?
+                        <a href="${PUBLIC_SITE_URL}/#faq" style="color:#28458b;font-weight:600;text-decoration:underline;">Support</a>
+                      </div>
+                      <div style="color:#64748b;font-size:11.5px;">Jubilee &amp; TEN Partners · STCCI</div>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
+
+            <!-- Main white card -->
             <tr>
-              <td style="padding:32px;">
-                <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:#17243a;">
-                  Hello ${params.safeName},
-                </p>
-                <p style="margin:0 0 20px;font-size:14.5px;line-height:1.65;color:#334155;">
-                  ${params.introHtml}
-                </p>
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:24px;">
+              <td style="background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:40px 36px;box-shadow:0 4px 24px rgba(16,27,46,0.05);">
+                <h1 style="margin:0 0 18px;font-size:27px;line-height:1.24;font-weight:800;letter-spacing:-0.025em;color:#17243a;">
+                  ${params.safeHeadline}
+                </h1>
+                ${params.bodyHtml}
+
+                <!-- Bottom security card inside white card -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:28px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;">
                   <tr>
-                    <td style="padding:14px 18px;font-size:13.5px;line-height:1.6;color:#334155;">
-                      ${params.detailsRowsHtml}
+                    <td style="padding:16px 18px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td width="52" valign="top" style="padding-right:14px;">
+                            <div style="width:44px;height:44px;border-radius:12px;background-color:#ffffff;border:1px solid #dce3ee;padding:5px;box-sizing:border-box;">
+                              <img src="${EMAIL_LOGO_URL}" alt="BrightStart" width="32" height="32" style="display:block;width:32px;height:32px;object-fit:contain;" />
+                            </div>
+                          </td>
+                          <td valign="middle">
+                            <div style="font-size:13.5px;font-weight:700;color:#17243a;">
+                              ${escapeHtml(params.calloutTitle)}
+                            </div>
+                            <div style="margin-top:3px;font-size:12.5px;line-height:1.5;color:#475569;">
+                              ${escapeHtml(params.calloutBody)}
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
                     </td>
                   </tr>
                 </table>
-                <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:24px;">
-                  <tr>
-                    <td align="center" style="border-radius:9999px;background-color:#28458b;">
-                      <a href="${params.safeUrl}" style="display:inline-block;padding:13px 28px;font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;">
-                        ${escapeHtml(params.ctaLabel)}
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-                <p style="margin:0 0 8px;font-size:12.5px;color:#64748b;">
-                  Or copy and paste this link into your browser:
-                </p>
-                <p style="margin:0 0 20px;font-size:12px;word-break:break-all;color:#28458b;">
-                  ${params.safeUrl}
-                </p>
-                <p style="margin:0;font-size:12px;line-height:1.5;color:#94a3b8;">
-                  ${params.safeFooterNote}
-                </p>
+              </td>
+            </tr>
+
+            <!-- Quiet legal / automated footer below card -->
+            <tr>
+              <td style="padding:22px 8px 0;font-size:11.5px;line-height:1.6;color:#64748b;">
+                <div>Please do not reply to this email. Emails sent to this address are not monitored.</div>
+                <div style="margin-top:6px;">
+                  &copy; ${new Date().getUTCFullYear()} BrightStart STEM Education Initiative · Jubilee &amp; TEN Partners · Implemented by STCCI, Western Region, Ghana.
+                </div>
               </td>
             </tr>
           </table>
@@ -174,8 +226,7 @@ function buildInvitationEmailContent(input: InvitationEmailInput): {
   html: string
 } {
   const portalName = getPortalDisplayName(input.targetPortal)
-  const expiryLabel = formatUtcTimestamp(input.expiresAtIso)
-
+  const expiryLabel = formatFullUtcTimestamp(input.expiresAtIso)
   const subject = `You're invited to ${portalName}`
 
   const text = [
@@ -186,7 +237,7 @@ function buildInvitationEmailContent(input: InvitationEmailInput): {
     'Complete your account setup and create your password using the link below:',
     input.inviteUrl,
     '',
-    `This invitation link expires on ${expiryLabel} UTC.`,
+    `Expires: ${expiryLabel}`,
     '',
     'If you were not expecting this invitation, you can safely ignore this email.',
     '',
@@ -201,63 +252,130 @@ function buildInvitationEmailContent(input: InvitationEmailInput): {
   const safeUrl = escapeHtml(input.inviteUrl)
   const safeExpiry = escapeHtml(expiryLabel)
 
+  const bodyHtml = `
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#334155;">
+      Hello <strong>${safeName}</strong>, <strong>${safeInviter}</strong> has invited you to join the <strong>${safePortal}</strong>. Activate your account below to set your password.
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 24px;">
+      <tr>
+        <td style="padding:14px 18px;font-size:13.5px;line-height:1.65;color:#334155;">
+          <div><strong style="color:#17243a;">Role:</strong> ${safeRole}</div>
+          <div><strong style="color:#17243a;">Assignment:</strong> ${safeAssignment}</div>
+          <div><strong style="color:#17243a;">Expires:</strong> ${safeExpiry}</div>
+        </td>
+      </tr>
+    </table>
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 22px;">
+      <tr>
+        <td align="center" style="border-radius:9999px;background-color:#28458b;">
+          <a href="${safeUrl}" style="display:inline-block;padding:13px 28px;font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;">
+            Accept invitation &amp; set password
+          </a>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:0 0 6px;font-size:12.5px;color:#64748b;">
+      Or copy and paste this link into your browser:
+    </p>
+    <p style="margin:0;font-size:12px;word-break:break-all;color:#28458b;">
+      ${safeUrl}
+    </p>`
+
   const html = buildBrandedEmailHtml({
-    safeName,
-    introHtml: `<strong>${safeInviter}</strong> has invited you to join the <strong>${safePortal}</strong>. Use the link below to set your password and activate your account.`,
-    detailsRowsHtml: [
-      `<div><strong style="color:#17243a;">Role:</strong> ${safeRole}</div>`,
-      `<div><strong style="color:#17243a;">Assignment:</strong> ${safeAssignment}</div>`,
-      `<div><strong style="color:#17243a;">Expires:</strong> ${safeExpiry} UTC</div>`,
-    ].join('\n                      '),
-    ctaLabel: 'Accept invitation & set password',
-    safeUrl,
-    safeFooterNote: 'If you were not expecting this invitation, you can safely ignore this message.',
+    targetPortal: input.targetPortal,
+    safeHeadline: `Activate your ${safePortal} account.`,
+    bodyHtml,
+    calloutTitle: 'BrightStart Account Onboarding',
+    calloutBody:
+      'If you were not expecting this invitation, you can safely ignore this email or notify your STCCI coordinator.',
   })
 
   return { subject, text, html }
 }
 
-function buildPasswordResetEmailContent(input: PasswordResetEmailInput): {
+function buildPasswordResetOtpEmailContent(input: PasswordResetOtpEmailInput): {
   subject: string
   text: string
   html: string
 } {
   const portalName = getPortalDisplayName(input.targetPortal)
-  const expiryLabel = formatUtcTimestamp(input.expiresAtIso)
-  const subject = `Reset your ${portalName} password`
+  const dateLabel = formatFullUtcTimestamp(input.requestedAtIso)
+  const subject = `Your BrightStart verification code: ${input.code}`
+
+  const attemptLines = [
+    `Account: ${input.toEmail}`,
+    `Portal: ${portalName}`,
+    ...(input.locationSummary ? [`Location: ${input.locationSummary}`] : []),
+    ...(input.deviceSummary ? [`Device: ${input.deviceSummary}`] : []),
+    `Date: ${dateLabel}`,
+  ]
 
   const text = [
+    `Reset your password with this code in the next 20 minutes.`,
+    '',
     `Hello ${input.fullName},`,
+    `Finish resetting your ${portalName} password by entering this one-time verification code on the sign-in screen:`,
     '',
-    `We received a request to reset the password for your ${portalName} account (${input.toEmail}).`,
+    input.code,
     '',
-    'Create a new password using the link below:',
-    input.resetUrl,
+    'If you did not make this request and have concerns about someone trying to access your account, please contact STCCI support.',
     '',
-    `This link expires on ${expiryLabel} UTC.`,
-    '',
-    'If you did not request a password reset, you can safely ignore this email.',
+    'Verification attempt info:',
+    ...attemptLines,
     '',
     'BrightStart STEM Education Initiative — Jubilee & TEN Partners · STCCI',
   ].join('\n')
 
   const safeName = escapeHtml(input.fullName)
   const safePortal = escapeHtml(portalName)
+  const safeCode = escapeHtml(input.code)
   const safeEmail = escapeHtml(input.toEmail)
-  const safeUrl = escapeHtml(input.resetUrl)
-  const safeExpiry = escapeHtml(expiryLabel)
+  const safeLocation = input.locationSummary ? escapeHtml(input.locationSummary) : null
+  const safeDevice = input.deviceSummary ? escapeHtml(input.deviceSummary) : null
+  const safeDate = escapeHtml(dateLabel)
+
+  const bodyHtml = `
+    <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155;">
+      Hello <strong>${safeName}</strong>, return to your <strong>${safePortal}</strong> sign-in screen and enter this one-time code to set a new password.
+    </p>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;background-color:#f8fafc;border:1px solid #dbe2ec;border-radius:14px;">
+      <tr>
+        <td align="center" style="padding:22px 16px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;margin-bottom:8px;">
+            One-Time Verification Code
+          </div>
+          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:0.22em;color:#17243a;">
+            ${safeCode}
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0 0 26px;font-size:14px;line-height:1.6;color:#475569;">
+      If you didn't make this request and have concerns about someone trying to access your account, please contact <a href="${PUBLIC_SITE_URL}/#faq" style="color:#28458b;font-weight:600;text-decoration:underline;">STCCI support</a>.
+    </p>
+
+    <div style="border-top:1px solid #e2e8f0;padding-top:22px;">
+      <div style="font-size:14px;font-weight:700;color:#17243a;margin-bottom:10px;">
+        Verification attempt info:
+      </div>
+      <div style="font-size:13px;line-height:1.75;color:#475569;">
+        <div><strong style="color:#334155;">Account:</strong> ${safeEmail}</div>
+        <div><strong style="color:#334155;">Portal:</strong> ${safePortal}</div>
+        ${safeLocation ? `<div><strong style="color:#334155;">Location:</strong> ${safeLocation}</div>` : ''}
+        ${safeDevice ? `<div><strong style="color:#334155;">Device:</strong> ${safeDevice}</div>` : ''}
+        <div><strong style="color:#334155;">Date:</strong> ${safeDate}</div>
+      </div>
+    </div>`
 
   const html = buildBrandedEmailHtml({
-    safeName,
-    introHtml: `We received a request to reset the password for your <strong>${safePortal}</strong> account. Use the button below to choose a new password.`,
-    detailsRowsHtml: [
-      `<div><strong style="color:#17243a;">Account:</strong> ${safeEmail}</div>`,
-      `<div><strong style="color:#17243a;">Expires:</strong> ${safeExpiry} UTC</div>`,
-    ].join('\n                      '),
-    ctaLabel: 'Reset password',
-    safeUrl,
-    safeFooterNote:
-      'If you did not request a password reset, you can safely ignore this message.',
+    targetPortal: input.targetPortal,
+    safeHeadline: 'Reset your password with this code in the next 20 minutes.',
+    bodyHtml,
+    calloutTitle: 'BrightStart Account Security',
+    calloutBody:
+      'Never share this verification code with anyone. STCCI staff will never ask you for your code or password.',
   })
 
   return { subject, text, html }
@@ -276,15 +394,15 @@ export async function sendInvitationEmail(
   })
 }
 
-export async function sendPasswordResetEmail(
-  input: PasswordResetEmailInput,
+export async function sendPasswordResetOtpEmail(
+  input: PasswordResetOtpEmailInput,
 ): Promise<EmailDispatchResult> {
-  const { subject, text, html } = buildPasswordResetEmailContent(input)
+  const { subject, text, html } = buildPasswordResetOtpEmailContent(input)
   return sendResendEmail({
     toEmail: input.toEmail,
     subject,
     text,
     html,
-    devPreviewLog: `[BrightStart Email Dev Preview] Password reset for ${input.toEmail} (${input.targetPortal}): ${input.resetUrl}`,
+    devPreviewLog: `[BrightStart Email Dev Preview] Password reset OTP for ${input.toEmail} (${input.targetPortal}): ${input.code}`,
   })
 }

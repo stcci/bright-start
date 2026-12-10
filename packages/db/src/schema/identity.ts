@@ -5,6 +5,7 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgSchema,
   text,
   timestamp,
@@ -157,6 +158,7 @@ export const passwordResets = identitySchema.table(
     email: text('email').notNull(),
     tokenHash: text('token_hash').notNull().unique(),
     targetPortal: text('target_portal').notNull(),
+    failedAttempts: integer('failed_attempts').notNull().default(0),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
@@ -170,6 +172,10 @@ export const passwordResets = identitySchema.table(
     check(
       'password_resets_target_portal_chk',
       sql`${t.targetPortal} IN ('admin', 'portal')`,
+    ),
+    check(
+      'password_resets_attempts_chk',
+      sql`${t.failedAttempts} >= 0`,
     ),
     check(
       'password_resets_expiry_chk',

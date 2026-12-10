@@ -28,6 +28,60 @@
   animation: bs-page-enter var(--bs-duration-slow) var(--bs-ease-out) backwards;
 }
 
+@keyframes bs-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bs-step-enter {
+  animation: bs-step-enter var(--bs-duration-base) var(--bs-ease-out) backwards;
+}
+
+@keyframes bs-otp-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  65% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bs-otp-pop {
+  animation: bs-otp-pop var(--bs-duration-fast) var(--bs-ease-out) both;
+}
+
+@keyframes bs-otp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.bs-otp-shake {
+  animation: bs-otp-shake var(--bs-duration-slow) var(--bs-ease-standard) both;
+}
+
 @keyframes bs-popover-enter-down {
   from {
     opacity: 0;
@@ -314,6 +368,7 @@
     background: none !important;
   }
   .bs-page-enter,
+  .bs-step-enter,
   .bs-popover-down,
   .bs-popover-up,
   .bs-popover-right,
@@ -324,6 +379,10 @@
   .bs-sheet-enter,
   .bs-responsive-sheet {
     animation: bs-overlay-fade-in var(--bs-duration-fast) linear both;
+  }
+  .bs-otp-pop,
+  .bs-otp-shake {
+    animation: none !important;
   }
   .bs-tactile,
   .bs-accordion-body,
