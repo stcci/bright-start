@@ -41,10 +41,8 @@ export const SEED_S3_ASSETS: SeedS3Asset[] = [
   { localPath: 'explorco.png', objectKey: 'partners/logos/explorco.png', mime: 'image/png' },
   { localPath: 'stcci.png', objectKey: 'partners/logos/stcci.png', mime: 'image/png' },
   // Gallery & Story images
-  { localPath: 'STEM.jpg', objectKey: 'gallery/STEM.jpg', mime: 'image/jpeg' },
   { localPath: 'ste.jpg', objectKey: 'gallery/ste.jpg', mime: 'image/jpeg' },
   { localPath: 'teach.png', objectKey: 'gallery/teach.png', mime: 'image/png' },
-  { localPath: 'hero-student.png', objectKey: 'gallery/hero-student.png', mime: 'image/png' },
 ]
 
 export const CUSTOM_SEED_CATEGORIES = [
@@ -72,18 +70,6 @@ export interface SeedMediaAsset {
 
 export const SEED_MEDIA_ASSETS: SeedMediaAsset[] = [
   {
-    title: 'Western Region Inter-School STEM Exhibition',
-    caption: 'Students presenting prototype circuits and science experiments during the regional Bright Start STEM exhibition.',
-    schoolName: 'St. John The Baptist Catholic Primary (Essaman)',
-    mediaType: 'image',
-    objectKey: 'gallery/STEM.jpg',
-    durationSeconds: null,
-    fileSizeBytes: 1_887_436,
-    visibility: 'public',
-    uploadedAt: '2026-02-18',
-    categorySlugs: ['stem-fairs'],
-  },
-  {
     title: 'Jubilee & TEN Partners Field Monitoring Visit',
     caption: 'Sponsor representatives touring renovated early-grade classrooms and observing interactive STEM lessons.',
     schoolName: 'Abuesi Methodist Basic School (A & B)',
@@ -106,18 +92,6 @@ export const SEED_MEDIA_ASSETS: SeedMediaAsset[] = [
     visibility: 'public',
     uploadedAt: '2025-11-12',
     categorySlugs: ['community-outreach'],
-  },
-  {
-    title: 'Numeracy & Problem Solving Workshop',
-    caption: 'Early-grade learners developing foundational mathematics confidence through guided chalkboard exercises.',
-    schoolName: 'Gethsemane M/A Basic School',
-    mediaType: 'image',
-    objectKey: 'gallery/hero-student.png',
-    durationSeconds: null,
-    fileSizeBytes: 54_272,
-    visibility: 'public',
-    uploadedAt: '2026-02-24',
-    categorySlugs: ['workshop'],
   },
   {
     title: 'Electronics & Circuit Prototyping Workshop',
@@ -247,7 +221,6 @@ export const SEED_STORIES: SeedStory[] = [
       { objectKey: 'schools/apewosika.jpg', caption: 'Traditional lecture-style classroom setup with limited apparatus for group experiments.', dateLabel: 'Early 2024' },
     ],
     afterPhotos: [
-      { objectKey: 'gallery/STEM.jpg', caption: 'Pupils conducting structured hands-on science and engineering experiments in teams.', dateLabel: '2025' },
       { objectKey: 'gallery/ste.jpg', caption: 'Practical circuit and measurement modules integrated into weekly GES science lessons.', dateLabel: '2025' },
       { objectKey: 'gallery/teach.png', caption: 'Coached educators facilitating collaborative lab discovery across early grades.', dateLabel: '2025' },
     ],
@@ -273,7 +246,6 @@ export const SEED_STORIES: SeedStory[] = [
     ],
     afterPhotos: [
       { objectKey: 'gallery/ste.jpg', caption: 'Learners wiring breadboards and testing simple DC circuits during weekly STEM labs.', dateLabel: '2026' },
-      { objectKey: 'gallery/STEM.jpg', caption: 'Applied physics demonstrations led by student teams across A & B streams.', dateLabel: '2026' },
     ],
   },
   {
@@ -321,7 +293,6 @@ export const SEED_STORIES: SeedStory[] = [
       { objectKey: 'schools/ankobra.jpg', caption: 'Baseline numeracy classroom prior to structured coaching and visual manipulatives.', dateLabel: '2024 Baseline' },
     ],
     afterPhotos: [
-      { objectKey: 'gallery/hero-student.png', caption: 'Early-grade learner confidently working through guided chalkboard numeracy exercises.', dateLabel: '2025' },
       { objectKey: 'gallery/teach.png', caption: 'Educators using structured lesson prompts to encourage peer participation.', dateLabel: '2025' },
     ],
   },
@@ -369,7 +340,7 @@ export const SEED_STORIES: SeedStory[] = [
       { objectKey: 'schools/efasu.jpg', caption: 'Effasu campus block before refurbishment and organized STEM storage installation.', dateLabel: '2024 Baseline' },
     ],
     afterPhotos: [
-      { objectKey: 'gallery/STEM.jpg', caption: 'Organized science lab trays and group workstations serving Primary and JHS cohorts.', dateLabel: '2026' },
+      { objectKey: 'gallery/ste.jpg', caption: 'Organized science lab trays and group workstations serving Primary and JHS cohorts.', dateLabel: '2026' },
     ],
   },
   {

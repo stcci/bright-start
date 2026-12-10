@@ -236,7 +236,7 @@ export function mapSyncedStoriesToJourneyItems(
         uploadedAt,
         year: uploadedAt.slice(0, 4),
         beforeImg: beforeImages[0]?.img ?? '/teach.png',
-        afterImg: afterImages[0]?.img ?? '/STEM.jpg',
+        afterImg: afterImages[0]?.img ?? '/teach.png',
         beforeImages: beforeImages.map((p) => ({
           img: p.img,
           caption: p.caption,

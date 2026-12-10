@@ -247,7 +247,7 @@ async function buildGallerySnapshot(publicOnly: boolean) {
         s.beforeImages.find((p) => p.isCover)?.img ??
         s.afterImages[0]?.img ??
         s.beforeImages[0]?.img ??
-        '/STEM.jpg'
+        '/teach.png'
       return [
         s.id,
         {

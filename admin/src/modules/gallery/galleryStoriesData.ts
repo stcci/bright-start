@@ -78,12 +78,6 @@ export const INITIAL_STORIES: StoryRecord[] = [
     ],
     afterImages: [
       {
-        id: 'stjohn-a1',
-        img: '/STEM.jpg',
-        caption: 'Pupils conducting structured hands-on science and engineering experiments in teams.',
-        date: '2025',
-      },
-      {
         id: 'stjohn-a2',
         img: '/ste.jpg',
         caption: 'Practical circuit and measurement modules integrated into weekly GES science lessons.',
@@ -139,12 +133,6 @@ export const INITIAL_STORIES: StoryRecord[] = [
         id: 'tano-a1',
         img: '/ste.jpg',
         caption: 'Learners wiring breadboards and testing simple DC circuits during weekly STEM labs.',
-        date: '2026',
-      },
-      {
-        id: 'tano-a2',
-        img: '/STEM.jpg',
-        caption: 'Applied physics demonstrations led by student teams across A & B streams.',
         date: '2026',
       },
     ],
@@ -246,12 +234,6 @@ export const INITIAL_STORIES: StoryRecord[] = [
     ],
     afterImages: [
       {
-        id: 'ankobra-a1',
-        img: '/hero-student.png',
-        caption: 'Early-grade learner confidently working through guided chalkboard numeracy exercises.',
-        date: '2025',
-      },
-      {
         id: 'ankobra-a2',
         img: '/teach.png',
         caption: 'Educators using structured lesson prompts to encourage peer participation.',
@@ -341,7 +323,7 @@ export const INITIAL_STORIES: StoryRecord[] = [
     afterImages: [
       {
         id: 'effasu-a1',
-        img: '/STEM.jpg',
+        img: '/ste.jpg',
         caption: 'Organized science lab trays and group workstations serving Primary and JHS cohorts.',
         date: '2026',
       },
@@ -446,7 +428,7 @@ export const INITIAL_STORIES: StoryRecord[] = [
 
 /** Converts a full StoryRecord into a compact LinkedCategoryItem for Category detail & picker views. */
 export function storyToLinkedCategoryItem(story: StoryRecord): LinkedCategoryItem {
-  const cover = story.afterImages[0]?.img || story.beforeImages[0]?.img || '/STEM.jpg'
+  const cover = story.afterImages[0]?.img || story.beforeImages[0]?.img || '/teach.png'
   return {
     id: story.id,
     title: story.title,

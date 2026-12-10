@@ -194,28 +194,6 @@ const SCHOOL_PHOTOS: GalleryPhotoItem[] = DISTRICTS.flatMap((district, dIdx) =>
 
 const WORKSHOP_PHOTOS: GalleryPhotoItem[] = [
   {
-    id: 'workshop-chalkboard',
-    title: 'Numeracy & Problem Solving Workshop',
-    cardTitle: 'Numeracy & Problem Solving Workshop',
-    subtitle: 'Western Region • Classroom Focus',
-    community: 'Coastal Western Region',
-    districtKey: 'stma',
-    districtShort: 'STMA',
-    districtName: 'Sekondi-Takoradi Metropolitan Assembly',
-    districtLogo: '/images/districts/stma.png',
-    districtAccent: '#28458b',
-    category: 'workshop',
-    mediaType: 'video',
-    duration: '1:54',
-    pillar: 'training',
-    uploadedAt: '2026-02-24',
-    img: '/hero-student.png',
-    caption:
-      'Early-grade learners developing foundational mathematics confidence through guided chalkboard exercises and interactive STEM lessons.',
-    featured: true,
-    year: '2026',
-  },
-  {
     id: 'workshop-classroom',
     title: 'Active Early-Grade Educator Coaching Session',
     subtitle: 'Western Region • Teacher Facilitation',
@@ -232,27 +210,6 @@ const WORKSHOP_PHOTOS: GalleryPhotoItem[] = [
     img: '/teach.png',
     caption:
       'Educators trained under the Bright Start capacity-building program leading engaging, resource-rich classroom sessions.',
-    year: '2025',
-  },
-  {
-    id: 'workshop-lab',
-    title: 'Hands-On Engineering & Lab Practical Workshop',
-    cardTitle: 'Hands-On Engineering & Lab Practical Workshop',
-    subtitle: 'STEM Workshop • Practical Discovery',
-    community: 'Sekondi-Takoradi Hub',
-    districtKey: 'ekma',
-    districtShort: 'EKMA',
-    districtName: 'Effia-Kwesimintsim Municipal Assembly',
-    districtLogo: '/images/districts/ekma.png',
-    districtAccent: '#7e22ce',
-    category: 'workshop',
-    mediaType: 'video',
-    duration: '2:18',
-    pillar: 'stem',
-    uploadedAt: '2025-09-08',
-    img: '/STEM.jpg',
-    caption:
-      'Applied technical learning tools and practical science instrumentation empowering students to experiment beyond textbooks.',
     year: '2025',
   },
   {
@@ -278,26 +235,6 @@ const WORKSHOP_PHOTOS: GalleryPhotoItem[] = [
 ]
 
 const CUSTOM_CATEGORY_PHOTOS: GalleryPhotoItem[] = [
-  {
-    id: 'custom-stem-fair-1',
-    title: 'Western Region Inter-School STEM Exhibition',
-    cardTitle: 'Western Region Inter-School STEM Exhibition',
-    subtitle: 'STMA • STEM Fairs',
-    community: 'Sekondi-Takoradi',
-    districtKey: 'stma',
-    districtShort: 'STMA',
-    districtName: 'Sekondi-Takoradi Metropolitan Assembly',
-    districtLogo: '/images/districts/stma.png',
-    districtAccent: '#28458b',
-    category: 'stem-fairs',
-    mediaType: 'image',
-    pillar: 'events',
-    uploadedAt: '2026-02-18',
-    img: '/STEM.jpg',
-    caption:
-      'Students presenting prototype circuits and science experiments during the regional Bright Start STEM exhibition.',
-    year: '2026',
-  },
   {
     id: 'custom-community-1',
     title: 'Coastal Community Stakeholder Durbar',
@@ -362,7 +299,7 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
     uploadedAt: '2025-10-12',
     year: '2025',
     beforeImg: '/images/schools/stjohn.jpg',
-    afterImg: '/STEM.jpg',
+    afterImg: '/ste.jpg',
     beforeImages: [
       {
         img: '/images/schools/stjohn.jpg',
@@ -376,11 +313,6 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
       },
     ],
     afterImages: [
-      {
-        img: '/STEM.jpg',
-        caption: 'Pupils conducting structured hands-on science and engineering experiments in teams.',
-        date: '2025',
-      },
       {
         img: '/ste.jpg',
         caption: 'Practical circuit and measurement modules integrated into weekly GES science lessons.',
@@ -504,11 +436,6 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
         caption: 'JHS students wiring and testing live breadboard circuits during weekly STEM sessions.',
         date: '2026',
       },
-      {
-        img: '/STEM.jpg',
-        caption: 'Modular applied physics apparatus enabling team-based troubleshooting exercises.',
-        date: '2026',
-      },
     ],
     beforeDate: 'Mid 2024',
     afterDate: '2026',
@@ -593,7 +520,7 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
     uploadedAt: '2025-11-06',
     year: '2025',
     beforeImg: '/images/schools/ankobra.jpg',
-    afterImg: '/hero-student.png',
+    afterImg: '/teach.png',
     beforeImages: [
       {
         img: '/images/schools/ankobra.jpg',
@@ -607,11 +534,6 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
       },
     ],
     afterImages: [
-      {
-        img: '/hero-student.png',
-        caption: 'Primary pupils confidently solving arithmetic problems aloud at the chalkboard.',
-        date: '2025',
-      },
       {
         img: '/teach.png',
         caption: 'Guided step-by-step numeracy check-ins supported by Bright Start lesson guides.',
@@ -667,7 +589,7 @@ export const JOURNEY_STORIES: JourneyStoryItem[] = [
         date: '2026',
       },
       {
-        img: '/STEM.jpg',
+        img: '/ste.jpg',
         caption: 'Organized STEM resource storage enabling uninterrupted weekly lab practicals.',
         date: '2026',
       },
