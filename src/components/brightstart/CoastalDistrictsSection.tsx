@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Maximize2, MapPin, Pause, Play } from 'lucide-react'
 import { ShimmerImage } from '@brightstart/ui'
+import type { District } from '@/data/brightstart'
 import { useDirectory } from '@/data/useDirectory'
 import { ScrollReveal } from '@/components/brightstart/ScrollReveal'
 import type { SchoolLightboxTarget } from '@/components/brightstart/SchoolLightboxModal'
@@ -9,7 +10,217 @@ interface CoastalDistrictsSectionProps {
   onOpenLightbox: (target: SchoolLightboxTarget) => void
 }
 
+interface SchoolShowcaseCardProps {
+  activeDistrict: District
+  activeDistrictIdx: number
+  activeSchoolIdx: number
+  isPlaying: boolean
+  variant: 'mobile' | 'desktop'
+  onTogglePlay: () => void
+  onSelectSchool: (idx: number) => void
+  onPrevSlide: () => void
+  onNextSlide: () => void
+  onOpenLightbox: (target: SchoolLightboxTarget) => void
+}
+
 const SLIDE_INTERVAL_MS = 4500
+
+function SchoolShowcaseCard({
+  activeDistrict,
+  activeDistrictIdx,
+  activeSchoolIdx,
+  isPlaying,
+  variant,
+  onTogglePlay,
+  onSelectSchool,
+  onPrevSlide,
+  onNextSlide,
+  onOpenLightbox,
+}: SchoolShowcaseCardProps) {
+  const activeSchool = activeDistrict.schools[activeSchoolIdx] ?? activeDistrict.schools[0]
+  const isDesktop = variant === 'desktop'
+
+  return (
+    <div
+      className={`relative overflow-hidden bg-[#17243a] ${
+        isDesktop
+          ? 'aspect-[4/3] rounded-[26px] shadow-[0_26px_64px_-24px_rgba(23,36,58,0.28)] sm:aspect-[16/10.5]'
+          : 'mt-2.5 aspect-[6/5] rounded-[22px] shadow-[0_24px_56px_-22px_rgba(23,36,58,0.34)]'
+      }`}
+    >
+      {activeDistrict.schools.map((school, idx) => {
+        const isCurrent = idx === activeSchoolIdx
+        return (
+          <div
+            key={`${activeDistrict.key}-${school.name}`}
+            aria-hidden={!isCurrent}
+            onClick={() =>
+              onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
+            }
+            className={`absolute inset-0 cursor-zoom-in transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-opacity motion-reduce:duration-200 ${
+              isCurrent
+                ? 'z-10 scale-100 opacity-100'
+                : 'z-0 scale-[1.04] opacity-0 motion-reduce:scale-100'
+            }`}
+          >
+            <ShimmerImage
+              src={school.img}
+              alt={`${school.name} in ${activeDistrict.name}`}
+              toneKey={`${variant}-${activeDistrict.key}-${school.name}`}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )
+      })}
+
+      {/* Top Bar inside Photo: Active Counter + Play/Pause & Expand */}
+      <div
+        className={`pointer-events-none absolute z-20 flex items-center justify-between gap-2 ${
+          isDesktop ? 'inset-x-5 top-5' : 'inset-x-3 top-3'
+        }`}
+      >
+        <div
+          className={`inline-flex items-center gap-2 rounded-full bg-[#17243a]/78 font-bold text-white backdrop-blur-md ${
+            isDesktop ? 'px-3.5 py-1.5 text-[12.5px]' : 'px-3 py-1.5 text-[12px]'
+          }`}
+        >
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: activeDistrict.accent }}
+          />
+          <span className="tabular-nums">
+            {String(activeSchoolIdx + 1).padStart(2, '0')} /{' '}
+            {String(activeDistrict.schools.length).padStart(2, '0')}
+          </span>
+          <span className="text-white/50">•</span>
+          <span className="truncate">{activeDistrict.short}</span>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? 'Pause school slideshow' : 'Play school slideshow'}
+            title={
+              isPlaying
+                ? 'Pause transitioning between schools'
+                : 'Resume transitioning between schools'
+            }
+            className={`bs-tactile flex items-center justify-center rounded-full bg-[#17243a]/78 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a] ${
+              isDesktop ? 'h-10 w-10' : 'h-9 w-9'
+            }`}
+          >
+            {isPlaying ? (
+              <Pause className={isDesktop ? 'h-4 w-4 fill-current' : 'h-3.5 w-3.5 fill-current'} />
+            ) : (
+              <Play
+                className={
+                  isDesktop ? 'ml-0.5 h-4 w-4 fill-current' : 'ml-0.5 h-3.5 w-3.5 fill-current'
+                }
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
+            }
+            aria-label={`Inspect ${activeSchool.name} photo`}
+            className={`bs-tactile inline-flex items-center justify-center gap-1.5 rounded-full bg-white font-semibold text-[#17243a] shadow-md hover:bg-[#f08a18] hover:text-white ${
+              isDesktop ? 'h-10 px-4 text-[13px]' : 'h-9 w-9'
+            }`}
+          >
+            <Maximize2 className={isDesktop ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+            {isDesktop && <span>View Full</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Readability Gradient */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0f172a]/92 via-[#0f172a]/52 to-transparent ${
+          isDesktop ? 'h-52' : 'h-44'
+        }`}
+      />
+
+      {/* Bottom School Title + School Switcher Controls */}
+      <div className={`absolute inset-x-0 bottom-0 z-20 ${isDesktop ? 'p-6' : 'p-4'}`}>
+        <p
+          className={`flex items-center gap-1.5 font-bold tracking-[0.08em] text-white/85 uppercase ${
+            isDesktop ? 'text-[12px]' : 'text-[11.5px]'
+          }`}
+        >
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#f9a21a]" />
+          <span className="truncate">{activeSchool.community}</span>
+        </p>
+        <h4
+          className={`mt-1 line-clamp-2 font-editorial leading-snug font-semibold text-white ${
+            isDesktop ? 'text-[23px] lg:text-[26px]' : 'text-[19px]'
+          }`}
+        >
+          {activeSchool.name}
+        </h4>
+
+        <div className={`flex items-center justify-between gap-2 ${isDesktop ? 'mt-4' : 'mt-3'}`}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeDistrict.schools.map((school, idx) => {
+              const isCurrent = idx === activeSchoolIdx
+              return (
+                <button
+                  key={school.name}
+                  type="button"
+                  aria-pressed={isCurrent}
+                  onClick={() => onSelectSchool(idx)}
+                  className={`bs-tactile inline-flex items-center gap-1.5 rounded-full font-semibold backdrop-blur-md ${
+                    isDesktop ? 'px-4 py-2 text-[13px]' : 'px-3 py-1.5 text-[12px]'
+                  } ${
+                    isCurrent
+                      ? 'bg-white text-[#17243a] shadow-sm'
+                      : 'bg-white/18 text-white hover:bg-white/30'
+                  }`}
+                >
+                  <span
+                    className={`rounded-full ${isDesktop ? 'h-2 w-2' : 'h-1.5 w-1.5'}`}
+                    style={{
+                      backgroundColor: isCurrent
+                        ? activeDistrict.accent
+                        : 'rgba(255,255,255,0.65)',
+                    }}
+                  />
+                  <span>School 0{idx + 1}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onPrevSlide}
+              aria-label="Previous school"
+              className={`bs-tactile flex items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a] ${
+                isDesktop ? 'h-9 w-9' : 'h-8 w-8'
+              }`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onNextSlide}
+              aria-label="Next school"
+              className={`bs-tactile flex items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a] ${
+                isDesktop ? 'h-9 w-9' : 'h-8 w-8'
+              }`}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSectionProps) {
   const { districts } = useDirectory()
@@ -152,140 +363,18 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
         </div>
 
         {/* Unified Photo Showcase Card with Integrated School & District Overlay */}
-        <div className="relative mt-2.5 overflow-hidden rounded-[22px] bg-[#17243a] shadow-[0_24px_56px_-22px_rgba(23,36,58,0.34)] aspect-[6/5]">
-          {activeDistrict.schools.map((school, idx) => {
-            const isCurrent = idx === activeSchoolIdx
-            return (
-              <div
-                key={`${activeDistrict.key}-${school.name}`}
-                aria-hidden={!isCurrent}
-                onClick={() =>
-                  onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
-                }
-                className={`absolute inset-0 cursor-zoom-in transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-opacity motion-reduce:duration-200 ${
-                  isCurrent
-                    ? 'z-10 scale-100 opacity-100'
-                    : 'z-0 scale-[1.04] opacity-0 motion-reduce:scale-100'
-                }`}
-              >
-                <ShimmerImage
-                  src={school.img}
-                  alt={`${school.name} in ${activeDistrict.name}`}
-                  toneKey={`mobile-${activeDistrict.key}-${school.name}`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )
-          })}
-
-          {/* Top Bar inside Photo: Active Counter + Play/Pause & Expand */}
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#17243a]/78 px-3 py-1.5 text-[12px] font-bold text-white backdrop-blur-md">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: activeDistrict.accent }}
-              />
-              <span className="tabular-nums">
-                {String(activeSchoolIdx + 1).padStart(2, '0')} /{' '}
-                {String(activeDistrict.schools.length).padStart(2, '0')}
-              </span>
-              <span className="text-white/50">•</span>
-              <span className="truncate">{activeDistrict.short}</span>
-            </div>
-
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setIsPlaying((prev) => !prev)}
-                aria-label={isPlaying ? 'Pause school slideshow' : 'Play school slideshow'}
-                className="bs-tactile flex h-9 w-9 items-center justify-center rounded-full bg-[#17243a]/78 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a]"
-              >
-                {isPlaying ? (
-                  <Pause className="h-3.5 w-3.5 fill-current" />
-                ) : (
-                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
-                }
-                aria-label={`Inspect ${activeSchool.name} photo`}
-                className="bs-tactile flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#17243a] shadow-md hover:bg-[#f08a18] hover:text-white"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom Readability Gradient */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-[#0f172a]/92 via-[#0f172a]/52 to-transparent"
-          />
-
-          {/* Bottom School Title + School Switcher Controls */}
-          <div className="absolute inset-x-0 bottom-0 z-20 p-4">
-            <p className="flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.08em] text-white/85 uppercase">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#f9a21a]" />
-              <span className="truncate">{activeSchool.community}</span>
-            </p>
-            <h4 className="mt-1 line-clamp-2 font-editorial text-[19px] leading-snug font-semibold text-white">
-              {activeSchool.name}
-            </h4>
-
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {activeDistrict.schools.map((school, idx) => {
-                  const isCurrent = idx === activeSchoolIdx
-                  return (
-                    <button
-                      key={school.name}
-                      type="button"
-                      aria-pressed={isCurrent}
-                      onClick={() => handleSelectSchoolIdx(idx)}
-                      className={`bs-tactile inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold backdrop-blur-md ${
-                        isCurrent
-                          ? 'bg-white text-[#17243a] shadow-sm'
-                          : 'bg-white/18 text-white hover:bg-white/30'
-                      }`}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          backgroundColor: isCurrent
-                            ? activeDistrict.accent
-                            : 'rgba(255,255,255,0.65)',
-                        }}
-                      />
-                      <span>School 0{idx + 1}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handlePrevSlide}
-                  aria-label="Previous school"
-                  className="bs-tactile flex h-8 w-8 items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a]"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextSlide}
-                  aria-label="Next school"
-                  className="bs-tactile flex h-8 w-8 items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md hover:bg-white hover:text-[#17243a]"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <SchoolShowcaseCard
+          activeDistrict={activeDistrict}
+          activeDistrictIdx={activeDistrictIdx}
+          activeSchoolIdx={activeSchoolIdx}
+          isPlaying={isPlaying}
+          variant="mobile"
+          onTogglePlay={() => setIsPlaying((prev) => !prev)}
+          onSelectSchool={handleSelectSchoolIdx}
+          onPrevSlide={handlePrevSlide}
+          onNextSlide={handleNextSlide}
+          onOpenLightbox={onOpenLightbox}
+        />
 
         {/* Compact Active District Context Bar below Card */}
         <div className="mt-3 flex items-center justify-between gap-3 rounded-[18px] border border-[#e5e3dc] bg-white px-3.5 py-2.5 shadow-[0_10px_26px_-18px_rgba(23,36,58,0.22)]">
@@ -417,133 +506,26 @@ export function CoastalDistrictsSection({ onOpenLightbox }: CoastalDistrictsSect
         </div>
       </ScrollReveal>
 
-      {/* Right Column: Overlapping Floating School Info Ribbon + Auto-Transitioning Showcase */}
-      <ScrollReveal className="relative lg:col-span-7 lg:pt-8" delayMs={120} scale>
-        {/* Top Overlapping Colored School Details Overlay Banner */}
-        <div
-          className="relative z-20 mb-4 flex flex-col gap-3 rounded-[20px] px-5 py-4 text-white shadow-[0_22px_48px_-14px_rgba(23,36,58,0.34)] transition-colors duration-500 sm:absolute sm:top-0 sm:right-8 sm:left-8 sm:mb-0 sm:flex-row sm:items-center sm:gap-6 sm:px-7 sm:py-5"
-          style={{ backgroundColor: activeDistrict.accent }}
-        >
-          {/* Left Numeric School Index Block */}
-          <div className="flex shrink-0 items-center gap-3 pr-2 sm:border-r sm:border-white/25 sm:pr-6">
-            <span className="font-heading text-[34px] leading-none font-extrabold tracking-[-0.03em] tabular-nums sm:text-[40px]">
-              0{activeSchoolIdx + 1}
-            </span>
-            <div className="text-[12px] leading-[1.35] font-bold tracking-[0.1em] text-white/90 uppercase">
-              <span className="block">OF 0{activeDistrict.schools.length}</span>
-              <span className="block">SCHOOLS</span>
-            </div>
-          </div>
-
-          {/* Right Active School Details */}
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-[12.5px] font-bold tracking-[0.1em] text-white/90 uppercase">
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {activeDistrict.short} • {activeSchool.community}
-              </span>
-            </p>
-            <h4 className="mt-1 line-clamp-1 font-editorial text-[20px] leading-snug font-semibold text-white sm:text-[22px]">
-              {activeSchool.name}
-            </h4>
-          </div>
-        </div>
-
-        {/* Large Rounded School Photo Transition Frame (click image or View Full to enlarge) */}
-        <div className="relative overflow-hidden rounded-[26px] bg-[#17243a] shadow-[0_26px_64px_-24px_rgba(23,36,58,0.28)] aspect-[4/3] sm:mt-6 sm:aspect-[16/10.5]">
-          {activeDistrict.schools.map((school, idx) => {
-            const isCurrent = idx === activeSchoolIdx
-            return (
-              <div
-                key={`${activeDistrict.key}-${school.name}`}
-                aria-hidden={!isCurrent}
-                onClick={() =>
-                  onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
-                }
-                className={`absolute inset-0 cursor-zoom-in transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-opacity motion-reduce:duration-200 ${
-                  isCurrent
-                    ? 'z-10 scale-100 opacity-100'
-                    : 'z-0 scale-[1.04] opacity-0 motion-reduce:scale-100'
-                }`}
-              >
-                <ShimmerImage
-                  src={school.img}
-                  alt={`${school.name} in ${activeDistrict.name}`}
-                  toneKey={`${activeDistrict.key}-${school.name}`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )
-          })}
-
-          {/* Subtle Bottom Readability Gradient */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#17243a]/75 via-[#17243a]/25 to-transparent"
-          />
-
-          {/* Bottom-Left School Switcher Pills + Playback Status */}
-          <div className="absolute right-18 bottom-5 left-5 z-20 flex flex-wrap items-center gap-2">
-            {activeDistrict.schools.map((school, idx) => {
-              const isCurrent = idx === activeSchoolIdx
-              return (
-                <button
-                  key={school.name}
-                  type="button"
-                  onClick={() => handleSelectSchoolIdx(idx)}
-                  className={`bs-tactile inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-semibold backdrop-blur-md ${
-                    isCurrent
-                      ? 'bg-white text-[#17243a] shadow-md'
-                      : 'bg-[#17243a]/60 text-white/95 hover:bg-[#17243a]/85'
-                  }`}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{
-                      backgroundColor: isCurrent ? activeDistrict.accent : 'rgba(255,255,255,0.6)',
-                    }}
-                  />
-                  <span className="max-w-[160px] truncate sm:max-w-[200px]">
-                    School 0{idx + 1}
-                  </span>
-                </button>
-              )
-            })}
-
-            <button
-              type="button"
-              onClick={() =>
-                onOpenLightbox({ districtIdx: activeDistrictIdx, schoolIdx: activeSchoolIdx })
-              }
-              aria-label={`Inspect ${activeSchool.name} photo`}
-              className="bs-tactile inline-flex items-center gap-1.5 rounded-full bg-[#17243a]/60 px-4 py-2 text-[13.5px] font-semibold text-white/95 backdrop-blur-md hover:bg-white hover:text-[#17243a]"
-            >
-              <Maximize2 className="h-4 w-4" />
-              <span className="hidden sm:inline">View Full</span>
-            </button>
-          </div>
-
-          {/* Bottom-Right Circular White Pause / Play Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setIsPlaying((prev) => !prev)}
-            aria-label={isPlaying ? 'Pause school slideshow' : 'Play school slideshow'}
-            title={isPlaying ? 'Pause transitioning between schools' : 'Resume transitioning between schools'}
-            className="bs-tactile absolute right-5 bottom-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#17243a] shadow-lg hover:scale-105 hover:bg-[#f08a18] hover:text-white"
-          >
-            {isPlaying ? (
-              <Pause className="h-4 w-4 fill-current" />
-            ) : (
-              <Play className="ml-0.5 h-4 w-4 fill-current" />
-            )}
-          </button>
-        </div>
+      {/* Right Column: Auto-Transitioning Showcase with Integrated School Details */}
+      <ScrollReveal className="relative lg:col-span-7" delayMs={120} scale>
+        <SchoolShowcaseCard
+          activeDistrict={activeDistrict}
+          activeDistrictIdx={activeDistrictIdx}
+          activeSchoolIdx={activeSchoolIdx}
+          isPlaying={isPlaying}
+          variant="desktop"
+          onTogglePlay={() => setIsPlaying((prev) => !prev)}
+          onSelectSchool={handleSelectSchoolIdx}
+          onPrevSlide={handlePrevSlide}
+          onNextSlide={handleNextSlide}
+          onOpenLightbox={onOpenLightbox}
+        />
 
         {/* Subtle District Footer Caption below the Showcase Frame */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[14px] text-[#64748b]">
           <div className="flex items-center gap-2">
             <span
-              className={`h-2 w-2 rounded-full ${isPlaying ? 'animate-pulse' : ''}`}
+              className={`h-2 w-2 rounded-full ${isPlaying ? 'animate-pulse motion-reduce:animate-none' : ''}`}
               style={{ backgroundColor: isPlaying ? activeDistrict.accent : '#94a3b8' }}
             />
             <span className="font-semibold text-[#334155]">
